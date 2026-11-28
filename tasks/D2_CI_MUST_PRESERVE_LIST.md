@@ -118,6 +118,7 @@
   - 只產生 `tests-full-46155001491-1-failure-tmp-5`（20 檔、125 MB，`unzip -t` 通過）；PASS batch 無；aggregate 照常只彙整 8 個 batch 證據。
   - 內容：失敗入口的 `design-tokens-03-copy-control/summary.json`（未指定 `--shots` 時只寫此檔）；同 batch 的 (b) `full-power-pitching-yakyo-test-001/`（生涯 JSON 等 16 檔）與 (c) `ui-redesign-review/`（summary、PNG 4 張）。同 batch 一般證據中的 4 個 `yakyujinsei-*` 目錄未重複上傳。
   - 未確認：該次 tmp 是否有 `playwright*` profile（排除僅能推定）。故意失敗在 summary 寫入後才發生，summary 仍記 PASS。同 batch 中 PASS 入口的原件也會上傳，容量隨 batch 組成變動。
+- **§5-1 原件一致性補驗（[Tests #328](https://github.com/tt-chin/yakyujinsei/actions/runs/46163602277)，探測提交 `7f7f643413e6afa69b8529077338b69da17b5bc0`）**：`design-tokens-03-e2e` 在寫完原件並記錄 SHA-256 後故意失敗；只有 batch 5 失敗並上傳 `tests-full-46163602277-1-failure-tmp-5`（artifact ID `15271320298`），其餘七批通過；aggregate 如預期為 `FAIL_OR_INCOMPLETE`（151／152，只有 batch 5）。下載後核對 `design-tokens-03-copy-control/summary.json`：10,409 bytes，SHA-256 `c7c0866fde26995d5204f313b94fc11809308439fde2db55a5dda4c1d325d960`，與同一次執行上傳前的日誌一致。**原件一致性驗收通過。** 這是故意失敗的探測，不取代 #324 的正常 Full；大型原件於 job 逾時／取消時的完整性仍未驗證。
 - **行為變化**：PASS 的 Quick 不再上傳 (c) 入口的 `summary.json`（舊位置偶然符合 `test-results/*/summary.json`），依 §5-1 只在失敗／取消時上傳。
 
 ### 5-4. PR-2：runner 記錄 `tmpOutputs`（PR-1 之後）
