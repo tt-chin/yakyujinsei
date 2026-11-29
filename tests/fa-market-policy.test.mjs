@@ -10,6 +10,7 @@ console.log('FA market policy tests passed');
 import {CareerMovement} from '../docs/src/engine/career-movement.js';
 import {leagueTables} from '../docs/src/engine/league-catalog.js';
 import {effectiveMarketOrg} from '../docs/src/engine/cross-league-market-policy.js';
+import {revertCopy02Batch1Source} from './support/copy-02-comparison.mjs';
 
 // Reproduce through the connected market, not a second eligibility implementation.
 const {levels:LV}=leagueTables();
@@ -110,7 +111,8 @@ const revertSeasonEnd=s=>{s=dropBlock(s,'  // NPB season-end menu (MLB-POSTING-D
 const currentSource=revertSeasonEnd(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url)))
  .replace("import {effectiveMarketOrg} from './cross-league-market-policy.js';",'')
  .replace("card('info','トレードは成立せず','トレードの噂はあったものの、移籍は実現せず、引き続き同じ球団でプレーすることになった。')","card('info','泊まった','噂はあくまで噂です。新しい野球シーズンでも、同じジャージを着ます。')");
-assert.equal(stripMarket(currentSource).replace(/\n\n\nexport class/,'\n\nexport class'),stripMarket(oldSource),'outside FA market, source and pre-entry RNG sites unchanged except approved copy/import and season-end menu');
+// COPY-02 batch 1 (2.3.2): the approved narrative strings are reverted by exact text, once each.
+assert.equal(stripMarket(revertCopy02Batch1Source('career-movement.js',currentSource)).replace(/\n\n\nexport class/,'\n\nexport class'),stripMarket(oldSource),'outside FA market, source and pre-entry RNG sites unchanged except approved copy/import and season-end menu');
 
 const oldCached=marketFixture({Movement:BeforeMovement}).state.lastFaMarket,reopened=marketFixture({cached:oldCached});
 assert.equal(reopened.state.lastFaMarket,oldCached,'pre-fix same-year cache remains authoritative');

@@ -8,6 +8,7 @@ import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
 import {currentUiBaselineVersion} from './support/ui-version-comparison.mjs';
+import {projectCopy02Batch1} from './support/copy-02-comparison.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='cf88d1a9d621c354d64a2de5c427cd437a8094bf',output=path.resolve(arg('output')||path.join(os.tmpdir(),'season-summary'));await mkdir(output,{recursive:true});
 const hook=`
@@ -125,7 +126,7 @@ async function scrollChecks(p,old,both){
 }
 let failure;
 try{
- const p=await open(false),old=await open(true),project=q=>q.evaluate(()=>window.__summaryProjection(document.getElementById('log').outerHTML,'log',window.__summaryTest.get().state)),both=async(fn,arg)=>{await p.evaluate(fn,arg);await old.evaluate(fn,arg);assert.deepEqual(await get(p),withApprovedUsPromotion(await get(old)),'complete state/RNG except the exact approved promotion org fields');assert.equal(await project(p),await project(old),'every original card survives the explicitly validated display integration');};
+ const p=await open(false),old=await open(true),project=q=>q.evaluate(()=>window.__summaryProjection(document.getElementById('log').outerHTML,'log',window.__summaryTest.get().state)),both=async(fn,arg)=>{await p.evaluate(fn,arg);await old.evaluate(fn,arg);assert.deepEqual(await get(p),withApprovedUsPromotion(await get(old)),'complete state/RNG except the exact approved promotion org fields');assert.equal(projectCopy02Batch1(await project(p)),await project(old),'every original card survives the explicitly validated display integration (COPY-02 batch 1 wording mapped back)');};
  for(const pos of ['P','IF'])for(const kind of ['continuation','promotion','demotion','expired-demotion','renewal','transfer','missing','retirement']){
   await both(v=>window.__summaryTest.setup(v.pos,v.kind),{pos,kind});
   await both(()=>window.__summaryTest.pay());const paid=await get(p);assert.equal(paid.state.careerBaseSalary,40_000_000);assert.equal(paid.state.yearlyIncentivePaid['2030'].amount,200_000);
