@@ -10,7 +10,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 目前有 **6項未完成工作**，列於下節。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 目前有 **7項未完成工作**，列於下節。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -55,6 +55,14 @@
   - 剩餘：bounded collector未接入正式CI，原始S／RNG／Decision／Receipt的安全封存與可還原保證未完成。這是證據保存缺口，不代表Full漏測或功能驗收失敗。必須保存原件清單草案已起草（PR #145，基準`3885d83`），待核准；待決事項見該檔§3（C類可重產實測、B類超過64 MiB、入口→目錄對照改由manifest宣告、(b)／(c)輸出位置不在上傳glob、Linux實測）。Linux實測已以既有CI artifact（Full #293、Tests #319）離線完成（該檔§4，2026-11-28）：PRIVATE_PATH／敏感內容0筆；超過64 MiB 11檔、最大182.08 MiB；#293的7個FAIL入口中4個的原件因(b)／(c)位置未上傳，只剩log；collector在真實CI上執行仍為NOT_RUN。§3-3／§3-4的方向已由使用者核准（失敗時才上傳(b)／(c)原件、runner記錄`tmpOutputs`、兩個PR各跑一次Full），實作計畫與job逾時的實測見該檔§5。PR-1（失敗／取消時上傳tmp原件，(c) 9入口改寫入`os.tmpdir()`）已於`ci/d2-failure-tmp-upload`實作，本機check-workflow與負向控制、Quick 120 PASS（該檔§5-3末）；GitHub手動Full [Tests #324](https://github.com/tt-chin/yakyujinsei/actions/runs/46149315772)於`16e10be`為152 PASS（attempt 2；attempt 1因已刪分支使4個歷史基準無法到達而FAIL，已推送`fixture/*` tag修復）；§5-1失敗路徑驗證以[Tests #326](https://github.com/tt-chin/yakyujinsei/actions/runs/46155001491)（暫時分支，故意讓`design-tokens-03-e2e`失敗）完成：只有失敗batch產生`failure-tmp-5`，含失敗入口及同batch (b)／(c)原件，不含已上傳的`yakyujinsei-*`（該檔§5-3末）。[Tests #328](https://github.com/tt-chin/yakyujinsei/actions/runs/46163602277)補驗：下載的`design-tokens-03-copy-control/summary.json`與上傳前SHA-256一致，原件一致性驗收通過（見§5-3）。PR-2（runner記錄`tmpOutputs`）已於`ci/d2-runner-tmp-outputs`實作，本機`test-runner.test`與4個負向控制、Quick 120 PASS（該檔§5-4末）；GitHub手動Full [Tests #332](https://github.com/tt-chin/yakyujinsei/actions/runs/46249115414)於`02f8ea4`為152 PASS（全8 batch與aggregate成功，無failure-tmp artifact），batch 8 summary的22個入口都有`tmpOutputs`（Linux）。PR-3（collector以`--narrow-tmp`明示時，依runner名稱＋時間歸屬縮小失敗run的tmp必須範圍；runner另記`startedAtMs`／`endedAtMs`）已於`ci/d2-collector-narrow-tmp`實作，本機collector 66 PASS與負向控制（該檔§5-5）；collector仍未接入CI；GitHub手動Full未執行。
   - 完成條件：先起草必須保存的原件清單（A案，使用者核准，2026-11-28；文件，不改workflow），再確認容量與敏感路徑處理，接入並完成真實CI下載／還原驗證；不可用summary／log或hash代替原件。不得僅為本項重跑Full或刪除舊證據。
   - 依據：[保存缺口](docs/reviews/D2_G9_CI_EVIDENCE_ACCEPTANCE.md)、[分批限制](docs/reviews/LINUX_CI_FULL_1130_STABILITY_ACCEPTANCE.md)；[開發端決定](tasks/DEV_DECISIONS_2026-11-28.md) §2、[原件清單草案](tasks/D2_CI_MUST_PRESERVE_LIST.md)。
+
+### 2.6 版面改版（1項）
+
+- [ ] **UI-STAT-LAYOUT-01** — `DECIDED / NOT_IMPLEMENTED`（2026-11-29）。
+  - 現況：成績表版面改版的提案與 POC 截圖（[提案](tasks/STAT_LAYOUT_PROPOSAL.md)，PR #159）。參考 MLB.com、CPBL 官網的欄位排列，以及愛爾達、緯來轉播字卡的排列方式，不使用其配色與標誌。code owner 決定（PR #159 留言，提案 §8）：採B＋C混用。桌機左欄與手機摘要用C1；手機的年度別與引退年表用C2（打序卡式，點開看完整成績）；桌機年表與共有画像用B（表格、不分頁）。C3暫緩，C2′不採用；不新增`lv`等存檔欄位；配色採(a)，保留主題機制；引退年表標題沿用COPY-02第2批（#158）的「キャリア年表（プロ成績）」。
+  - 待確認：桌機左欄採C1（只插入成績摘要）或C1′（整欄字卡化）；故障リスク燈號是否使用及門檻（POC的15%／30%為自訂值）。已在PR #159詢問。
+  - 完成條件：分兩批實作，每批屬R2、版本為MINOR（依合併順序採番）。第一批為桌機左欄、手機摘要、キャリア→年度別；第二批為引退畫面、共有画像，並含通算表補打数／四球及390px打者「通算成績」數字斷行的修正（決定8）。引退畫面的表格改由UI模組唯讀產生，`endGame`的RNG呼叫順序不變，以S／RNG前後比對證明。正式實作前完成日文欄名母語校對，網頁與共有画像共用欄名表。各批完成本機相關E2E與Quick；第二批須GitHub手動Full PASS；各批Preview確認。
+  - 依據：[提案](tasks/STAT_LAYOUT_PROPOSAL.md) §2（現行資料限制）、§5（影響測試）、§8（決定）。
 
 ## 3. 文件與歷史索引
 
