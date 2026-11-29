@@ -66,7 +66,7 @@
 
 ## 5. §3-3／§3-4 實作計畫（2026-11-28，方向已由使用者核准）
 
-**狀態：PR-1 已實作（分支 `ci/d2-failure-tmp-upload`，本機驗證見 §5-3 末）；PR-2 已實作（分支 `ci/d2-runner-tmp-outputs`，本機驗證見 §5-4 末）。** 本節記錄已核准的方向與實作前提，供後續分支依此進行；各 PR 的程式變更仍依 AGENTS 第6章分類、驗證。基準 `dev` `a56ea9c`。
+**狀態：PR-1 已實作（分支 `ci/d2-failure-tmp-upload`，本機驗證見 §5-3 末）；PR-2 已實作（分支 `ci/d2-runner-tmp-outputs`，本機驗證見 §5-4 末）；PR-3 已實作（分支 `ci/d2-collector-narrow-tmp`，見 §5-5）。** 本節記錄已核准的方向與實作前提，供後續分支依此進行；各 PR 的程式變更仍依 AGENTS 第6章分類、驗證。基準 `dev` `a56ea9c`。
 
 ### 5-1. 已決定事項
 
@@ -130,6 +130,16 @@
 - 分類 R2（共通測試基盤），不升版本。本機：`test-runner.test`、`ci-full-batches.test`、`check-workflow`、Quick。**Full 實行が必要（GitHub 手動・未実行）**。
 - collector 依 `tmpOutputs` 縮小 FAIL 時的必須範圍（§4-2 的 `FILE_LIMIT` 誤擋）是之後的步驟，不在本 PR。
 - **PR-2 本機驗證（2026-11-29，macOS＋Brave，非 CI，基準 `dev` `0dab473`）**：`execute()` 於 spawn 前與 `close` 後列出 `tempRoot` 第一層名稱，差集排序後記為 `tmpOutputs`；重用結果刪除此欄位；新增 `--self-test-tmp-outputs`（兩個假入口）。`test-runner.test` 斷言新建名稱排序記錄、寫入已存在目錄記為 `[]`（並確認檔案確實寫入）、BLOCKED 與重用結果無此欄位。負向控制 4 個各以 `ERR_ASSERTION` 失敗：執行前列表為空、執行前列表改在 `close` 時取、重用時保留欄位、排序改為反序。拿掉 `.sort()` 在本機不失敗：APFS 的 `readdir` 本身依名稱排序（47 個名稱實測），此突變在 macOS 為等價突變，Linux 上未驗證。`ci-full-batches.test`、`local-full-batches.test`、`ci-evidence-collector.test`、`check-workflow` PASS；aggregate 與 collector 不檢查未知欄位。Quick 120 PASS／0 FAIL，120 入口皆有 `tmpOutputs`，19 個非空，均為該入口自己的輸出目錄。reviewer：無 high／medium，2 項 low（排序未被斷言、殘留程序可能使名稱記到後續入口）已修正。
+
+### 5-5. PR-3：collector 依 runner 歸屬縮小失敗 run 的 tmp 必須範圍（2026-11-29，使用者核准）
+
+- **目的**：§4-2 的 `FILE_LIMIT` 誤擋。現行只要 summary 有 FAIL／BLOCKED，`tmp/` 全部列為必須（`collect-ci-evidence.mjs` 原 :113），同 batch PASS 入口的大檔因此超過 64 MiB 上限。
+- **為何不能只靠 `tmpOutputs`**：它不記錄寫入已存在目錄的檔案（§5-4）。失敗入口若寫進先前 PASS 入口建立的目錄，只看名稱會把失敗原件誤判為 PASS 輸出。
+- **規則**：runner 另記每個實際執行入口的 `startedAtMs`／`endedAtMs`（epoch 毫秒；重用結果刪除）。collector 只有在明示 `--narrow-tmp`（API `narrowTmp:true`）時，對失敗 run 的 `tmp/` 檔案逐一判斷：第一層名稱屬於某 PASS 入口 E 的 `tmpOutputs`，**且**檔案 mtime 在 E 自己的執行時間內（`startedAtMs` 至 `endedAtMs − 100 ms`），**且** E 在第一個實際執行的非 PASS 入口開始之前開始，才只存索引（`attributedTo`=E、`reason: PASS_ENTRY_TMP_OUTPUT`）；其餘一律必須。失敗入口寫入 E 的目錄、之後的入口改寫 E 的檔案、mtime 因 kernel 時鐘略早於起點等情況，都落在必須保存的一側。FAIL／逾時入口結束後殘留的程序可能在之後的入口期間建立新名稱（runner 只在逾時時終止程序群組），所以第一個非 PASS 入口之後的 PASS 入口一律不縮小。結尾 100 ms 的邊界用來吸收 Linux 檔案時鐘（粗粒度，最多落後一個 tick）與 `Date.now()` 的差，避免下一個入口開頭寫進 E 目錄的檔案落回 E 的時間範圍。已宣告的必須原件與所有 `.log`／`summary.json` 不受影響。
+- **退回保守**：下列任一情況，`tmpAttribution` 記為 `FALLBACK_ALL_TMP` 及原因，全部 `tmp/` 必須：沒有有效 summary（`NO_SUMMARY`）、有重用結果（`REUSED_RESULTS`）、實際執行的入口缺 `tmpOutputs` 或時間欄位或時間顛倒（`MISSING_ATTRIBUTION`）、名稱不是排序過的單一段安全路徑（`INVALID_TMP_OUTPUTS`）、同名稱屬於兩個入口（`DUPLICATE_TMP_OUTPUT`）、實際執行入口的時間範圍重疊或倒序（`OVERLAPPING_WINDOWS`，首尾相接允許）、`tmp/` 第一層有名稱不屬於任何入口（`UNATTRIBUTED_TMP_NAME`）。未加旗標為 `NOT_REQUESTED`（必須範圍的判斷與 PR-3 前相同；index 多了 `tmpAttribution` 欄位，所以位元組與 SHA-256 不同），沒有 FAIL／BLOCKED 的 run 為 `NOT_APPLICABLE_NO_FAILURE`。index 頂層記錄 `tmpAttribution`。
+- **只在 CI 原始輸出目錄使用**：artifact zip 的 mtime 只精確到 2 秒，離線解壓的檔案可能落入相鄰 PASS 入口的時間範圍，所以預設不啟用。collector 接入 CI（含是否加 `--narrow-tmp`）是之後的步驟，本 PR 不改 workflow；collector 仍未接入，`ci-evidence-collector.test` 的 workflow 案例照舊確認。
+- 分類 R2（共通測試基盤），不升版本；runner 有改動，比照 PR-2 跑一次 GitHub 手動 Full。依 BACKLOG 不為本項另跑 CI 失敗探測。
+- **本機驗證（2026-11-29，macOS＋Brave，非 CI，基準 `ci/d2-runner-tmp-outputs` `8d52938`）**：`ci-evidence-collector.test` 66 PASS／0 FAIL（新增 17 案：預設行為不變仍為 `FILE_LIMIT`、名稱與時間一致時只存索引且失敗原件保留、同目錄的 `.log`／`summary.json`／已宣告原件仍必須、失敗入口寫入 PASS 目錄仍必須、mtime 在起點前／結尾邊界內／兩入口之間／終點後仍必須、FAIL 之後的 PASS 入口不縮小、BLOCKED 無 `command` 不影響、11 種退回含 `NO_SUMMARY` 與 `OVERLAPPING_WINDOWS`、無 FAIL 時不變、選項型別與 CLI 只接受無值旗標）。collector 負向控制 11 個中 10 個以斷言失敗：拿掉 mtime 條件、拿掉未歸屬檢查、拿掉重複檢查、拿掉重用檢查、不加旗標也縮小、拿掉「FAIL 之後不縮小」、拿掉重疊檢查、拿掉結尾邊界、縮小時刪除已必須的檔案、拿掉已必須檔案的保護；拿掉 PASS 條件不失敗，是等價突變（實際執行的非 PASS 入口開始時間必然不早於第一個非 PASS 入口，已被「FAIL 之前開始」排除），PASS 條件保留為第二道保護。runner 負向控制 2 個以 `ERR_ASSERTION` 失敗：重用時保留時間欄位、不記時間欄位。拿掉未歸屬檢查最初以 `TypeError` 失敗，`owner()` 改為找不到歸屬時回傳 `null`（必須保存）後改由斷言抓到。reviewer：2 項 medium（FAIL 入口殘留程序使失敗原件被歸給之後的 PASS 入口；`.log`／`summary.json`／已宣告原件的保護未被測試）與 2 項 low（時間範圍順序與交界時鐘；`NO_SUMMARY` 與 BLOCKED 路徑未測）已依使用者核准修正。真實 runner 輸出：`quick --only=board-menu-stacking-e2e --self-test-failure`（PASS 入口 2,086 ms 寫出 3 張 PNG，之後故意失敗）不加旗標時 3 張列為必須而被擋為 `UNREVIEWED_BINARY`（與 `FILE_LIMIT` 同類誤擋），加旗標後 3 張歸屬 `board-menu-stacking-e2e` 只存索引；`quick --only=choice-action.test --self-test-failure --self-test-tmp-outputs` 的假入口在故意失敗之後、執行約 20 ms（短於 100 ms 邊界），加旗標後仍全部必須。兩者在兩種模式都只有本機 summary 的 `PRIVATE_PATH`（`/Users/…`，CI 不適用）。`test-runner.test`、`ci-full-batches.test`、`local-full-batches.test`、`check-workflow` PASS；Quick 120 PASS／0 FAIL，120 入口都有時間範圍且依序不重疊。
 
 ## 附錄：入口 → 輸出位置 → 內容
 

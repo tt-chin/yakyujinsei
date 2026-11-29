@@ -68,6 +68,33 @@ function rootSummary(raw){
   }
   if(statuses.some(k=>s.counts[k]!==counts[k]))throw fail('SUMMARY_COUNT_CONFLICT');return s;
 }
+// Opt-in narrowing for failed runs: a tmp file may stay index-only only when the runner's name (tmpOutputs)
+// and time (startedAtMs..endedAtMs-margin vs mtime) attributions agree on one PASS entry that started before
+// the first executed non-PASS entry (a leftover process of a failed entry can create names in later windows).
+// Anything uncertain falls back to keeping all tmp mandatory.
+const TMP_WINDOW_END_MARGIN_MS=100;
+function tmpAttribution(summary,entries){
+  const fallback=reason=>({status:'FALLBACK_ALL_TMP',reason});
+  if(!summary)return fallback('NO_SUMMARY');
+  if(summary.reused||summary.results.some(r=>r.reusedFrom))return fallback('REUSED_RESULTS');
+  const owners=new Map();let previousEnd=-Infinity,firstNonPass=Infinity;
+  for(const r of summary.results){
+    if(!r.command)continue;
+    const names=r.tmpOutputs;
+    if(!Array.isArray(names)||!Number.isSafeInteger(r.startedAtMs)||!Number.isSafeInteger(r.endedAtMs)||r.endedAtMs<r.startedAtMs)return fallback('MISSING_ATTRIBUTION');
+    if(r.startedAtMs<previousEnd)return fallback('OVERLAPPING_WINDOWS');
+    previousEnd=r.endedAtMs;if(r.status!=='PASS')firstNonPass=Math.min(firstNonPass,r.startedAtMs);
+    for(let i=0;i<names.length;i++){
+      const n=names[i];
+      if(typeof n!=='string'||n.includes('/')||(i&&names[i-1]>=n))return fallback('INVALID_TMP_OUTPUTS');
+      try{relativeName(n);}catch{return fallback('INVALID_TMP_OUTPUTS');}
+      if(owners.has(n))return fallback('DUPLICATE_TMP_OUTPUT');
+      owners.set(n,r);
+    }
+  }
+  for(const e of entries)if(e.path.startsWith('tmp/')&&!owners.has(e.path.split('/')[1]))return fallback('UNATTRIBUTED_TMP_NAME');
+  return {status:'NARROWED',owner(e){const r=owners.get(e.path.split('/')[1]);return r?.status==='PASS'&&r.startedAtMs<firstNonPass&&e.mtimeMs>=r.startedAtMs&&e.mtimeMs<=r.endedAtMs-TMP_WINDOW_END_MARGIN_MS?r.id:null;}};
+}
 async function sourceContext(repoRoot){
   if(!repoRoot)return {status:'NOT_PROVIDED',notice:'Tested source identity is the original summary fingerprint, not inferred from collection time.'};
   const cwd=path.resolve(repoRoot),git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8',maxBuffer:8*1024*1024});
@@ -78,7 +105,8 @@ async function sourceContext(repoRoot){
 }
 
 export async function collectEvidence({input,output,requirements={schemaVersion:1,files:[],reviewedBinaries:[]},repoRoot,
-  maxFileBytes=LIMITS.file,maxTotalBytes=LIMITS.total}={}){
+  maxFileBytes=LIMITS.file,maxTotalBytes=LIMITS.total,narrowTmp=false}={}){
+  if(typeof narrowTmp!=='boolean')throw fail('OPTION_CONFIGURATION');
   if(!Number.isSafeInteger(maxFileBytes)||maxFileBytes<1||maxFileBytes>LIMITS.file
     ||!Number.isSafeInteger(maxTotalBytes)||maxTotalBytes<65536||maxTotalBytes>LIMITS.total)throw fail('LIMIT_CONFIGURATION');
   if(!input||!output)throw fail('INPUT_OUTPUT_REQUIRED');
@@ -110,13 +138,21 @@ export async function collectEvidence({input,output,requirements={schemaVersion:
     required.set(rel,result.logSha256);
   }
   // Without a trusted per-failure association, require ALL tmp artifacts. Never guess away a failed case.
-  if(!summary||summary.counts.FAIL||summary.counts.BLOCKED)for(const e of entries)if(e.path.startsWith('tmp/'))required.set(e.path,required.get(e.path)||e.sha256);
+  let attribution={status:'NOT_REQUESTED'};
+  if(!summary||summary.counts.FAIL||summary.counts.BLOCKED){
+    const narrowed=narrowTmp?tmpAttribution(summary,entries):null;if(narrowed){const{owner,...status}=narrowed;attribution={...status,indexOnly:0};}
+    for(const e of entries)if(e.path.startsWith('tmp/')){
+      const owner=narrowed?.owner?.(e);
+      if(owner&&!required.has(e.path)){e.attributedTo=owner;attribution.indexOnly++;continue;}
+      required.set(e.path,required.get(e.path)||e.sha256);
+    }
+  }else if(narrowTmp)attribution={status:'NOT_APPLICABLE_NO_FAILURE'};
   for(const[p,want]of required){const e=byPath.get(p);if(!e)problem('MISSING_REQUIRED',p);else if(want!==e.sha256)problem('REQUIRED_HASH_MISMATCH',p);}
   await mkdir(out);await mkdir(path.join(out,'payload'));
   const reserve=Math.min(LIMITS.index,Math.floor(maxTotalBytes/2));let payloadBytes=0,stored=0;
   for(const e of entries){
     e.required=required.has(e.path);e.storage='INDEX_ONLY';delete e.mtimeMs;
-    if(!e.required){e.reason='SUCCESS_OUTPUT_NOT_DECLARED_REQUIRED_NOT_REPLAYABLE';continue;}
+    if(!e.required){e.reason=e.attributedTo?'PASS_ENTRY_TMP_OUTPUT':'SUCCESS_OUTPUT_NOT_DECLARED_REQUIRED_NOT_REPLAYABLE';continue;}
     try{
       if(e.inventoryError)throw fail('INVENTORY_UNREADABLE');
       if(e.bytes>maxFileBytes)throw fail('FILE_LIMIT');
@@ -137,7 +173,7 @@ export async function collectEvidence({input,output,requirements={schemaVersion:
   const index={schemaVersion:1,tool:'bounded-ci-evidence-v1',status:problems.length?'EVIDENCE_BLOCKED':'DECLARED_EVIDENCE_COMPLETE',
     originalResults:summary?{mode:summary.mode,head:summary.head,version:summary.version,sourceFingerprint:summary.sourceFingerprint,counts:summary.counts,node:summary.node,platform:summary.platform,browser:summary.browser||null}:null,
     collection:{node:process.version,platform:process.platform,seconds:(Date.now()-started)/1000,sources},
-    limits:{maxFileBytes,maxTotalBytes,indexBytes:LIMITS.index},requirements:[...required].map(([p,sha256])=>({path:p,sha256})),coverage:{required:required.size,retained,indexedOnly:entries.filter(e=>!e.required).length,
+    limits:{maxFileBytes,maxTotalBytes,indexBytes:LIMITS.index},tmpAttribution:attribution,requirements:[...required].map(([p,sha256])=>({path:p,sha256})),coverage:{required:required.size,retained,indexedOnly:entries.filter(e=>!e.required).length,
       formalGates:'NOT_ESTABLISHED',notice:'Declared-file completeness is not formal Gate coverage; index-only files cannot be restored.'},
     originals:'READ_ONLY_RETAINED_AT_INPUT',problems,entries};
   let encoded=Buffer.from(JSON.stringify(index,null,2)+'\n');
@@ -208,12 +244,12 @@ export async function restoreEvidence({bundle,output,expectedIndexSha256}={}){
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{
-    const args=Object.fromEntries(process.argv.slice(2).map(a=>{if(!a.startsWith('--')||!a.includes('='))throw fail('CLI_ARGUMENT');const at=a.indexOf('=');return[a.slice(2,at),a.slice(at+1)];}));
-    const allowed=['input','output','requirements','repo','verify','restore','expected-index-sha256'];if(Object.keys(args).some(k=>!allowed.includes(k)))throw fail('CLI_ARGUMENT');
+    const args=Object.fromEntries(process.argv.slice(2).map(a=>{if(a==='--narrow-tmp')return['narrow-tmp',true];if(!a.startsWith('--')||!a.includes('='))throw fail('CLI_ARGUMENT');const at=a.indexOf('=');return[a.slice(2,at),a.slice(at+1)];}));
+    const allowed=['input','output','requirements','repo','verify','restore','expected-index-sha256','narrow-tmp'];if(Object.keys(args).some(k=>!allowed.includes(k))||('narrow-tmp' in args&&args['narrow-tmp']!==true))throw fail('CLI_ARGUMENT');
     let result;
     if(args.verify)result=await verifyEvidence({bundle:args.verify,expectedIndexSha256:args['expected-index-sha256']});
     else if(args.restore)result=await restoreEvidence({bundle:args.restore,output:args.output,expectedIndexSha256:args['expected-index-sha256']});
-    else result=await collectEvidence({input:args.input,output:args.output,repoRoot:args.repo||'.',requirements:args.requirements?JSON.parse(await readFile(args.requirements,'utf8')):undefined});
+    else result=await collectEvidence({input:args.input,output:args.output,repoRoot:args.repo||'.',requirements:args.requirements?JSON.parse(await readFile(args.requirements,'utf8')):undefined,narrowTmp:args['narrow-tmp']===true});
     const problemCounts={};for(const p of result.problems||[])problemCounts[p.code]=(problemCounts[p.code]||0)+1;
     console.log(JSON.stringify({status:result.status,integrity:result.integrity,coverage:result.coverage||result.index?.coverage,
       problemCounts,problemCount:result.problems?.length,firstProblems:result.problems?.slice(0,5),allProblems:'index.json',files:result.files,indexSha256:result.indexSha256}));

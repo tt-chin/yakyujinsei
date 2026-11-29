@@ -56,7 +56,7 @@ async function execute(e,args) {
     let timedOut=false,spawnError;
     const timer=setTimeout(()=>{timedOut=true;if(process.platform==='win32')spawn('taskkill',['/PID',String(child.pid),'/T','/F']);else try{process.kill(-child.pid,'SIGKILL');}catch{}},Math.max(180,e.seconds*4)*1000);
     child.on('error',error=>{spawnError=String(error);});
-    child.on('close',(exitCode,signal)=>{clearTimeout(timer);clearInterval(heartbeat);log.end(()=>resolve({id:e.id,status:exitCode===0&&!timedOut&&!spawnError?'PASS':'FAIL',exitCode,signal,seconds:(Date.now()-begin)/1000,command:[process.execPath,...args],log:logPath,logSha256:createHash('sha256').update(readFileSync(logPath)).digest('hex'),tmpOutputs:readdirSync(tempRoot).filter(n=>!before.has(n)).sort(),timedOut,error:spawnError}));});
+    child.on('close',(exitCode,signal)=>{clearTimeout(timer);clearInterval(heartbeat);log.end(()=>resolve({id:e.id,status:exitCode===0&&!timedOut&&!spawnError?'PASS':'FAIL',exitCode,signal,seconds:(Date.now()-begin)/1000,command:[process.execPath,...args],log:logPath,logSha256:createHash('sha256').update(readFileSync(logPath)).digest('hex'),tmpOutputs:readdirSync(tempRoot).filter(n=>!before.has(n)).sort(),startedAtMs:begin,endedAtMs:Date.now(),timedOut,error:spawnError}));});
   });
   report.results.push(result);console.log(`${result.status} ${e.id} (${result.seconds.toFixed(2)}s, exit=${result.exitCode})`);
   if(result.status==='FAIL')console.log(readFileSync(logPath,'utf8').slice(-3000));
@@ -73,7 +73,7 @@ for(const e of selected) {
   if(e.comparison)args.push('--'+e.comparison+'='+report.baseline);
   const previous=reuse?.results.find(r=>r.id===e.id&&r.status==='PASS'&&r.exitCode===0&&JSON.stringify(r.command)===JSON.stringify([process.execPath,...args]));
   if(previous&&previous.logSha256===createHash('sha256').update(readFileSync(previous.log)).digest('hex')) {
-    const {tmpOutputs,...kept}=previous;
+    const {tmpOutputs,startedAtMs,endedAtMs,...kept}=previous;
     report.results.push({...kept,seconds:0,originalSeconds:previous.originalSeconds??previous.seconds,reusedFrom:report.reuseSource});
     console.log(`PASS ${e.id} (verified prior execution reused; ${previous.log})`);continue;
   }
