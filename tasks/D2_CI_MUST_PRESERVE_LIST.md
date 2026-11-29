@@ -66,7 +66,7 @@
 
 ## 5. §3-3／§3-4 實作計畫（2026-11-28，方向已由使用者核准）
 
-**狀態：PR-1 已實作（分支 `ci/d2-failure-tmp-upload`，本機驗證見 §5-3 末），PR-2 未實作。** 本節記錄已核准的方向與實作前提，供後續分支依此進行；各 PR 的程式變更仍依 AGENTS 第6章分類、驗證。基準 `dev` `a56ea9c`。
+**狀態：PR-1 已實作（分支 `ci/d2-failure-tmp-upload`，本機驗證見 §5-3 末）；PR-2 已實作（分支 `ci/d2-runner-tmp-outputs`，本機驗證見 §5-4 末）。** 本節記錄已核准的方向與實作前提，供後續分支依此進行；各 PR 的程式變更仍依 AGENTS 第6章分類、驗證。基準 `dev` `a56ea9c`。
 
 ### 5-1. 已決定事項
 
@@ -129,6 +129,7 @@
 - `test-runner.test` 加 `tmpOutputs` 斷言與負向控制，至少覆蓋新增目錄與寫入既有目錄的差異，並確認缺少對照不會被當成已驗證沒有原件。
 - 分類 R2（共通測試基盤），不升版本。本機：`test-runner.test`、`ci-full-batches.test`、`check-workflow`、Quick。**Full 實行が必要（GitHub 手動・未実行）**。
 - collector 依 `tmpOutputs` 縮小 FAIL 時的必須範圍（§4-2 的 `FILE_LIMIT` 誤擋）是之後的步驟，不在本 PR。
+- **PR-2 本機驗證（2026-11-29，macOS＋Brave，非 CI，基準 `dev` `0dab473`）**：`execute()` 於 spawn 前與 `close` 後列出 `tempRoot` 第一層名稱，差集排序後記為 `tmpOutputs`；重用結果刪除此欄位；新增 `--self-test-tmp-outputs`（兩個假入口）。`test-runner.test` 斷言新建名稱排序記錄、寫入已存在目錄記為 `[]`（並確認檔案確實寫入）、BLOCKED 與重用結果無此欄位。負向控制 4 個各以 `ERR_ASSERTION` 失敗：執行前列表為空、執行前列表改在 `close` 時取、重用時保留欄位、排序改為反序。拿掉 `.sort()` 在本機不失敗：APFS 的 `readdir` 本身依名稱排序（47 個名稱實測），此突變在 macOS 為等價突變，Linux 上未驗證。`ci-full-batches.test`、`local-full-batches.test`、`ci-evidence-collector.test`、`check-workflow` PASS；aggregate 與 collector 不檢查未知欄位。Quick 120 PASS／0 FAIL，120 入口皆有 `tmpOutputs`，19 個非空，均為該入口自己的輸出目錄。reviewer：無 high／medium，2 項 low（排序未被斷言、殘留程序可能使名稱記到後續入口）已修正。
 
 ## 附錄：入口 → 輸出位置 → 內容
 

@@ -9,7 +9,7 @@ import {inventory,manual,nodeArgsFor} from './test-manifest.mjs';
 const rootURL=new URL('../',import.meta.url),root=fileURLToPath(rootURL);
 const mode=process.argv[2],arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const allowed=new Set(['only','playwright','browser','baseline','output','reuse','temp-root']);
-for(const a of process.argv.slice(3))if(!allowed.has(a.slice(2).split('=')[0])&&!['--self-test-failure','--legacy-careers'].includes(a))throw Error('Unknown option '+a);
+for(const a of process.argv.slice(3))if(!allowed.has(a.slice(2).split('=')[0])&&!['--self-test-failure','--self-test-tmp-outputs','--legacy-careers'].includes(a))throw Error('Unknown option '+a);
 if(!['list','quick','full','audit'].includes(mode))throw Error('Usage: node scripts/test.mjs list|quick|full|audit [--only=id,...] [--baseline=ref] [--playwright=module] [--browser=chrome|chromium]');
 const entries=[{id:'syntax',file:'scripts/check-syntax.mjs',category:'static',modes:['quick','full','audit'],dependencies:'Node',seconds:8,browser:false,network:false},...inventory(rootURL)];
 if(mode==='list') {
@@ -48,6 +48,7 @@ const env={...process.env,TEMP:tempRoot,TMP:tempRoot,TMPDIR:tempRoot};
 async function execute(e,args) {
   const begin=Date.now(),logPath=path.join(output,e.id.replaceAll('/','-')+'.log'),log=createWriteStream(logPath);
   console.log(`RUN ${e.id}: node ${args.join(' ')}`);
+  const before=new Set(readdirSync(tempRoot));
   const result=await new Promise(resolve=>{
     const child=spawn(process.execPath,args,{cwd:root,env,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});
     child.stdout.on('data',d=>log.write(d));child.stderr.on('data',d=>log.write(d));
@@ -55,7 +56,7 @@ async function execute(e,args) {
     let timedOut=false,spawnError;
     const timer=setTimeout(()=>{timedOut=true;if(process.platform==='win32')spawn('taskkill',['/PID',String(child.pid),'/T','/F']);else try{process.kill(-child.pid,'SIGKILL');}catch{}},Math.max(180,e.seconds*4)*1000);
     child.on('error',error=>{spawnError=String(error);});
-    child.on('close',(exitCode,signal)=>{clearTimeout(timer);clearInterval(heartbeat);log.end(()=>resolve({id:e.id,status:exitCode===0&&!timedOut&&!spawnError?'PASS':'FAIL',exitCode,signal,seconds:(Date.now()-begin)/1000,command:[process.execPath,...args],log:logPath,logSha256:createHash('sha256').update(readFileSync(logPath)).digest('hex'),timedOut,error:spawnError}));});
+    child.on('close',(exitCode,signal)=>{clearTimeout(timer);clearInterval(heartbeat);log.end(()=>resolve({id:e.id,status:exitCode===0&&!timedOut&&!spawnError?'PASS':'FAIL',exitCode,signal,seconds:(Date.now()-begin)/1000,command:[process.execPath,...args],log:logPath,logSha256:createHash('sha256').update(readFileSync(logPath)).digest('hex'),tmpOutputs:readdirSync(tempRoot).filter(n=>!before.has(n)).sort(),timedOut,error:spawnError}));});
   });
   report.results.push(result);console.log(`${result.status} ${e.id} (${result.seconds.toFixed(2)}s, exit=${result.exitCode})`);
   if(result.status==='FAIL')console.log(readFileSync(logPath,'utf8').slice(-3000));
@@ -72,13 +73,15 @@ for(const e of selected) {
   if(e.comparison)args.push('--'+e.comparison+'='+report.baseline);
   const previous=reuse?.results.find(r=>r.id===e.id&&r.status==='PASS'&&r.exitCode===0&&JSON.stringify(r.command)===JSON.stringify([process.execPath,...args]));
   if(previous&&previous.logSha256===createHash('sha256').update(readFileSync(previous.log)).digest('hex')) {
-    report.results.push({...previous,seconds:0,originalSeconds:previous.originalSeconds??previous.seconds,reusedFrom:report.reuseSource});
+    const {tmpOutputs,...kept}=previous;
+    report.results.push({...kept,seconds:0,originalSeconds:previous.originalSeconds??previous.seconds,reusedFrom:report.reuseSource});
     console.log(`PASS ${e.id} (verified prior execution reused; ${previous.log})`);continue;
   }
   await execute(e,args);
   report.results.at(-1).historicalRefs=refs;
 }
 if(process.argv.includes('--self-test-failure'))await execute({id:'intentional-runner-failure',seconds:1},['--input-type=module','-e','console.error("intentional runner failure");process.exit(17)']);
+if(process.argv.includes('--self-test-tmp-outputs'))for(const [id,name,extra] of [['runner-tmp-new-dir','a.txt','zz,aa'],['runner-tmp-existing-dir','b.txt','']])await execute({id,seconds:1},['--input-type=module','-e',`import fs from 'node:fs';import path from 'node:path';const d=path.join(process.env.TMPDIR,'runner-self-test');fs.mkdirSync(d,{recursive:true});fs.writeFileSync(path.join(d,'${name}'),'x');for(const n of '${extra}'.split(',').filter(Boolean))fs.mkdirSync(path.join(process.env.TMPDIR,n));`]);
 if(mode==='audit'&&!only)for(const e of [...entries.filter(e=>!e.modes.length),...manual])report.results.push({id:e.id,status:'SKIP',reason:e.reason,exitCode:null,seconds:0});
 report.seconds=(Date.now()-started)/1000;
 report.counts=Object.fromEntries(['PASS','FAIL','SKIP','BLOCKED'].map(s=>[s,report.results.filter(r=>r.status===s).length]));

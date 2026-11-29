@@ -227,11 +227,13 @@ Node.js 24.15.0、Git 完整歷史；瀏覽器入口另需已安裝的 Playwrigh
 
 預設寫入忽略的 `test-results/<時間>-<模式>/`。每個入口一個 `.log`，`summary.json` 保存指令、exit code、秒數、環境、HEAD、基準、來源 fingerprint。原 E2E 的 JSON／截圖在同目錄 tmp 中，方便 CI 上傳。未指定 `--output` 的 E2E 預設寫入 `os.tmpdir()`（Runner 設為該次的 `tmp/`），不寫入 repo 的 `test-results/<name>`。因此 PASS 的 Quick 不再上傳這些入口的 `summary.json`（舊位置偶然符合 `test-results/*/summary.json`），只在失敗或取消時隨 tmp 原件上傳。
 
+實際執行的入口在 `summary.json` 另記 `tmpOutputs`：Runner 在該入口執行前後列出 tmp 第一層名稱，記錄新出現的名稱（排序）。入口依序執行，差集通常屬於該入口；但前一入口殘留的程序若在之後才建立新名稱，可能被記到後續入口。限制：寫入已存在的目錄或檔案不會被記錄，子程序結束後才建立的名稱會漏記或記到後續入口；BLOCKED／SKIP 與 `--reuse` 重用的結果沒有此欄位。空陣列或缺少欄位都不代表沒有原件，collector 目前不依此縮小保存範圍。
+
 PASS 僅表示入口实际執行 exit 0；FAIL 包含非零 exit／逾時；BLOCKED 表示必要依賴不足；SKIP 是明示非自動項目。FAIL／BLOCKED 令整體 exit 非零；一次失敗仍繼續其餘預定入口。統計是入口數，不是假稱所有唯一斷言／遊戲分支數。
 
-`--output=<路徑>` 指定輸出；`--only=<id,...>` 可獨立執行列出的入口（不受模式預設篩選限制）。`--self-test-failure` 在既定測試後新增 exit 17 的故意失敗；只供 Runner 驗收，不能當一般成功測試。
+`--output=<路徑>` 指定輸出；`--only=<id,...>` 可獨立執行列出的入口（不受模式預設篩選限制）。`--self-test-failure` 在既定測試後新增 exit 17 的故意失敗；`--self-test-tmp-outputs` 新增兩個寫入 tmp 的假入口（新建目錄並以反序建立兩個名稱、寫入同一個已存在的目錄），驗證 `tmpOutputs`。兩者只供 Runner 驗收，不能當一般成功測試。
 
-明示 `--reuse=<summary.json>` 可於 audit 重用同次 full 已實際 PASS 的入口，避免重跑：必須來源 fingerprint、解析基準 SHA、Node／平台／瀏覽器、完整命令與日誌 SHA-256 全相同。報告保留原日誌、原耗時及 `reusedFrom`，另外列 executed／reused；不冒充重新執行。來源不符直接非零；FAIL／BLOCKED 不重用。CI 不使用快取驗收。
+明示 `--reuse=<summary.json>` 可於 audit 重用同次 full 已實際 PASS 的入口，避免重跑：必須來源 fingerprint、解析基準 SHA、Node／平台／瀏覽器、完整命令與日誌 SHA-256 全相同。報告保留原日誌、原耗時及 `reusedFrom`（不帶來源的 `tmpOutputs`），另外列 executed／reused；不冒充重新執行。來源不符直接非零；FAIL／BLOCKED 不重用。CI 不使用快取驗收。
 
 ## 明確不自動執行
 
