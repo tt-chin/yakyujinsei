@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {assertApprovedHofRetirement} from './support/approved-hof-comparison.mjs';
+import {projectCopy02Batch1} from './support/copy-02-comparison.mjs';
 const before={rngState:1,ab:{vel:60},careerEarnings:100,stats:{NPB:{W:10}},traits:{legend:false},honors:[]};
 const A={...structuredClone(before),done:true,rngState:3},B={...structuredClone(before),done:true,rngState:2,traits:{legend:true},hofInfo:[{lg:'NPB'}]};
 const good={beforeOld:before,beforeNew:structuredClone(before),afterOld:A,afterNew:B,expectedNew:structuredClone(B),traceOld:[1,2],traceNew:[1],expectedTrace:[1],evidence:{changedLeagues:[{league:'NPB',rule:'FIRST_TEAM_ONLY',before:0,after:1}]}};
@@ -24,6 +25,7 @@ for(const league of ['NPB','MLB','KBO','CPBL'])for(const years of [5,6,7])for(co
  const granted=won&&years>=6,oldTitles=A.log.filter(row=>row[1]==='隠し特性解放：神カード');
  assert.equal(oldTitles.length,granted?1:0,'native grant is reached exactly when eligible');
  if(granted)oldTitles[0][1]='隠し特性解放：フランチャイズプレーヤー'; // NAME-01 approved title only; body, state and ordering stay strict.
+ for(const row of B.log)row[2]=projectCopy02Batch1(row[2]); // COPY-02 batch 1 (2.3.2): approved body wording only.
  assert.deepEqual(B,A,'native acquisition conditions and all other effects unchanged except exact approved title');
 }
 console.log('PASS 24 native franchise grant/negative scenarios with exact provenance and state/action equality');

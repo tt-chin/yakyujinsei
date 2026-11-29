@@ -43,7 +43,7 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
     if((S.lastD||0)>=need){
       if(S.traits.cancer){ removeTrait('cancer','チームの癌');
         card('good','結果で黙らせる','シーズンを通した活躍で周囲を黙らせた――<b class="hl">「チームの癌」を返上</b>。降格を拒否した判断が正しかったと証明した。'); board(1); }
-      else card('good','自分の価値を維持する','あなたはこの契約にふさわしい人物であることを証明しました。');
+      else card('good','自分の価値を維持する','結果で、この契約に見合う選手だと証明した。');
     } else {
       if(!S.traits.thief){ S.traits.thief=true;
         card('bad','隠し特性解放：給料泥棒','降格を拒否したのに成績は上がらない。ファンから「給料泥棒」と呼ばれ始めた――<b class="dn">イベントカード失敗率が永久に+10%</b>。この悪評は引退まで消えない。'); board(1); }
@@ -79,10 +79,10 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
         if(S.complainCount>=2&&!S.traits.ambience){ S.traits.ambience=true;
           card('bad','隠し特性解放：問題児','またメディアに不満をぶちまけた。フロントも「抱えておくには危険すぎる」と判断――<b class="dn">今後のトレード発生率が永久に上昇</b>。'); board(1); }
         if(chance(60)){ doTradeExec(); card('bad','噂が現実に',`不満発言が一面を飾り、球団はそのまま放出を決断。新天地で結果を出すしかない。`); board(1); }
-        else card('info','騒いだだけで何もなし','苦情は苦情、この取引は結局実現しませんでした。あなたはまだ元のチームにいますが、雰囲気は少し緊張しています。');
+        else card('info','騒いだだけで何もなし','不満をぶちまけたものの、トレードは結局まとまらなかった。チームには残ったが、周囲との空気は少しぎくしゃくしている。');
         cont(); }},
       {t:'黙ってプレーに集中する',main:true,s:'トレード確率は変わらない',f:()=>{
-        if(chance(35)){ doTradeExec(); card('info','取引は完了しました',`あなたの沈黙にもかかわらず、チームは取引を完了しました。 '`); board(1); }
+        if(chance(35)){ doTradeExec(); card('info','取引は完了しました',`黙ってプレーに集中したが、トレードは成立した。`); board(1); }
         else card('info','トレードは成立せず','トレードの噂はあったものの、移籍は実現せず、引き続き同じ球団でプレーすることになった。');
         cont(); }}]);
   }
@@ -336,11 +336,11 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
         card('gold','隠し特性解放：黄金のユニフォーム',TRAIT_TEXT.goldcloth); board(1); }
       if(!S.traits.franchise&&S.teamYears>=7&&S.champThisTeam&&S.champTeam===S.orgTeamId){ S.traits.franchise=true;
         S.franchiseAchievement={year:S.year,league:LV[S.lv]?.statBucket||null,teamId:S.orgTeamId};
-        card('gold','隠し特性解放：'+traitLabel('franchise',S,teamNick),'この街のファンはあなたの成長を見守ってきた。放出すれば本拠地が炎上することをフロントも分かっている――<b class="hl">所属球団との再契約の評価に補正が入り、引退評価にも加点。球団はトレードを拒否する</b>。'); }
+        card('gold','隠し特性解放：'+traitLabel('franchise',S,teamNick),'この街のファンは、入団からずっと成長を見守ってきた。放出すれば本拠地が炎上することをフロントも分かっている――<b class="hl">所属球団との再契約の評価に補正が入り、引退評価にも加点。球団はトレードを拒否する</b>。'); }
       /* ◯◯先生：同じ支球団效力滿 15 年且成績安定。 */
       if(!S.traits.mrteam&&S.teamYears>=15&&(S.lastD||0)>=0){ S.traits.mrteam=true; S.mrTeamName=S.orgTeamId;
         const label=traitLabel('mrteam',S,teamNick);
-        card('gold','隠しタイトル:'+label,`15年間、同じユニフォーム。ファンは名前ではなく「<b class="hl">${label}</b>」と呼ぶ――あなたこそ、この球団の代名詞だ。`); board(1); }
+        card('gold','隠しタイトル:'+label,`15年間、同じユニフォーム。ファンは名前ではなく「<b class="hl">${label}</b>」と呼ぶ――もはや、この球団の代名詞だ。`); board(1); }
       /* ◯◯七彩球衣：同じリーグキャリア效力球団数超標(CPBL>3、NPB>5、MLB>5)。 */
       if(!S.traits.rainbow){
         const RB={CPBL:['台湾プロ野球',3],NPB:['NPB',5],MLB:['メジャーリーグ',5]};

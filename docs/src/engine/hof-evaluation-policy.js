@@ -34,7 +34,9 @@ export function evaluateLeagueHof(state,bucket,thresholds,leagueName){
  const st=firstTeamStats(state,bucket),details=hofHonorBreakdown(state,bucket),base=st?careerScoreFor(st,state.pos):0,rawSc=base+details.honor.sc;
  const pureTier=rawSc>=thresholds[0]?0:rawSc>=thresholds[1]?1:rawSc>=thresholds[2]?2:rawSc>=thresholds[3]?3:4;
  let i=pureTier,reason='';
- if((details.honor.mvp||details.honor.aceN)&&i>1){i=1;reason=details.honor.mvp?'MVP受賞による評価':'最優秀投手賞受賞による評価';}
+ // COPY-02 N1: the reason follows the awarding identity; Sawamura wins over the legacy best-pitcher award.
+ const sawamura=details.personal.some(r=>r.aceN&&JSON.parse(r.key)[2]==='PITCH_SAWAMURA');
+ if((details.honor.mvp||details.honor.aceN)&&i>1){i=1;reason=details.honor.mvp?'MVP受賞による評価':sawamura?'沢村賞受賞による評価':'最優秀投手賞受賞による評価';}
  else if(details.honor.king&&i>2){i=2;reason='部門賞受賞による評価';}
  // 0.01 point precision; a near-boundary rounding-up is explicitly identified.
  const sc=Number(rawSc.toFixed(2)),threshold=thresholds.find(t=>rawSc<t&&sc>=t);

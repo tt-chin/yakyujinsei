@@ -115,6 +115,7 @@ console.log('Career movement policy checks passed.');
 // NAME-01/07: the same actual acquisition prefix must change no career field or RNG.
 const {execFileSync}=await import('node:child_process');
 const {CareerMovement}=await import('../docs/src/engine/career-movement.js');
+const {projectCopy02Batch1:projectCopy02}=await import('./support/copy-02-comparison.mjs');
 const original=execFileSync('git',['show','38ed1bbd7a9752d8b12059ed31859620bcc0fdad:docs/src/engine/career-movement.js']).toString().replace(/from '([^']+)'/g,(_,spec)=>'from '+JSON.stringify(new URL(spec,new URL('../docs/src/engine/career-movement.js',import.meta.url)).href));
 const {CareerMovement:OldMovement}=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'));
 for(const years of [5,6,7,13,14,15]){
@@ -126,6 +127,7 @@ for(const years of [5,6,7,13,14,15]){
   return {state,cards,boards};
  };
  const old=run(OldMovement),now=run(CareerMovement);
+ for(const card of now.cards)card[2]=projectCopy02(card[2]); // COPY-02 batch 1 (2.3.2): approved body wording only.
  for(const card of old.cards){if(card[1]==='隠し特性解放：神カード')card[1]='隠し特性解放：フランチャイズプレーヤー';if(card[1]==='隠しタイトル:ANミスター'){card[1]='隠しタイトル:ミスターストライプス';assert.equal(card[2].split('ミスターAN').length,2);card[2]=card[2].replace('ミスターAN','ミスターストライプス');}}
  assert.deepEqual(now,old,'NAME acquisition: full S/cards/board order unchanged except exact approved titles');
 }
