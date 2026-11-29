@@ -10,7 +10,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 目前有 **7項未完成工作**，列於下節。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 目前有 **8項未完成工作**，列於下節。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -56,7 +56,15 @@
   - 完成條件：先起草必須保存的原件清單（A案，使用者核准，2026-11-28；文件，不改workflow），再確認容量與敏感路徑處理，接入並完成真實CI下載／還原驗證；不可用summary／log或hash代替原件。不得僅為本項重跑Full或刪除舊證據。
   - 依據：[保存缺口](docs/reviews/D2_G9_CI_EVIDENCE_ACCEPTANCE.md)、[分批限制](docs/reviews/LINUX_CI_FULL_1130_STABILITY_ACCEPTANCE.md)；[開發端決定](tasks/DEV_DECISIONS_2026-11-28.md) §2、[原件清單草案](tasks/D2_CI_MUST_PRESERVE_LIST.md)。
 
-### 2.6 版面改版（1項）
+### 2.6 配點畫面視覺改善（1項）
+
+- [ ] **UI-DICE-ALLOC-01** — `DECIDED / NOT_IMPLEMENTED`（2026-11-29）。
+  - 現況：骰子配點畫面的視覺改善提案（[提案](tasks/DICE_ALLOCATION_VISUAL_PROPOSAL.md)，PR #157）。code owner決定（PR #157留言，提案§8）：採A′＋B＋C；整列覆蓋層不採用，手機不閃現；B的資料來源採(a)，`player-ability.js`的`render()`只加一行由`hist`輸出的唯讀顯示資料，兩個凍結測試改為驗證該行恰好一次、其餘與基準一致；保留「今回 →（+n）」；飛入約300 ms；不做標記合併。
+  - 讀屏（PR #157留言定案）：可投入時念出點數（「スタミナに5のサイコロを割り当てる」）；達上限的列念「スタミナ：上限に達しました」（骰子同時用完亦同）；骰子用完但未達上限的列只保留能力名稱與`aria-disabled="true"`，不加可見文字；剩餘骰子從有到無時由底部狀態欄播報配點完成一次。
+  - 完成條件：本項先實作，COPY-02第2批（PR #158）在其後實作。屬R2純顯示變更（不改資料、計算規則、事件順序、RNG）；版本依合併順序採番。本機相關E2E與Quick；320px＋大きめ＋7顆投入同一能力不換行、不重疊、列高不變；四種主題、`prefers-reduced-motion`；Preview以iPhone Safari確認快速連點與Undo／Reset後標記一致。
+  - 依據：[提案](tasks/DICE_ALLOCATION_VISUAL_PROPOSAL.md) §5、§6、§8。
+
+### 2.7 版面改版（1項）
 
 - [ ] **UI-STAT-LAYOUT-01** — `DECIDED / NOT_IMPLEMENTED`（2026-11-29）。
   - 現況：成績表版面改版的提案與 POC 截圖（[提案](tasks/STAT_LAYOUT_PROPOSAL.md)，PR #159）。參考 MLB.com、CPBL 官網的欄位排列，以及愛爾達、緯來轉播字卡的排列方式，不使用其配色與標誌。code owner 決定（PR #159 留言，提案 §8）：採B＋C混用。桌機左欄與手機摘要用C1；手機的年度別與引退年表用C2（打序卡式，點開看完整成績）；桌機年表與共有画像用B（表格、不分頁）。C3暫緩，C2′不採用；不新增`lv`等存檔欄位；配色採(a)，保留主題機制；引退年表標題沿用COPY-02第2批（#158）的「キャリア年表（プロ成績）」。
