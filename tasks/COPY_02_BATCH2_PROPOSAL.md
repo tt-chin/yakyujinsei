@@ -1,6 +1,6 @@
 # COPY-02 第 2 批：表記統一提案（2026-11-29）
 
-依 [COPY-02 範圍提案](COPY_02_SCOPE_PROPOSAL.md) §4 第 2 批（表記統一：#6～#10、#13～#16、#19、#24）。**本文件只提出術語表與改寫案，尚未修改程式；經 code owner 確認後才實作。** 位置以 `dev` `fcdbe9aa137060462ddf1ccb93a49deab38d4a88`（VERSION 2.3.2）為準；以 `tools/copy-inventory/scan.mjs` 在該版本重掃（3,381 筆，與[第 0 批盤點](../docs/reviews/COPY_02_INVENTORY_2026-11-28.md)同方法）。改寫案尚未經日文母語審查（範圍提案 §8-4，人選未定）。
+依 [COPY-02 範圍提案](COPY_02_SCOPE_PROPOSAL.md) §4 第 2 批（表記統一：#6～#10、#13～#16、#19、#24）。**本文件只提出術語表與改寫案，尚未修改程式；決議見 §7；待骰子配點實作合併後，再另案實作。** 位置以 `dev` `fcdbe9aa137060462ddf1ccb93a49deab38d4a88`（VERSION 2.3.2）為準；以 `tools/copy-inventory/scan.mjs` 在該版本重掃（3,381 筆，與[第 0 批盤點](../docs/reviews/COPY_02_INVENTORY_2026-11-28.md)同方法）。改寫案尚未經日文母語審查（範圍提案 §8-4，人選未定）。
 
 ## 1. 術語表（提案）
 
@@ -12,7 +12,7 @@
 | 下一季 | 来季 | 翌年、翌季 | 「今季／来季」成對使用。「シーズン全休」保留為名詞 |
 | 年齡 | 歳 | 才 | 現行程式已無表示年齡的「才」（§3 #16） |
 
-## 2. 改寫案
+## 2. 改寫案（依 §7 定案）
 
 | # | 位置 | 修改前 | 修改後 |
 |---|---|---|---|
@@ -25,7 +25,7 @@
 | #10 | `engine/career-retirement.js:43` | `'ユーティリティープレーヤー('+…+')'` | `'ユーティリティープレーヤー（'+…+'）'` |
 | #24 | `engine/player-injury.js:33`（選項說明） | 失敗＝TJ級の大けが（翌年全休・能力も再低下） | 失敗＝TJ級の大けが（来季全休・能力も再低下） |
 | #24 | `engine/player-injury.js:66` | 翌年は<b class="dn">シーズン全休</b>。 | 来季は<b class="dn">シーズン全休</b>。 |
-| #24 | `engine/player-injury.js:95` | <b class="dn">来季開幕にも間に合わない</b>（翌季全休）。 | <b class="dn">来季開幕にも間に合わない</b>（来季全休）。 |
+| #24 | `engine/player-injury.js:95` | <b class="dn">来季開幕にも間に合わない</b>（翌季全休）。 | 来季はシーズン全休となる。 |
 | #19 | `engine/career-movement.js:139`（選項說明） | 「チームの癌」が発動。翌年に結果を出せば返上、… | 「チームの癌」が発動。来季に結果を出せば返上、… |
 
 - #6：格式與 `season-phases.js:66`「天才」解放時的同類文字一致。
@@ -39,7 +39,7 @@
 |---|---|---|
 | #8 | 維持 | 「オールスターゲーム(ファン投票選出)」由 `engine/season-awards.js:67` 寫入 `S` 的 honors，`award-transaction-policy.js:16` 以 regex 比對（JUDGMENT），`award-identity-policy.js:23` 保存舊名（COMPAT），`award-consumer-policy.js:76` 也有對照（UNKNOWN）。改字會改變判定與舊檔相容。若要改，只能在顯示層轉換，屬另案 |
 | #13 | 維持 | 年俸（NPB／独立／海外）、給与（社会人，員工身分）、給料（敘事口語；「給料泥棒」為特性名，JUDGMENT）各有對象，不是同義混用 |
-| #14 | 維持（待決 D2） | 「年俸・報酬」為 `CURRENT_SPEC.md` §「開発版1.13.4：収入表示の分類統一」定義的分類名；測試 8 檔（`income-summary.test`、`draft-bonus-display.test`、`career-presenter.test`、`income-display-e2e`、`draft-income-e2e`、`replay-share-theme-e2e`、`tests/support/dom-snapshot.mjs`、`scripts/test-ui-desktop-acceptance.mjs`）與分享圖片使用 |
+| #14 | 維持（§7-2） | 「年俸・報酬」為 `CURRENT_SPEC.md` §「開発版1.13.4：収入表示の分類統一」定義的分類名；測試 8 檔（`income-summary.test`、`draft-bonus-display.test`、`career-presenter.test`、`income-display-e2e`、`draft-income-e2e`、`replay-share-theme-e2e`、`tests/support/dom-snapshot.mjs`、`scripts/test-ui-desktop-acceptance.mjs`）與分享圖片使用 |
 | #15 | 維持 | 「入札」是已核准規格 MLB-POSTING-DESIGN-01 的流程名（申請→同意→入札→玩家決定），「ポスティング入札」也是常見說法 |
 | #16 | 無對象 | 現行程式沒有表示年齡的「才」。COPY-01 計到的 9 筆是「天才」「才能」 |
 
@@ -51,7 +51,7 @@
 - `engine/season-phases.js:28`「リハビリ年・シーズン全休」
 - `engine/professional-season.js:83`「怪我でシーズン全休」
 
-## 4. 待 code owner 決定
+## 4. 原待決事項（決議見 §7）
 
 1. **§1 術語表與 §2 改寫案**是否照案。
 2. **D2：收入用語的兩處不一致**（開發端建議維持）。
@@ -79,7 +79,7 @@
 以下各點取代 §1～§4 中與之不同的描述。
 
 1. **§1 術語表與 §2 改寫案大致照案**：統一「サイコロ」「潜在能力上限」與日文全形括號；引退年表標題用「キャリア年表（プロ成績）」，與「キャリア年表（アマチュア成績）」對應。
-   - **#24 `engine/player-injury.js:95` 改為「来季はシーズン全休となる。」**。§2 原案「来季開幕にも間に合わない（来季全休）」重複了「来季」，不採用。實作時確認此句的 `<b class="dn">` 標示範圍，再於本文件補上修改後的原文。
+   - **#24 `engine/player-injury.js:95` 改為「来季はシーズン全休となる。」**。§2 已同步定案文案，避免重複使用「来季」。實作時確認此句的 `<b class="dn">` 標示範圍，再於本文件補上修改後的原文。
    - 「翌年」「翌季」只在確實指下一球季時改成「来季」。§2 的 #24 `:33`、`:66` 與 #19 `career-movement.js:139` 須在實作時逐一確認語意。
    - #8 的全明星舊字串維持原樣：獎項判定與舊檔相容邏輯會讀取它（§3）。
 2. **D2：收入用語本批維持**。「年俸・報酬」也包含社会人給与；只改成「年俸・給与」的話，又不再涵蓋獨立聯盟使用的「報酬」。若日後統一，收入分類名稱、相關卡片與分享圖片一起處理，另案進行。
