@@ -30,8 +30,10 @@ async function raised(page){await page.waitForTimeout(150);const dice=await page
 async function action(a,b,operation){for(const p of [a,b])await p.evaluate(op=>{const act=document.getElementById('act');const el=op==='spend'?act.querySelector('.abrow[aria-disabled="false"]'):op==='undo'?[...act.querySelectorAll('button')].find(e=>e.textContent.includes('元に戻す')):op==='reset'?[...act.querySelectorAll('button')].find(e=>e.textContent==='すべてリセット'):act.querySelector('button.main:not(:disabled)');if(!el)throw Error('missing '+op);el.click();},operation);await equal(a,b,operation);await raised(a);}
 let failure;
 try{
- // The growth module itself must remain byte-for-byte (newline-normalized) unchanged.
- const core=await readFile(path.join(root,'docs/src/engine/player-ability.js'),'utf8');assert.equal(core.replaceAll('\r\n','\n'),execFileSync('git',['show',`${baseline}:docs/src/engine/player-ability.js`],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n'));
+ // The growth module itself must remain byte-for-byte (newline-normalized) unchanged, except the one
+ // approved UI-DICE-ALLOC-01 line that outputs the existing hist read-only for the dice markers.
+ const diceMarkerLine="        if(dice)r.dataset.allocatedDice=hist.filter(h=>h.abilityKey===k).map(h=>h.spent).join(',');\n";
+ const core=(await readFile(path.join(root,'docs/src/engine/player-ability.js'),'utf8')).replaceAll('\r\n','\n');assert.equal(core.split(diceMarkerLine).length,2,'approved dice marker line once');assert.equal(core.replace(diceMarkerLine,''),execFileSync('git',['show',`${baseline}:docs/src/engine/player-ability.js`],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n'));
  for(const pos of ['P','IF']){
   const {c,p}=await open(pos),reference=await open(pos,true);await equal(p,reference.p,'initial natural dice');await raised(p);
   await p.emulateMedia({reducedMotion:'reduce'});await raised(p);assert.equal(await p.locator('.die.active').evaluate(e=>getComputedStyle(e).transitionDuration),'0s','reduced motion retains the static cue without animation');await p.emulateMedia({reducedMotion:'no-preference'});
@@ -132,13 +134,68 @@ try{
    const beforeConfirm=await get(p);for(const q of [p,reference.p])await q.evaluate(()=>{const button=document.querySelector('#al-btm .main:not(:disabled)');button.click();button.click();});await equal(p,reference.p,v.name+' stale duplicate confirmation');assert.equal((await get(p)).done,beforeConfirm.done+1);assert.equal(await p.locator('#view-home').getAttribute('data-allocation-open'),null);assert.equal(await p.locator('#log').isVisible(),true);
    checks.push({pos,fixture:v.name,status:'PASS'});
   }
+  // UI-DICE-ALLOC-01: pips, markers from data-allocated-dice, the hover/focus preview, fly-in, labels and the announcer.
+  await p.setViewportSize({width:1280,height:720});await p.evaluate(()=>{document.documentElement.dataset.theme='standard';document.documentElement.dataset.fontSize='medium';});await p.emulateMedia({reducedMotion:'no-preference'});await p.mouse.move(1,1);
+  const visual=()=>p.evaluate(()=>{const act=document.getElementById('act'),shown=n=>!!n&&getComputedStyle(n).display!=='none',status=act.querySelector('[data-allocation-status]');return{
+   dice:[...act.querySelectorAll('#dice .die')].map(d=>({text:d.textContent,pips:d.querySelector(':scope > [data-allocation-pips]')?.dataset.allocationPips,color:getComputedStyle(d).color})),
+   rows:[...act.querySelectorAll('#al-rows .abrow')].map(r=>({key:r.dataset.abilityKey,name:r.querySelector('.nm').textContent,label:r.getAttribute('aria-label'),list:r.dataset.allocatedDice,markers:[...r.querySelectorAll('.nm > [data-allocation-dice-markers] > [data-allocation-pips]')].map(n=>n.dataset.allocationPips).join(','),next:r.querySelector(':scope > [data-allocation-next-die]')?.dataset.allocationPips||null,nextShown:shown(r.querySelector(':scope > [data-allocation-next-die]'))})),
+   status:{text:status.textContent,role:status.getAttribute('role'),live:status.getAttribute('aria-live')},announcer:act.querySelector(':scope > [data-allocation-announcer]')?.textContent??null,
+   flyers:document.querySelectorAll('body > [data-allocation-flyer]').length,flyersInAct:act.querySelectorAll('[data-allocation-flyer]').length};});
+  const row=key=>p.locator(`#al-rows .abrow[data-ability-key="${key}"]`),byKey=(v,key)=>v.rows.find(r=>r.key===key);
+  const center=async key=>{await row(key).scrollIntoViewIfNeeded();const b=await row(key).boundingBox();return [b.x+b.width/2,b.y+b.height/2];};
+  const seven=[5,4,5,6,2,3,1],start={...fixture(40,62),ab:{...fixture(40,62).ab,[keys[1]]:80}};
+  await p.evaluate(v=>window.__allocationProbe.fixture(v.state,v.mode),{state:start,mode:{dice:seven}});await frames(p);
+  let v=await visual();
+  assert.deepEqual(v.dice.map(d=>[d.text,d.pips]),seven.map(n=>[String(n),String(n)]),'each die carries its own pip graphic');assert.ok(v.dice.every(d=>d.color==='rgba(0, 0, 0, 0)'),'the digit stays as text but is not drawn');
+  for(const r of v.rows)assert.deepEqual([r.label,r.next,r.markers,r.list],r.key===keys[1]?[r.name+'：上限に達しました',null,'','']:[r.name+'に5のサイコロを割り当てる','5','',''],r.key+' initial label and preview');
+  assert.deepEqual([v.status.role,v.status.live,v.announcer],[null,null,''],'only the persistent announcer is a live region');assert.ok(v.rows.every(r=>!r.nextShown),'no preview without hover or focus');
+  await p.mouse.move(...await center(keys[0]));await frames(p);assert.equal(byKey(await visual(),keys[0]).nextShown,true,'hover shows the current die');
+  await p.mouse.click(...await center(keys[0]));await frames(p);v=await visual();
+  assert.match(await p.evaluate(()=>document.querySelector('style[data-allocation-next-suppressed]').textContent),new RegExp(`data-ability-key="${keys[0]}"`),'mouse allocation hides the preview of the used row');
+  assert.deepEqual([byKey(v,keys[0]).list,byKey(v,keys[0]).markers,byKey(v,keys[0]).next,byKey(v,keys[0]).nextShown],['5','5','4',false],'marker added; the used row hides the next die while the pointer stays');
+  assert.deepEqual([v.flyers,v.flyersInAct],[1,0],'fly-in runs outside the snapshot areas');await p.waitForTimeout(450);assert.equal((await visual()).flyers,0,'fly-in is removed after it finishes');
+  await row(keys[3]).click();assert.equal((await visual()).flyers,1);await p.evaluate(()=>window.dispatchEvent(new Event('scroll')));
+  assert.deepEqual(await p.evaluate(key=>[document.querySelectorAll('[data-allocation-flyer]').length,document.querySelector(`[data-ability-key="${key}"] [data-allocation-dice-markers] > :last-child`).getAnimations().length],keys[3]),[0,0],'a scroll ends the fly-in and shows the marker');
+  await row(keys[3]).click();await row(keys[3]).click();assert.deepEqual(await p.evaluate(()=>document.querySelectorAll('[data-allocation-flyer]').length),1,'a second allocation within the flight replaces the first fly-in');
+  await p.waitForTimeout(450);for(let i=0;i<3;i++)await p.locator('#al-btm button',{hasText:'元に戻す'}).click();assert.equal(byKey(await visual(),keys[3]).markers,'','undo the extra allocations');
+  await p.mouse.move(...await center(keys[2]));await frames(p);assert.equal(byKey(await visual(),keys[2]).nextShown,true,'another row previews the next die');
+  await p.mouse.move(...await center(keys[0]));await frames(p);assert.equal(byKey(await visual(),keys[0]).nextShown,true,'leaving the used row restores its preview');
+  await row(keys[2]).focus();await p.keyboard.press('Enter');v=await visual();assert.deepEqual([byKey(v,keys[2]).markers,byKey(v,keys[2]).nextShown],['4',false],'keyboard allocation hides the preview on the focused row');
+  assert.notEqual(await p.evaluate(()=>document.querySelector('style[data-allocation-next-suppressed]').textContent),'');await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.querySelector('style[data-allocation-next-suppressed]').textContent),'','moving focus away releases the hidden preview');
+  await p.waitForTimeout(450);assert.equal((await visual()).flyers,0);await p.emulateMedia({reducedMotion:'reduce'});await p.mouse.click(...await center(keys[0]));v=await visual();assert.deepEqual([byKey(v,keys[0]).markers,v.flyers],['5,5',0],'reduced motion shows the marker without fly-in');await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.locator('#al-btm button',{hasText:'元に戻す'}).click();assert.equal(byKey(await visual(),keys[0]).markers,'5','undo removes the last marker');
+  await p.locator('#al-btm button',{hasText:'すべてリセット'}).click();v=await visual();assert.ok(v.rows.every(r=>r.markers===''&&r.list===''),'reset clears every marker');
+  for(let i=0;i<seven.length;i++){assert.equal((await visual()).announcer,'','no announcement while dice remain');await row(keys[0]).click();}
+  v=await visual();assert.equal(byKey(v,keys[0]).markers,seven.join(','),'seven markers in allocation order');assert.equal(v.announcer,v.status.text,'completion is announced once with the status text');assert.match(v.status.text,/配分内容を確認して確定してください$/);
+  for(const r of v.rows)assert.deepEqual([r.label,r.next],[r.key===keys[1]?r.name+'：上限に達しました':r.name,null],r.key+' label after the dice run out');
+  await p.locator('#al-btm button',{hasText:'元に戻す'}).click();assert.equal((await visual()).announcer,'','undo re-arms the announcement');await row(keys[0]).click();v=await visual();assert.equal(v.announcer,v.status.text,'a second completion is announced again');
+  await p.mouse.move(1,1);await p.waitForTimeout(450);
+  for(const [width,height] of [[320,568],[390,844],[1280,720]])for(const font of ['medium','large']){
+   await p.setViewportSize({width,height});await p.evaluate(font=>{document.documentElement.dataset.fontSize=font;},font);await frames(p);
+   const m=await p.evaluate(([full,plain])=>{const box=e=>e.getBoundingClientRect(),a=document.querySelector(`#al-rows .abrow[data-ability-key="${full}"]`),b=document.querySelector(`#al-rows .abrow[data-ability-key="${plain}"]`),marks=[...a.querySelectorAll('[data-allocation-dice-markers] > *')].map(box);
+    return{tops:marks.map(r=>Math.round(r.top)),lastRight:marks.at(-1).right,val:box(a.querySelector('.val')).left,nm:box(a.querySelector('.nm')).height,plainNm:box(b.querySelector('.nm')).height,rowHeight:box(a).height,plainRow:box(b).height};},[keys[0],keys[2]]);
+   assert.equal(new Set(m.tops).size,1,`${width} ${font}: seven markers stay on one line`);assert.ok(m.lastRight<=m.val,`${width} ${font}: markers do not overlap the value`);
+   assert.ok(Math.abs(m.nm-m.plainNm)<1&&Math.abs(m.rowHeight-m.plainRow)<1,`${width} ${font}: markers keep the row height `+JSON.stringify(m));
+  }
+  for(const theme of THEME_IDS){await p.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);await frames(p);
+   const colors=await p.evaluate(()=>{const probe=document.createElement('span');document.getElementById('act').append(probe);probe.style.color='var(--chalk)';const chalk=getComputedStyle(probe).color;probe.style.color='var(--dice-six)';const six=getComputedStyle(probe).color;probe.remove();
+    return{chalk,six,pips:[...document.querySelectorAll('#act [data-allocation-pips]')].map(n=>[n.dataset.allocationPips,getComputedStyle(n).color])};});
+   assert.ok(colors.pips.length>=14&&colors.pips.every(([value,color])=>color===(value==='6'?colors.six:colors.chalk)),theme+': pips use --chalk and six uses --dice-six');}
+  await p.evaluate(()=>{document.documentElement.dataset.theme='standard';document.documentElement.dataset.fontSize='medium';});
+  assert.deepEqual(await p.evaluate(()=>{const found=[];for(const sheet of document.styleSheets){let rules;try{rules=sheet.cssRules;}catch{continue;}const walk=(list,media)=>{for(const rule of list){if(rule.cssRules&&rule.media)walk(rule.cssRules,rule.media.mediaText);else if(rule.selectorText?.includes('data-allocation-next-die')&&rule.style.display==='block')found.push(media);}};walk(rules,null);}return found;}),['(hover: hover)'],'the preview is shown only under (hover: hover), never on touch-only devices');
+  assert.deepEqual(await p.evaluate(([full,plain])=>{const state=window.__allocationProbe.get().state,check=mutate=>{const clone=document.getElementById('act').cloneNode(true);mutate(clone);try{window.__projectDecisionPresentation(clone.outerHTML,'act',state);return 'accepted';}catch(e){return /^PHASE3_ALLOCATION_/.test(e.message)?'rejected':e.message;}};
+   return [check(()=>{}),check(c=>{c.querySelector('#dice .die > [data-allocation-pips]').dataset.allocationPips='2';}),check(c=>{c.querySelector(`[data-ability-key="${full}"] [data-allocation-dice-markers]`).remove();}),
+    check(c=>{const r=c.querySelector(`[data-ability-key="${full}"]`);r.setAttribute('aria-label',r.querySelector('.nm').textContent+'に現在のサイコロを割り当てる');}),check(c=>{c.querySelector(':scope > [data-allocation-announcer]').textContent='X';}),
+    check(c=>{const n=c.querySelector('[data-allocation-pips]').cloneNode();n.dataset.allocationNextDie='';c.querySelector(`[data-ability-key="${plain}"]`).append(n);})];},[keys[0],keys[2]]),['accepted','rejected','rejected','rejected','rejected','rejected'],'projection accepts the real dice UI and rejects corrupted pips, markers, labels, announcer and preview');
+  checks.push({pos,diceVisuals:'PASS'});
   // Projection must reject plausible but incorrect preview and resource values.
   for(const q of [p,reference.p])await q.evaluate(v=>window.__allocationProbe.fixture(v,{pool:3}),fixture(60,62));await equal(p,reference.p,'negative-control setup');
   assert.deepEqual(await p.evaluate(()=>['[data-allocation-preview]','[data-allocation-status]'].map(selector=>{const clone=document.getElementById('act').cloneNode(true);clone.querySelector(selector).textContent='今回 60 → 80（+20）';try{window.__projectDecisionPresentation(clone.outerHTML,'act',window.__allocationProbe.get().state);return false;}catch(e){return /^PHASE3_ALLOCATION_/.test(e.message);}})),[true,true]);
   const protectedState=await get(p);
   assert.deepEqual(await p.evaluate(()=>['[data-allocation-preview]','[data-allocation-status]','[data-allocation-confirm-placeholder]'].map(selector=>{const node=document.querySelector(selector),text=node.textContent,disabled=node.disabled;try{if(node.tagName==='BUTTON')node.disabled=false;else node.textContent='CORRUPTED';try{window.__allocationComparison.areaText();return false;}catch(e){return /^PHASE3_ALLOCATION_/.test(e.message);}}finally{node.textContent=text;if(node.tagName==='BUTTON')node.disabled=disabled;}})),[true,true,true],'legacy text adapter rejects corrupted preview/resource and enabled placeholder');
   assertSameCareer(await get(p),protectedState,'comparison adapters and negative controls never change S/RNG');
-  await reference.c.close();await c.close();console.log('PASS '+pos+': 64 layouts, exact natural and six native fixture S/RNG, undo/reset, retained nodes, return/scroll and once-only confirmation');
+  await reference.c.close();await c.close();console.log('PASS '+pos+': 64 layouts, exact natural and six native fixture S/RNG, undo/reset, retained nodes, return/scroll, once-only confirmation and dice visuals');
  }
  assert.deepEqual(errors,[]);
 }catch(e){failure=e;console.error(e.stack);}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));await writeFile(path.join(out,'summary.json'),JSON.stringify({status:failure?'FAIL':'PASS',baseline,cases,checks,errors,failure:failure?.stack},null,2));}

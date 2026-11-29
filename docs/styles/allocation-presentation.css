@@ -36,3 +36,27 @@ html:has(#view-home[data-allocation-open]:not([hidden])),#view-home[data-allocat
 [data-allocation-session] .die{transition:transform .12s ease-out}
 [data-allocation-session] .die.active:not(.used){transform:translateY(-6px)}
 @media(prefers-reduced-motion:reduce){[data-allocation-session] .die{transition:none}}
+
+/* Dice pips (C), per-ability markers (B) and the hover/focus preview (A′). Every rule keys on
+   the presentation's own attributes so the original allocation DOM keeps its computed style. */
+[data-allocation-pips]{display:inline-block;box-sizing:border-box;color:var(--chalk);background-repeat:no-repeat;background-size:33.4% 33.4%;--pip:radial-gradient(circle closest-side,currentColor 78%,transparent 86%)}
+[data-allocation-pips="6"]{color:var(--dice-six)}
+[data-allocation-pips="1"]{background-image:var(--pip);background-position:50% 50%}
+[data-allocation-pips="2"]{background-image:var(--pip),var(--pip);background-position:100% 0,0 100%}
+[data-allocation-pips="3"]{background-image:var(--pip),var(--pip),var(--pip);background-position:100% 0,50% 50%,0 100%}
+[data-allocation-pips="4"]{background-image:var(--pip),var(--pip),var(--pip),var(--pip);background-position:0 0,100% 0,0 100%,100% 100%}
+[data-allocation-pips="5"]{background-image:var(--pip),var(--pip),var(--pip),var(--pip),var(--pip);background-position:0 0,100% 0,50% 50%,0 100%,100% 100%}
+[data-allocation-pips="6"]{background-image:var(--pip),var(--pip),var(--pip),var(--pip),var(--pip),var(--pip);background-position:0 0,100% 0,0 50%,100% 50%,0 100%,100% 100%}
+.die:has(>[data-allocation-pips]){color:transparent}
+.die>[data-allocation-pips]{position:absolute;inset:10px}
+[data-allocation-dice-markers]{display:inline-flex;flex-wrap:nowrap;vertical-align:middle;gap:var(--space-4xs);margin-left:var(--space-3xs)}
+[data-allocation-dice-markers]>[data-allocation-pips],[data-allocation-next-die],[data-allocation-flyer]{background-color:var(--dice-bg);border:3px solid var(--dice-bg);border-radius:var(--radius-xs)}
+[data-allocation-dice-markers]>[data-allocation-pips]{width:18px;height:18px}
+[data-allocation-session] .abrow:has(>[data-allocation-next-die]){position:relative}
+[data-allocation-next-die]{display:none;position:absolute;top:0;left:50%;z-index:1;width:30px;height:30px;border-width:5px;border-radius:var(--radius-sm);outline:2px solid var(--amber);transform:translate(-50%,-50%);pointer-events:none}
+@media(hover:hover){
+ [data-allocation-session] .abrow:hover>[data-allocation-next-die],
+ [data-allocation-session] .abrow:focus-visible>[data-allocation-next-die]{display:block}
+}
+[data-allocation-flyer]{position:fixed;z-index:60;pointer-events:none}
+[data-allocation-announcer]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

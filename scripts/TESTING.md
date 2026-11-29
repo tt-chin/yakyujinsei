@@ -99,7 +99,7 @@ CareerReview只整理回顧，不再改結果卡的原生details.open。review�
 
 `tests/support/allocation-comparison.mjs`只注入E2E回應，不修改產品檔案或歷史基準。它在原生`allocUI`返回後讀取本次起點，先以既有DOM比較器驗證能力／繰越預覽、資源、原說明及無效確認按鈕，再提供原有操作標籤、選項結構與操作區文字。整區`innerText`使用短暫的離屏、inert／ARIA隱藏副本取得真實排版文字，完成即移除；不改動實際遊戲節點、S或RNG。
 
-跨版比較不得直接把整個`.abrow`的新預覽文字當作原操作名稱，也不得不加驗證就忽略新增控制項。姓名測試保留同版原始`choices`比較，只有跨版才使用已驗證的原選項結構；其他入口仍保留原有完整狀態、RNG、歷史特例與輸入／timeout。`ui-redesign-allocation-e2e`以凍結第3批驗證各種原生配點、原DOM／標籤／文字及S／RNG，並要求錯誤預覽、資源及被啟用的假確認一律失敗。這些相關驗證不代替新SHA的GitHub Full。
+跨版比較不得直接把整個`.abrow`的新預覽文字當作原操作名稱，也不得不加驗證就忽略新增控制項。姓名測試保留同版原始`choices`比較，只有跨版才使用已驗證的原選項結構；其他入口仍保留原有完整狀態、RNG、歷史特例與輸入／timeout。`ui-redesign-allocation-e2e`以凍結第3批驗證各種原生配點、原DOM／標籤／文字及S／RNG，並要求錯誤預覽、資源及被啟用的假確認一律失敗。UI-DICE-ALLOC-01（2.3.3）起，`decision-dom-comparison`另以嚴格白名單驗證並移除骰子點數圖、`data-allocated-dice`與能力旁標記（兩者須一致，合計等於已用骰子）、下一顆預覽、新的讀屏標籤（驗證後還原為原標籤）與完成播報區；基準沒有播報區時沿用原本的狀態欄檢查。`player-ability.js`只允許輸出`hist`的那一行，`ui-redesign-review-e2e`與`ui-redesign-allocation-e2e`都驗證它恰好出現一次、移除後與各自基準一致。這些相關驗證不代替新SHA的GitHub Full。
 
 ## 原始碼文字比較的換行契約
 

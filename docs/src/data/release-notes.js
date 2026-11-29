@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.3.3｜2026/11/29",
+    "lines": [
+      "- 配点画面のサイコロを目の絵で表示し、投入した能力の横にサイコロが残るようにしました。",
+      "- パソコンでは、能力にマウスを重ねると次に投入するサイコロが見えるようにしました。"
+    ]
+  },
+  {
     "title": "2.3.2｜2026/11/29",
     "lines": [
       "- 殿堂評価で沢村賞による評価が適用されたとき、理由を「沢村賞受賞による評価」と表示するようにしました。",
