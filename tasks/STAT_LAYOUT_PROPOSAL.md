@@ -140,6 +140,8 @@ POC 只重排、改日文欄名並改為可橫向捲動；現行表沒有打数�
 7. 長打率是推估值，是否需要註記。
 8. 「通算成績」表是否補打数／四球；390px 數字斷行缺陷若本案不採用，是否另立項目。
 9. 日文欄名的母語審查（COPY-02 審查人選未定）。
+10. 配色：方案 C 在「スコアボード」主題下的配色要怎麼採用——(a) 維持主題機制，玩家選該主題時才是這個外觀；(b) 設為預設主題；(c) 字卡元件在所有主題下固定用這套深色配色（會偏離「顏色由主題 token 決定」的做法，需重新確認 4 種主題的對比）。
+11. 故障リスク燈號（C1′）：要不要用燈號；用的話門檻怎麼訂（POC 的 15%／30% 是自訂值）。
 
 ## 7. 方案 C：轉播字卡式（2026-11-29 追加，使用者要求）
 
@@ -168,11 +170,28 @@ POC 只重排、改日文欄名並改為可橫向捲動；現行表沒有打数�
 |---|---|
 | ![](assets/stat-layout-poc/pitcher-c1-mobile-standard-390.png) | ![](assets/stat-layout-poc/pitcher-c1-mobile-scoreboard-390.png) |
 
+**C1′ 整個左側欄改為字卡式**（2026-11-29 追加）：從現行側欄的 DOM 唯讀取值，不重新計算。
+- 識別帶「P／背號／姓名／総合」，其下是所属、層級、位置・役割・特性。
+- 成績摘要（C1，省略重複的識別帶）。
+- 能力：每項一列，橫條顯示現在值，直線標記潛在值（刻度以能力上限 80 計）。
+- コンディション：稼働率、故障リスク（燈號）、TJ ゲージ（短條）三格，其餘 5 項為小格。**燈號門檻（<15% 綠、<30% 黃、其餘紅）是 POC 自訂，現行規格沒有**（§6-11）。
+- 所属・契約：契約、残り期間，以及年俸大數字。
+
+| 標準 | スコアボード | 打者（標準） |
+|---|---|---|
+| ![](assets/stat-layout-poc/pitcher-c1-sidebar-full-standard-1280.png) | ![](assets/stat-layout-poc/pitcher-c1-sidebar-full-scoreboard-1280.png) | ![](assets/stat-layout-poc/batter-c1-sidebar-full-standard-1280.png) |
+
 **C2 打序卡式年表**（引退畫面キャリア年表）：每季一列「年度｜背番号｜球団・層級・年齢｜3 個關鍵數字」，不必橫向捲動；點一列展開該季全部成績（POC 展開第一個 NPB一軍年度）；表尾為各層級通算列。背番号取自 `jerseyHistory`。
 
 | 390 標準 | 390 スコアボード | 320 標準 | 390 打者 |
 |---|---|---|---|
 | ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-standard-390.png) | ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-scoreboard-390.png) | ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-standard-320.png) | ![](assets/stat-layout-poc/batter-c2-retire-lineup-standard-390.png) |
+
+**C2′ 寬螢幕版**（2026-11-29 追加，1280）：同樣的字卡列，每列直接顯示完整成績，不必展開；頂端一條欄名帶。1280 時引退卡片約 650px 寬，投手放得下 10 欄，打者為了放得下只排 11 欄（不含長打率、OPS），較長的球團名會以「…」截斷。
+
+| 投手 標準 | 投手 スコアボード | 打者 標準 |
+|---|---|---|
+| ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-wide-standard-1280.png) | ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-wide-scoreboard-1280.png) | ![](assets/stat-layout-poc/batter-c2-retire-lineup-wide-standard-1280.png) |
 
 **C3 大數字成績卡**（對應全螢幕成績字卡）：引退畫面回顧區開頭，主要4リーグ一軍通算的 6 個數字。
 
@@ -188,4 +207,5 @@ POC 只重排、改日文欄名並改為可橫向捲動；現行表沒有打数�
 - C3 的「主要4リーグ一軍通算」沿用 2.3.1 共有画像的定義（NPB一軍／MLB／KBO一軍／台湾プロ野球一軍）；只在其他層級打球的生涯會沒有數字，需要替代顯示。
 - 不建議把 `#board` 改成比分角標：`#board` 已有燈號 `#lp0-2` 與「スコアボード」主題，且是 sticky 頁首，加高會擠壓手機可視範圍並影響版面尺寸測試。
 - 未做共有画像的 C 版：canvas 版面需大幅重排，建議方向決定後再做。
-- 影響測試與分類同 §5（只改顯示；年表的層級資訊仍是 R2／R3 的分界）。
+- C1′ 的能力列表目前由 `renderAbility` 產生，選手→能力分頁也共用。只改側欄需分開兩邊的樣式，或兩邊一起改。
+- 影響測試與分類同 §5（只改顯示；年表的層級資訊仍是 R2／R3 的分界）；側欄另牽動 `ui-redesign-shell-e2e`（尺寸）、`design-tokens-09-e2e`（間距）、`design-tokens-06`（字級使用處計數）。
