@@ -123,6 +123,27 @@ try{
   await p.evaluate(()=>{const board=document.querySelector('#board').cloneNode(true);board.querySelector('#save-live').remove();window.__projectShell2000(window.__projectJerseyBoard(board.outerHTML,window.__shell.get().state),window.__shellRenderedBoard);});
   // Expected values come from renderer inputs, so corrupt live DOM must fail.
   await p.evaluate(()=>{const salary=document.getElementById('bd-sal'),saved=salary.textContent;try{salary.textContent='999,999';const board=document.querySelector('#board').cloneNode(true);board.querySelector('#save-live').remove();let rejected=false;try{window.__projectShell2000(window.__projectJerseyBoard(board.outerHTML,window.__shell.get().state),window.__shellRenderedBoard);}catch(e){rejected=e.message==='UI_SHELL_2000_SALARY_CONTRACT';}if(!rejected)throw Error('corrupt salary DOM was accepted');}finally{salary.textContent=saved;}});
+  // The same existing role/position text must remain visible in the compact header,
+  // including after a role change; layout-only operations must not alter state/RNG.
+  const roles=pos==='P'?[['SP','先発'],['MR','中継ぎ'],['CL','抑え'],[null,'投手']]:[['DH','指名打者'],['SS','遊撃手'],[null,'内野手']];
+  for(const [value,label] of roles){
+   await p.evaluate(({pos,value})=>window.__shell.fixture(pos==='P'?{role:value,dpos:null}:{role:null,dpos:value}),{pos,value});
+   const roleState=await get(p);
+   for(const [width,height] of [[320,640],[390,844],[1099,900],[1100,700],[1440,900],[1440,699],[844,390]])for(const font of ['medium','large']){
+    await p.setViewportSize({width,height});await p.evaluate(font=>document.documentElement.dataset.fontSize=font,font);await frames(p);
+    const role=p.locator('#bd-name small');await role.waitFor({state:'visible'});assert.ok((await role.textContent()).includes(label),label+' in header');
+    const geometry=await p.evaluate(()=>{
+     const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
+     return {role:rect('#bd-name small'),name:rect('#bd-name'),team:rect('#bd-team'),menu:rect('#board-menu'),display:getComputedStyle(document.querySelector('#bd-name small')).display,overflow:document.documentElement.scrollWidth>innerWidth};
+    });
+    const desktop=width>=1100&&height>=700,info=JSON.stringify({pos,value,width,height,font,geometry});
+    assert.equal(geometry.display,desktop?'inline':'block',info);assert.equal(geometry.overflow,false,info);
+    assert.ok(geometry.role.left>=geometry.name.left-1&&geometry.role.right<=geometry.name.right+1,info);
+    if(!desktop)assert.ok(geometry.role.bottom<=geometry.team.top+1,info);
+    assert.ok(geometry.role.right<=geometry.menu.left+1||geometry.role.top>=geometry.menu.bottom-1,info);
+    assert.deepEqual(await get(p),roleState,'role layout preserves complete S and RNG');
+   }
+  }
   await ctx.close();console.log('PASS '+pos+': responsive layout, modal, tabs, allocation identity, exact state/RNG');
  }
  assert.deepEqual(errors,[]);

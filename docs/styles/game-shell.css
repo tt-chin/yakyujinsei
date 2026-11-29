@@ -4,7 +4,7 @@ html{scroll-padding-top:var(--game-header-height,0px)}
 #board{position:sticky;top:0}
 #bd-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--space-xs);align-items:center}
 #bd-name{grid-column:1;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
-#bd-name small{display:none}
+#bd-name small{display:block}
 #bd-team{grid-column:1;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
 #board-menu{grid-column:2;grid-row:1 / 3}
 #bd-tj:empty{display:none}
