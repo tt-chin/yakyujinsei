@@ -163,6 +163,27 @@ try{
   await row(keys[2]).focus();await p.keyboard.press('Enter');v=await visual();assert.deepEqual([byKey(v,keys[2]).markers,byKey(v,keys[2]).nextShown],['4',false],'keyboard allocation hides the preview on the focused row');
   assert.notEqual(await p.evaluate(()=>document.querySelector('style[data-allocation-next-suppressed]').textContent),'');await p.keyboard.press('Tab');
   assert.equal(await p.evaluate(()=>document.querySelector('style[data-allocation-next-suppressed]').textContent),'','moving focus away releases the hidden preview');
+  // Mixed input (PR #160 review): after a keyboard allocation, moving only the mouse keeps the focused row's preview hidden;
+  // focus leaving the row (Tab, or a blur to the document) releases it.
+  const suppressedKey=()=>p.evaluate(()=>document.querySelector('style[data-allocation-next-suppressed]').textContent.match(/data-ability-key="([^"]+)"/)?.[1]??null);
+  await p.mouse.click(...await center(keys[2]));await frames(p);assert.equal(await suppressedKey(),keys[2],'pointer: mouse allocation hides the used row');
+  await p.mouse.move(...await center(keys[0]));await frames(p);assert.equal(await suppressedKey(),null,'pointer: only the pointer leaving the used row releases it');
+  await p.mouse.move(...await center(keys[2]));await frames(p);assert.equal(byKey(await visual(),keys[2]).nextShown,true,'pointer: hovering the used row again previews the next die');
+  await p.locator('#al-btm button',{hasText:'元に戻す'}).click();await p.mouse.move(1,1);await frames(p);
+  for(const [leave,key] of [['Tab','Enter'],['blur','Space']]){
+   await row(keys[2]).focus();await p.keyboard.press(key);await frames(p);
+   assert.equal(await p.evaluate(()=>document.activeElement?.dataset.abilityKey),keys[2],leave+': keyboard allocation keeps focus on the used row');
+   await p.mouse.move(...await center(keys[0]));await frames(p);await p.mouse.move(1,1);await frames(p);
+   assert.deepEqual([await suppressedKey(),byKey(await visual(),keys[2]).nextShown],[keys[2],false],leave+': moving only the mouse keeps the keyboard-used row hidden');
+   if(leave==='Tab')await p.keyboard.press('Tab');else await p.evaluate(()=>document.activeElement.blur());await frames(p);
+   assert.equal(await suppressedKey(),null,leave+': focus leaving the keyboard-used row releases the hidden preview');
+   await p.locator('#al-btm button',{hasText:'元に戻す'}).click();await p.mouse.move(1,1);await frames(p);
+  }
+  // Enter on a capped row allocates nothing; it must not mark a later click without a pointerdown as a keyboard allocation.
+  await row(keys[1]).focus();await p.keyboard.press('Enter');await row(keys[0]).evaluate(e=>e.click());await frames(p);assert.equal(await suppressedKey(),keys[0],'a click without pointerdown still hides the used row');
+  await p.mouse.move(...await center(keys[3]));await frames(p);assert.equal(await suppressedKey(),null,'Enter on a capped row does not turn a later click into a keyboard allocation');
+  await p.locator('#al-btm button',{hasText:'元に戻す'}).click();await p.mouse.move(1,1);await frames(p);
+  assert.equal(byKey(await visual(),keys[2]).markers,'4','the mixed-input checks leave only the earlier keyboard allocation');
   await p.waitForTimeout(450);assert.equal((await visual()).flyers,0);await p.emulateMedia({reducedMotion:'reduce'});await p.mouse.click(...await center(keys[0]));v=await visual();assert.deepEqual([byKey(v,keys[0]).markers,v.flyers],['5,5',0],'reduced motion shows the marker without fly-in');await p.emulateMedia({reducedMotion:'no-preference'});
   await p.locator('#al-btm button',{hasText:'元に戻す'}).click();assert.equal(byKey(await visual(),keys[0]).markers,'5','undo removes the last marker');
   await p.locator('#al-btm button',{hasText:'すべてリセット'}).click();v=await visual();assert.ok(v.rows.every(r=>r.markers===''&&r.list===''),'reset clears every marker');

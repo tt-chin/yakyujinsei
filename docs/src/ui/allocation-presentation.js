@@ -10,14 +10,25 @@ export class AllocationPresentation {
     this.act.addEventListener('focusin',event=>{const target=event.target.closest('.abrow,#al-btm button');if(target)this.focusTarget=target;});
     // Keep the just-used row's preview hidden until the pointer or focus leaves that row. The rule lives in
     // <head>, not on the row, so the original allocation nodes and markup stay unchanged while it toggles.
-    const release=event=>{
-      const session=this.currentView&&this.sessions.get(this.currentView);if(!session?.suppressed)return;
-      const row=event.target.closest?.('.abrow');if(row&&this.act.contains(row)&&row.dataset.abilityKey===session.suppressed)return;
-      session.suppressed=null;this.suppress(null);
+    // A pointer allocation is released when the pointer or focus leaves the row; a keyboard allocation only when
+    // focus leaves it, so moving the mouse does not bring back the preview on the still-focused row.
+    for(const type of ['pointerdown','keydown'])documentRef.addEventListener(type,event=>{
+      if(type==='pointerdown')this.lastInput='pointer';else if((event.key==='Enter'||event.key===' ')&&event.target.closest?.('#act .abrow[aria-disabled="false"]'))this.lastInput='keyboard';
+    },true);
+    const active=()=>{const session=this.currentView&&this.sessions.get(this.currentView);return session?.suppressed?session:null;};
+    const inSuppressedRow=(node,session)=>{const row=node?.closest?.('.abrow');return !!row&&this.act.contains(row)&&row.dataset.abilityKey===session.suppressed;};
+    const unsuppress=session=>{session.suppressed=null;session.suppressedBy=null;this.suppress(null);};
+    const release=(event,byPointer)=>{
+      const session=active();if(!session||(byPointer&&session.suppressedBy==='keyboard'))return;
+      if(!inSuppressedRow(event.target,session))unsuppress(session);
     };
     // Re-rendered rows under a resting pointer receive boundary events; only a real pointer move releases it.
-    let pointer=null;documentRef.addEventListener('pointermove',event=>{const moved=!pointer||pointer[0]!==event.clientX||pointer[1]!==event.clientY;pointer=[event.clientX,event.clientY];if(moved)release(event);});
-    documentRef.addEventListener('focusin',release);
+    let pointer=null;documentRef.addEventListener('pointermove',event=>{const moved=!pointer||pointer[0]!==event.clientX||pointer[1]!==event.clientY;pointer=[event.clientX,event.clientY];if(moved)release(event,true);});
+    documentRef.addEventListener('focusin',event=>release(event,false));
+    // A blur to the document fires no focusin. Check a frame later, after a re-render has restored focus to the row.
+    documentRef.addEventListener('focusout',()=>documentRef.defaultView.requestAnimationFrame(()=>{
+      const session=active();if(session?.suppressedBy==='keyboard'&&!inSuppressedRow(documentRef.activeElement,session))unsuppress(session);
+    }));
   }
   stopReveal(resetOffset=true){this.cancelReveal?.();this.cancelReveal=null;if(resetOffset)this.doc.documentElement.style.removeProperty('--allocation-viewport-gap');}
   visibleBounds(){
@@ -129,7 +140,7 @@ export class AllocationPresentation {
     if(dice){
       // A grown marker list is the allocation that just happened; Undo/Reset only shrink it.
       const previous=session.allocated,added=previous&&Object.keys(allocated).find(key=>allocated[key]>(previous[key]||0));session.allocated=allocated;
-      if(added)session.suppressed=added;
+      if(added){session.suppressed=added;session.suppressedBy=this.lastInput==='keyboard'?'keyboard':'pointer';this.lastInput=null;}
       this.suppress(session.suppressed);
       if(added){const row=this.act.querySelector(`#al-rows .abrow[data-ability-key="${added}"]`),last=row?.querySelector('[data-allocation-dice-markers] > :last-child');if(last)this.fly(row,Number(last.dataset.allocationPips));}
     }
