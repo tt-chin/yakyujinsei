@@ -60,7 +60,7 @@
 
 - [ ] **UI-DICE-ALLOC-01** — `DECIDED / NOT_IMPLEMENTED`（2026-11-29）。
   - 現況：骰子配點畫面的視覺改善提案（[提案](tasks/DICE_ALLOCATION_VISUAL_PROPOSAL.md)，PR #157）。code owner決定（PR #157留言，提案§8）：採A′＋B＋C；整列覆蓋層不採用，手機不閃現；B的資料來源採(a)，`player-ability.js`的`render()`只加一行由`hist`輸出的唯讀顯示資料，兩個凍結測試改為驗證該行恰好一次、其餘與基準一致；保留「今回 →（+n）」；飛入約300 ms；不做標記合併。
-  - 待確認：停用時讀屏文字「上限に達しました」／「配分済み」各對應哪種狀態，已在PR #157詢問。
+  - 讀屏（PR #157留言定案）：可投入時念出點數（「スタミナに5のサイコロを割り当てる」）；達上限的列念「スタミナ：上限に達しました」（骰子同時用完亦同）；骰子用完但未達上限的列只保留能力名稱與`aria-disabled="true"`，不加可見文字；剩餘骰子從有到無時由底部狀態欄播報配點完成一次。
   - 完成條件：本項先實作，COPY-02第2批（PR #158）在其後實作。屬R2純顯示變更（不改資料、計算規則、事件順序、RNG）；版本依合併順序採番。本機相關E2E與Quick；320px＋大きめ＋7顆投入同一能力不換行、不重疊、列高不變；四種主題、`prefers-reduced-motion`；Preview以iPhone Safari確認快速連點與Undo／Reset後標記一致。
   - 依據：[提案](tasks/DICE_ALLOCATION_VISUAL_PROPOSAL.md) §5、§6、§8。
 
