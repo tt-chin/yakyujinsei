@@ -58,6 +58,93 @@ await test('64MiB single-file upper bound cannot be raised',async()=>{const f=aw
 await test('over64MiB failed-case file blocked, original retained',async()=>{
   const f=await fixture('real-limit',{failed:true}),p=path.join(f.input,'tmp','large.json');const handle=await fs.open(p,'wx');await handle.truncate(LIMITS.file+1);await handle.close();const before=hash(await fs.readFile(p));blocked(await collectEvidence(f),'FILE_LIMIT');assert.equal(hash(await fs.readFile(p)),before);
 });
+// --narrow-tmp: two runner entries; a PASS entry owns tmp/a-out in [T,T+1000], the FAIL entry owns tmp/b-out in [T+2000,T+3000].
+const T=Math.floor(Date.now()/1000)*1000-600000,SMALL=4096;
+async function narrowFixture(name,tweak=()=>{}){
+  const dir=path.join(base,name),input=path.join(dir,'input'),output=path.join(dir,'bundle');await fs.mkdir(path.join(input,'tmp'),{recursive:true});
+  const results=[];
+  for(const [id,status,names,start] of [['pass-a','PASS',['a-out'],T],['fail-b','FAIL',['b-out'],T+2000]]){
+    const log=Buffer.from(status+' '+id+'\n');await fs.writeFile(path.join(input,id+'.log'),log);
+    results.push({id,status,exitCode:status==='PASS'?0:1,seconds:1,command:['node','tests/'+id+'.mjs'],log:id+'.log',logSha256:hash(log),tmpOutputs:names,startedAtMs:start,endedAtMs:start+1000});
+  }
+  const summary={mode:'full',head:'a'.repeat(40),sourceFingerprint:'b'.repeat(64),node:process.version,platform:process.platform,version:'2.3.2',counts:{PASS:1,FAIL:1,SKIP:0,BLOCKED:0},results,reused:0};
+  const f={input,output,dir,summary,maxFileBytes:SMALL};
+  await at(f,'tmp/a-out/big.json','{"pad":"'+'x'.repeat(SMALL*2)+'"}',T+500);
+  await at(f,'tmp/b-out/failed.json',{S:{pool:3},rng:[.4]},T+2500);
+  await tweak(f);await rewriteSummary(f);return f;
+}
+async function at(f,rel,value,mtimeMs){const e=await put(f,rel,value);await fs.utimes(path.join(f.input,rel),mtimeMs/1000,mtimeMs/1000);return e;}
+const entry=(r,p)=>r.entries.find(e=>e.path===p);
+await test('narrow-tmp off: PASS-entry large tmp file in a failed run still FILE_LIMIT (unchanged default)',async()=>{
+  const f=await narrowFixture('narrow-off');const r=await collectEvidence(f);blocked(r,'FILE_LIMIT');assert.equal(r.tmpAttribution.status,'NOT_REQUESTED');
+});
+await test('narrow-tmp: name+time agree on a PASS entry -> index-only; FAIL output retained',async()=>{
+  let declared;
+  const f=await narrowFixture('narrow-on',async f=>{await at(f,'tmp/a-out/summary.json',{inner:true},T+500);await at(f,'tmp/a-out/x.log','inner log\n',T+500);declared=await at(f,'tmp/a-out/declared.json',{S:{pool:2}},T+500);});
+  const r=await collectEvidence({...f,narrowTmp:true,requirements:req(declared)});
+  assert.equal(r.status,'DECLARED_EVIDENCE_COMPLETE',JSON.stringify(r.problems));assert.deepEqual(r.tmpAttribution,{status:'NARROWED',indexOnly:1});
+  for(const p of ['tmp/a-out/summary.json','tmp/a-out/x.log','tmp/a-out/declared.json']){const e=entry(r,p);assert.equal(e.required,true,p);assert.equal(e.storage,'GZIP',p);assert.ok(!e.attributedTo,p);}
+  const big=entry(r,'tmp/a-out/big.json');assert.equal(big.storage,'INDEX_ONLY');assert.equal(big.required,false);assert.equal(big.attributedTo,'pass-a');assert.equal(big.reason,'PASS_ENTRY_TMP_OUTPUT');
+  const failed=entry(r,'tmp/b-out/failed.json');assert.equal(failed.required,true);assert.equal(failed.storage,'GZIP');
+  assert.equal((await verifyEvidence({bundle:f.output})).integrity,'PASS');
+});
+await test('narrow-tmp: FAIL entry writing into the PASS directory stays required',async()=>{
+  const f=await narrowFixture('narrow-shared-dir',f=>at(f,'tmp/a-out/written-by-fail.json',{S:{pool:1}},T+2600));const r=await collectEvidence({...f,narrowTmp:true});
+  const late=entry(r,'tmp/a-out/written-by-fail.json');assert.equal(late.required,true);assert.equal(late.storage,'GZIP');assert.ok(!late.attributedTo);
+  assert.equal(entry(r,'tmp/a-out/big.json').storage,'INDEX_ONLY');
+});
+await test('narrow-tmp: mtime outside the owner window stays required',async()=>{
+  for(const [name,mtime] of [['before',T-1],['end-margin',T+901],['gap',T+1500],['after',T+4000]]){
+    const f=await narrowFixture('narrow-window-'+name,f=>at(f,'tmp/a-out/big.json','{"pad":"'+'x'.repeat(SMALL*2)+'"}',mtime));const r=await collectEvidence({...f,narrowTmp:true});
+    blocked(r,'FILE_LIMIT');assert.equal(entry(r,'tmp/a-out/big.json').required,true,name);
+  }
+});
+for(const [name,tweak,reason] of [
+  ['missing-list',f=>{delete f.summary.results[0].tmpOutputs;},'MISSING_ATTRIBUTION'],
+  ['missing-window',f=>{delete f.summary.results[1].startedAtMs;},'MISSING_ATTRIBUTION'],
+  ['reversed-window',f=>{f.summary.results[0].endedAtMs=T-1;},'MISSING_ATTRIBUTION'],
+  ['reused',f=>{f.summary.results[0].reusedFrom='/prior/summary.json';},'REUSED_RESULTS'],
+  ['duplicate',f=>{f.summary.results[1].tmpOutputs=['a-out','b-out'];},'DUPLICATE_TMP_OUTPUT'],
+  ['unsorted',f=>{f.summary.results[1].tmpOutputs=['b-out','a-extra'];},'INVALID_TMP_OUTPUTS'],
+  ['nested-name',f=>{f.summary.results[1].tmpOutputs=['b-out/x'];},'INVALID_TMP_OUTPUTS'],
+  ['dot-dot',f=>{f.summary.results[1].tmpOutputs=['..'];},'INVALID_TMP_OUTPUTS'],
+  ['unattributed',f=>at(f,'tmp/stray/leftover.json',{late:true},T+2500),'UNATTRIBUTED_TMP_NAME'],
+  ['overlapping-windows',f=>{f.summary.results[0].endedAtMs=T+2001;},'OVERLAPPING_WINDOWS'],
+])await test('narrow-tmp fallback keeps all tmp mandatory: '+name,async()=>{
+  const f=await narrowFixture('narrow-fallback-'+name,tweak);const r=await collectEvidence({...f,narrowTmp:true});
+  assert.deepEqual(r.tmpAttribution,{status:'FALLBACK_ALL_TMP',reason,indexOnly:0});blocked(r,'FILE_LIMIT');assert.equal(entry(r,'tmp/a-out/big.json').required,true);
+});
+await test('narrow-tmp fallback keeps all tmp mandatory: no valid summary',async()=>{
+  const f=await narrowFixture('narrow-fallback-no-summary');await put(f,'summary.json','{"results":');const r=await collectEvidence({...f,narrowTmp:true});
+  assert.deepEqual(r.tmpAttribution,{status:'FALLBACK_ALL_TMP',reason:'NO_SUMMARY',indexOnly:0});blocked(r,'CORRUPT_SUMMARY');assert.equal(entry(r,'tmp/a-out/big.json').required,true);
+});
+await test('narrow-tmp: a PASS entry that starts after a FAIL entry is never narrowed (leftover processes)',async()=>{
+  const f=await narrowFixture('narrow-after-fail',async f=>{
+    const log=Buffer.from('PASS pass-c\n');await fs.writeFile(path.join(f.input,'pass-c.log'),log);
+    f.summary.results.push({id:'pass-c',status:'PASS',exitCode:0,seconds:1,command:['node','tests/pass-c.mjs'],log:'pass-c.log',logSha256:hash(log),tmpOutputs:['c-out'],startedAtMs:T+4000,endedAtMs:T+5000});f.summary.counts.PASS=2;
+    await at(f,'tmp/c-out/big.json','{"pad":"'+'x'.repeat(SMALL*2)+'"}',T+4500);
+  });
+  const r=await collectEvidence({...f,narrowTmp:true});
+  blocked(r,'FILE_LIMIT');assert.equal(entry(r,'tmp/c-out/big.json').required,true);assert.equal(entry(r,'tmp/a-out/big.json').storage,'INDEX_ONLY');
+});
+await test('narrow-tmp: BLOCKED result without a command does not stop narrowing',async()=>{
+  const f=await narrowFixture('narrow-blocked',f=>{f.summary.results.push({id:'blocked-z',status:'BLOCKED',reason:'missing browser',exitCode:null,seconds:0});f.summary.counts.BLOCKED=1;});
+  const r=await collectEvidence({...f,narrowTmp:true});
+  assert.equal(r.status,'DECLARED_EVIDENCE_COMPLETE',JSON.stringify(r.problems));assert.deepEqual(r.tmpAttribution,{status:'NARROWED',indexOnly:1});assert.equal(entry(r,'tmp/b-out/failed.json').storage,'GZIP');
+});
+await test('narrow-tmp on a run without FAIL/BLOCKED changes nothing',async()=>{
+  const f=await fixture('narrow-pass-run');await put(f,'tmp/unmapped.json',{state:'pass'});const r=await collectEvidence({...f,narrowTmp:true});
+  assert.equal(r.status,'DECLARED_EVIDENCE_COMPLETE');assert.deepEqual(r.tmpAttribution,{status:'NOT_APPLICABLE_NO_FAILURE'});assert.equal(entry(r,'tmp/unmapped.json').reason,'SUCCESS_OUTPUT_NOT_DECLARED_REQUIRED_NOT_REPLAYABLE');
+});
+await test('narrow-tmp option must be boolean; CLI accepts only the bare flag',async()=>{
+  const f=await narrowFixture('narrow-cli');await assert.rejects(collectEvidence({...f,narrowTmp:'yes'}),{code:'OPTION_CONFIGURATION'});
+  const cli=args=>spawnSync(process.execPath,['scripts/collect-ci-evidence.mjs',...args],{cwd:root,encoding:'utf8'});
+  const bad=cli(['--input='+f.input,'--output='+f.output,'--narrow-tmp=1']);assert.equal(bad.status,2);assert.match(bad.stderr,/CLI_ARGUMENT/);
+  const on=cli(['--input='+f.input,'--output='+path.join(f.dir,'cli-on'),'--narrow-tmp']);assert.equal(on.status,0,on.stdout+on.stderr);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.dir,'cli-on','index.json'),'utf8')).tmpAttribution,{status:'NARROWED',indexOnly:1});
+  const off=cli(['--input='+f.input,'--output='+path.join(f.dir,'cli-off')]);assert.equal(off.status,0,off.stdout+off.stderr);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.dir,'cli-off','index.json'),'utf8')).tmpAttribution,{status:'NOT_REQUESTED'});
+});
 await test('compressed total budget exceeded, no silent discard',async()=>{const f=await fixture('budget');const e=await put(f,'tmp/random.txt',randomBytes(70000).toString('hex'));blocked(await collectEvidence({...f,requirements:req(e),maxTotalBytes:65536}),'TOTAL_LIMIT');});
 await test('256MiB compressed upper bound cannot be raised',async()=>{const f=await fixture('total-limit-config');await assert.rejects(collectEvidence({...f,maxTotalBytes:LIMITS.total+1}),{code:'LIMIT_CONFIGURATION'});});
 await test('exact64MiB is accepted without changing original bytes',async()=>{const f=await fixture('exact-limit');const entry=await put(f,'tmp/exact.txt',Buffer.alloc(LIMITS.file,97));const r=await collectEvidence({...f,requirements:req(entry)});assert.equal(r.status,'DECLARED_EVIDENCE_COMPLETE');assert.equal(r.entries.find(e=>e.path===entry.path).bytes,LIMITS.file);});
