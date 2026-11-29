@@ -24,6 +24,8 @@
 
 做法：以固定 seed 實際玩完生涯（`probe33-3` 投手、`probe33-5` 內野手，自動選擇第一個選項），在現行頁面上以唯讀方式把新版面注入同一個 DOM 位置，沿用現行 CSS 與主題 token（標準主題）後截圖。POC 腳本放在本機 scratchpad，未進版控；截圖在 [`assets/stat-layout-poc/`](assets/stat-layout-poc/)。截圖未經日文母語審查。
 
+> 更正（2026-11-29）：第一版的 1280px 截圖被捲動容器（`#app`、`#view-host`、`#desktop-player`）裁切或拍錯位置，`pitcher-08` 也誤拍成現行版面；共有画像的改版圖只改了欄名，和現行看起來幾乎相同。以上已重拍或重做，檔名不變，舊版留在本 PR 第一個 commit（`661780a`）。
+
 ### 3-1 左側欄（≥1100×700）：MLB 式摘要列
 
 在選手資訊與能力之間加「成績」面板：最近一季與「現所屬層級通算」兩列，6 欄。
@@ -72,7 +74,24 @@ POC 只重排、改日文欄名並改為可橫向捲動；現行表沒有打数�
 
 ### 3-6 共有画像（canvas，邏輯寬 920px）
 
-「通算成績」「キャリア年表（プロ成績）」兩段改為日文欄名與新順序，打者另加打数、四球（以 scratchpad 內修改過的 `share-image.js` 副本產生）。
+以 scratchpad 內修改過的 `share-image.js` 副本產生，套用方案 A／B 的表格規則：
+
+- 「通算成績」「キャリア年表（プロ成績）」：日文欄名、累計在前比率在後；打者另加打数、四球。
+- 「キャリア年表（プロ成績）」表尾加各層級通算列（取自 `statsByLevel`），比率欄（防御率／打率起）前加縱向分隔線；球団欄加寬，投手的球團名不再截斷（打者仍會截斷）。
+- 「国際大会通算」：日文欄名，比率移到最後。
+- 圖片高度隨層級數增加（投手例 1517→1613 邏輯 px）。方案 C 的共有画像未做。
+
+兩段的放大對照（投手）：
+
+| 通算成績・国際大会 現行 | 改版 |
+|---|---|
+| ![](assets/stat-layout-poc/pitcher-share-crop-totals-before.png) | ![](assets/stat-layout-poc/pitcher-share-crop-totals-after.png) |
+
+| キャリア年表（プロ成績） 現行 | 改版 |
+|---|---|
+| ![](assets/stat-layout-poc/pitcher-share-crop-yearly-before.png) | ![](assets/stat-layout-poc/pitcher-share-crop-yearly-after.png) |
+
+整張：
 
 | 現行（投手） | 改版（投手） | 改版（打者） |
 |---|---|---|
