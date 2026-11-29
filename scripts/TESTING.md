@@ -43,6 +43,8 @@ fa-market-presentation-e2e驗證64組P／IF版面、三欄雙方向、同值穩�
 
 `tests/support/copy-01-comparison.mjs` は承認済みの新しい文言（シード表記、カテゴリー別通算成績、経過シーズン数、衰えカード、私生活、年俸内訳など）を旧文言へ戻す候補側専用の射影。`game-view-dom-e2e` と `display-preferences-e2e` は基準の `docs/src` に新しい衰え文がない場合だけ適用し、その他の文字・DOM・S・RNGは従来どおり厳密に比較する。旧本体を直接比較する `season-phases.test` と `npb-return-ui.test` は衰え文1か所だけを基準側で置換し、`award-identity-policy.test` は凍結ファイルの承認済み文言差分を列挙する。共有画像のcanvas文字（殿堂行の読点・国際大会見出し）は射影しない。
 
+`tests/support/copy-02-comparison.mjs` は COPY-02 第1批（2.3.2）の承認済み文言（契約・トレード・隠し特性／隠しタイトル本文・引退時リリース・掲示板・第二の人生）を2.3.2以前の文言へ戻す候補側専用の射影。原文比較の `fa-market-policy.test`（`career-movement.js`）と `ui-redesign-review-e2e`（凍結した`career-retirement.js`）は各組を1回ずつ正確に戻し、カード比較の `career-movement-policy` と `hof-retirement-comparison.test`、DOM比較の `season-summary-e2e` と `ui-redesign-review-e2e`（引退画面）は出現した組だけを戻す。基準を指定できる `game-view-dom-e2e` と `display-preferences-e2e` は、COPY-01と同様に基準の `docs/src` に新しい掲示板の文がない場合だけ適用する。殿堂評価理由（N1）は射影しない。その他の文字・DOM・S・RNGは従来どおり厳密に比較する。
+
 ## 2.2.0 ホーム年度履歴と年初セーブ v3
 
 `home-year-history-e2e` は `q77bi1jx`（390px）と `jp3-infielder-01`（1280px）を通常UIで引退まで進め、毎年の年初セーブを実際に読み直す。保存見出しの順序、10／22年目に最古のカードを再展開、給与が異なる過年度の「年俸の内訳を見る」、詳細DOMの解放とS／RNG不変を検証する。前者は固定基準 `00fc40d460e706a8f994aebe936a41f1fc4d45a8` と行動列・各年の実行状態・全RNG値と状態を比較する。版番号に依存する引退資格を混同しないよう、新規対照生涯の設定定数だけを2.2.0にそろえる。別に未変更の2.1.0が作った署名済みv2を実際に読み込み、旧出生版と状態／RNGを保持し、翌年度に履歴つきv3で保存されることを確認する。

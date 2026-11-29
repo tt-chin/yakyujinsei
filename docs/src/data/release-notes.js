@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.3.2｜2026/11/29",
+    "lines": [
+      "- 殿堂評価で沢村賞による評価が適用されたとき、理由を「沢村賞受賞による評価」と表示するようにしました。",
+      "- 引退やトレードなどの一部の文章を、より自然な日本語に直しました。"
+    ]
+  },
+  {
     "title": "2.3.1｜2026/11/28",
     "lines": [
       "- 共有画像の通算行を「主要4リーグ一軍通算」とし、一軍の成績だけを合計するようにしました。",
