@@ -1,10 +1,23 @@
 // Read-only presentation of the existing allocation closure and its rendered resources.
 // Never calls growth rules, changes S, creates a second draft or confirms a choice.
+// Dice pips, per-ability markers and the hover preview are drawn from the rendered dice and the
+// read-only data-allocated-dice list; they never decide which die is spent.
+const pips=(doc,value,hidden)=>{const node=doc.createElement('span');node.dataset.allocationPips=String(value);if(hidden)node.setAttribute('aria-hidden','true');return node;};
 export class AllocationPresentation {
   constructor({documentRef,getDecision}){
     this.doc=documentRef;this.getDecision=getDecision;this.act=documentRef.getElementById('act');
     this.home=documentRef.getElementById('view-home');this.sessions=new WeakMap();
     this.act.addEventListener('focusin',event=>{const target=event.target.closest('.abrow,#al-btm button');if(target)this.focusTarget=target;});
+    // Keep the just-used row's preview hidden until the pointer or focus leaves that row. The rule lives in
+    // <head>, not on the row, so the original allocation nodes and markup stay unchanged while it toggles.
+    const release=event=>{
+      const session=this.currentView&&this.sessions.get(this.currentView);if(!session?.suppressed)return;
+      const row=event.target.closest?.('.abrow');if(row&&this.act.contains(row)&&row.dataset.abilityKey===session.suppressed)return;
+      session.suppressed=null;this.suppress(null);
+    };
+    // Re-rendered rows under a resting pointer receive boundary events; only a real pointer move releases it.
+    let pointer=null;documentRef.addEventListener('pointermove',event=>{const moved=!pointer||pointer[0]!==event.clientX||pointer[1]!==event.clientY;pointer=[event.clientX,event.clientY];if(moved)release(event);});
+    documentRef.addEventListener('focusin',release);
   }
   stopReveal(resetOffset=true){this.cancelReveal?.();this.cancelReveal=null;if(resetOffset)this.doc.documentElement.style.removeProperty('--allocation-viewport-gap');}
   visibleBounds(){
@@ -42,7 +55,26 @@ export class AllocationPresentation {
     this.cancelReveal=()=>{if(frame)win.cancelAnimationFrame(frame);for(const [target,type,handler] of listeners)target.removeEventListener(type,handler);};
     schedule();
   }
-  clear(){this.stopReveal();this.home?.removeAttribute('data-allocation-open');this.act.removeAttribute('data-allocation-session');this.observer?.disconnect();this.observedFooter=null;for(const name of ['--allocation-footer-height','--allocation-viewport-gap'])this.doc.documentElement.style.removeProperty(name);}
+  suppress(key){
+    if(!this.suppressStyle){if(!key)return;this.suppressStyle=this.doc.createElement('style');this.suppressStyle.dataset.allocationNextSuppressed='';this.doc.head.append(this.suppressStyle);}
+    this.suppressStyle.textContent=key?`#act .abrow[data-ability-key="${this.doc.defaultView.CSS.escape(key)}"]>[data-allocation-next-die]{display:none}`:'';
+  }
+  fly(row,value){
+    const win=this.doc.defaultView,from=[...this.act.querySelectorAll('#dice .die.used')].pop(),target=row.querySelector('[data-allocation-dice-markers] > :last-child');
+    if(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!from||!target||typeof target.animate!=='function')return;
+    const a=from.getBoundingClientRect(),b=target.getBoundingClientRect();if(!a.width||!b.width)return;
+    const flyer=pips(this.doc,value,true);flyer.dataset.allocationFlyer='';Object.assign(flyer.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
+    this.doc.body.append(flyer);
+    const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2,scale=a.width/b.width;
+    const motion=flyer.animate([{transform:`translate(${dx}px,${dy}px) scale(${scale})`},{transform:`translate(${dx/2}px,${dy/2-24}px) scale(${(scale+1)/2})`,offset:.5},{transform:'none'}],{duration:300,easing:'ease-out'});
+    const fade=target.animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{duration:300});
+    // A scroll moves the marker away from the fixed landing point: stop and show the marker instead.
+    // Animation cancel events arrive a frame later, so the flyer is removed synchronously here.
+    const end=()=>{flyer.remove();win.removeEventListener('scroll',stop,true);if(this.flight?.stop===stop)this.flight=null;},stop=()=>{motion.cancel();fade.cancel();end();};
+    win.addEventListener('scroll',stop,{capture:true,passive:true});motion.onfinish=end;
+    this.flight={stop,target};
+  }
+  clear(){this.stopReveal();this.suppress(null);this.flight?.stop();this.home?.removeAttribute('data-allocation-open');this.act.removeAttribute('data-allocation-session');this.observer?.disconnect();this.observedFooter=null;for(const name of ['--allocation-footer-height','--allocation-viewport-gap'])this.doc.documentElement.style.removeProperty(name);}
   sync(){
     const view=this.getDecision();
     if(view?.kind!=='ALLOCATION'||!this.act.querySelector('#al-rows')){this.clear();return;}
@@ -69,6 +101,13 @@ export class AllocationPresentation {
       }
       this.act.querySelector('#al-top').after(guide);
     }
+    // A re-render replaced the marker a flight is heading for: end it rather than show the marker twice.
+    if(this.flight&&!this.flight.target.isConnected)this.flight.stop();
+    let current=0;const allocated={};
+    if(dice){
+      for(const die of dice.querySelectorAll('.die'))if(!die.querySelector(':scope > [data-allocation-pips]'))die.append(pips(this.doc,Number(die.textContent),true));
+      current=Number(dice.querySelector('.die.active:not(.used)')?.textContent)||0;
+    }
     for(const row of this.act.querySelectorAll('#al-rows .abrow')){
       const key=row.dataset.abilityKey,now=view.state.ab[key],before=session.abilities[key];
       const preview=this.doc.createElement('span');preview.dataset.allocationPreview='';preview.id='allocation-preview-'+key;
@@ -78,14 +117,36 @@ export class AllocationPresentation {
       row.setAttribute('aria-describedby',preview.id);row.append(preview);
       const action=this.doc.createElement('span');action.dataset.allocationAction='';action.setAttribute('aria-hidden','true');
       action.textContent=now>=80?'上限':remaining===0?'配分済み':dice?'サイコロを投入':'+1ポイント';row.append(action);
+      if(!dice)continue;
+      const name=row.querySelector('.nm'),values=(row.dataset.allocatedDice||'').split(',').filter(Boolean);allocated[key]=values.length;
+      const existing=name.querySelector(':scope > [data-allocation-dice-markers]');row.querySelector(':scope > [data-allocation-next-die]')?.remove();
+      // Keep the same marker nodes when nothing changed (a sync without a re-render); rebuild otherwise.
+      if(existing&&[...existing.children].map(n=>n.dataset.allocationPips).join(',')!==values.join(','))existing.remove();
+      if(values.length&&!existing?.isConnected){const markers=this.doc.createElement('span');markers.dataset.allocationDiceMarkers='';markers.setAttribute('aria-hidden','true');markers.append(...values.map(value=>pips(this.doc,value)));name.append(markers);}
+      row.setAttribute('aria-label',now>=80?`${name.textContent}：上限に達しました`:remaining===0?name.textContent:`${name.textContent}に${current}のサイコロを割り当てる`);
+      if(row.getAttribute('aria-disabled')==='false'&&current){const next=pips(this.doc,current,true);next.dataset.allocationNextDie='';row.append(next);}
+    }
+    if(dice){
+      // A grown marker list is the allocation that just happened; Undo/Reset only shrink it.
+      const previous=session.allocated,added=previous&&Object.keys(allocated).find(key=>allocated[key]>(previous[key]||0));session.allocated=allocated;
+      if(added)session.suppressed=added;
+      this.suppress(session.suppressed);
+      if(added){const row=this.act.querySelector(`#al-rows .abrow[data-ability-key="${added}"]`),last=row?.querySelector('[data-allocation-dice-markers] > :last-child');if(last)this.fly(row,Number(last.dataset.allocationPips));}
     }
     const footer=this.act.querySelector('#al-btm');
     footer.querySelector('[data-allocation-status]')?.remove();footer.querySelector('[data-allocation-confirm-placeholder]')?.remove();
     const status=this.doc.createElement('p');status.dataset.allocationStatus='';status.id='allocation-status';
     const confirm=footer.querySelector('.main'),allCap=[...this.act.querySelectorAll('.abrow')].every(row=>row.classList.contains('capped'));
     status.textContent=resource+'｜'+(remaining>0&&!allCap?(dice?'残りのサイコロを割り当ててください':'残りのポイントを配分してください'):remaining>0?`上限のため、残りの${unit}は確定時に破棄されます。`:'配分内容を確認して確定してください');
-    if(dice){status.setAttribute('role','status');status.setAttribute('aria-live','polite');}
     footer.prepend(status);
+    if(dice){
+      // #al-btm is rebuilt on every render, so completion is announced from a node outside it,
+      // once per transition from remaining dice to none (Undo/Reset re-arm it).
+      let announcer=this.act.querySelector(':scope > [data-allocation-announcer]');
+      if(!announcer){announcer=this.doc.createElement('p');announcer.dataset.allocationAnnouncer='';announcer.setAttribute('role','status');announcer.setAttribute('aria-live','polite');announcer.setAttribute('aria-atomic','true');this.act.append(announcer);}
+      if(remaining>0)announcer.textContent='';else if(session.remaining>0)announcer.textContent=status.textContent;
+      session.remaining=remaining;
+    }
     if(!confirm){const disabled=this.doc.createElement('button');disabled.type='button';disabled.className='btn main';disabled.dataset.allocationConfirmPlaceholder='';disabled.disabled=true;disabled.textContent='確定 ▸';disabled.setAttribute('aria-describedby','allocation-status');footer.append(disabled);}
     // The old cap label says dice even in point mode. Correct only this display copy.
     if(confirm&&!dice&&allCap&&remaining>0)confirm.textContent='能力が上限に達しました。残ったポイントを捨てます ▸';
