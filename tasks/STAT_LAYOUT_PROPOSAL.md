@@ -111,6 +111,7 @@ POC 只重排、改日文欄名並改為可橫向捲動；現行表沒有打数�
 
 ## 6. 待 code owner 決定
 
+0. 採用哪個方向：§3 的 MLB／CPBL 表格式（方案 A／B）、§7 的轉播字卡式（方案 C），或混用（例：摘要列與手機年表用 C，桌機與共有画像的年度表用 A／B）。
 1. 4 處（左側欄、キャリア→年度別、引退畫面、共有画像）是否都照 POC 方向改版，或分批。
 2. 層級切換：方案 A（a：新增 `lv`，R3）或方案 B（不分頁，R2）。
 3. 手機摘要列位置：方案 A（選手→能力）或方案 B（ホーム）。
@@ -120,3 +121,52 @@ POC 只重排、改日文欄名並改為可橫向捲動；現行表沒有打数�
 7. 長打率是推估值，是否需要註記。
 8. 「通算成績」表是否補打数／四球；390px 數字斷行缺陷若本案不採用，是否另立項目。
 9. 日文欄名的母語審查（COPY-02 審查人選未定）。
+
+## 7. 方案 C：轉播字卡式（2026-11-29 追加，使用者要求）
+
+### 7-1 參考畫面
+
+以瀏覽器播放兩台在 YouTube 公開的中職全場精華並截取畫面（只作參考，不收入本 repo）：[愛爾達 6/13 台鋼雄鷹 vs. 富邦悍將](https://www.youtube.com/watch?v=sDSQtzPcrQg)、[緯來 08/14 台鋼雄鷹 VS 中信兄弟](https://www.youtube.com/watch?v=5ZvFoR3N7XY)。只參考排列方式，不使用兩台的台標、配色、隊標。
+
+| | 愛爾達 | 緯來 |
+|---|---|---|
+| 比分角標 | 右下，由上而下疊放：打者列「打序 姓名 打率」→ 投手列「P 姓名｜背號｜球數」→ 壘包菱形＋兩隊比分 | 右下，橫向三層：「P 投手名 NP:球數」→ 兩隊比分＋壘包＋「局數▲▼ B●● S● O●」→ 打者「打序 姓名 AVG」 |
+| 其他 | 先發打序卡：每列「打序｜背號｜姓名｜守位｜投打」 | 左側九宮格好球帶（進壘點、球速），球速／轉速小標籤 |
+
+共通語法：小塊疊放；每列只放「識別＋1～3 個關鍵數字」；數字大、標籤小；以色帶區分層次。
+
+### 7-2 POC（標準主題與「スコアボード」主題）
+
+顏色只用現有主題 token。關鍵數字：投手「防御率・勝敗・奪三振」（通算セーブ 30 以上的投手改為セーブ，整張卡統一），打者「打率・本塁打・打点」。
+
+**C1 摘要列**（對應打者／投手字卡）：識別列「P／背號／姓名／層級」＋最近一季＋現所屬層級通算。
+
+| 左側欄 標準 | 左側欄 スコアボード | 左側欄 打者 |
+|---|---|---|
+| ![](assets/stat-layout-poc/pitcher-c1-sidebar-standard-1280.png) | ![](assets/stat-layout-poc/pitcher-c1-sidebar-scoreboard-1280.png) | ![](assets/stat-layout-poc/batter-c1-sidebar-standard-1280.png) |
+
+| 手機 選手→能力 標準 | 手機 スコアボード |
+|---|---|
+| ![](assets/stat-layout-poc/pitcher-c1-mobile-standard-390.png) | ![](assets/stat-layout-poc/pitcher-c1-mobile-scoreboard-390.png) |
+
+**C2 打序卡式年表**（引退畫面キャリア年表）：每季一列「年度｜背番号｜球団・層級・年齢｜3 個關鍵數字」，不必橫向捲動；點一列展開該季全部成績（POC 展開第一個 NPB一軍年度）；表尾為各層級通算列。背番号取自 `jerseyHistory`。
+
+| 390 標準 | 390 スコアボード | 320 標準 | 390 打者 |
+|---|---|---|---|
+| ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-standard-390.png) | ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-scoreboard-390.png) | ![](assets/stat-layout-poc/pitcher-c2-retire-lineup-standard-320.png) | ![](assets/stat-layout-poc/batter-c2-retire-lineup-standard-390.png) |
+
+**C3 大數字成績卡**（對應全螢幕成績字卡）：引退畫面回顧區開頭，主要4リーグ一軍通算的 6 個數字。
+
+| 投手 標準 | 投手 スコアボード | 打者 標準 |
+|---|---|---|
+| ![](assets/stat-layout-poc/pitcher-c3-retire-bigcard-standard-390.png) | ![](assets/stat-layout-poc/pitcher-c3-retire-bigcard-scoreboard-390.png) | ![](assets/stat-layout-poc/batter-c3-retire-bigcard-standard-390.png) |
+
+### 7-3 評估
+
+- C 在手機上比表格易讀：C2 不需橫向捲動，320px 也能完整顯示。代價是一列只看到 3 個數字，其餘要展開；比較多年度的完整成績不如 A／B 方便。
+- 390px 時較長的球團名（例「ロサンゼルス・エンジェルズ」）會以「…」截斷；實作時需決定改為兩行或縮寫。
+- C2 每列的層級與 A 案相同，需要 §5-1 的層級資訊（POC 以腳本推得）。不加層級欄位時可省略層級小字，只顯示球団與年齢。
+- C3 的「主要4リーグ一軍通算」沿用 2.3.1 共有画像的定義（NPB一軍／MLB／KBO一軍／台湾プロ野球一軍）；只在其他層級打球的生涯會沒有數字，需要替代顯示。
+- 不建議把 `#board` 改成比分角標：`#board` 已有燈號 `#lp0-2` 與「スコアボード」主題，且是 sticky 頁首，加高會擠壓手機可視範圍並影響版面尺寸測試。
+- 未做共有画像的 C 版：canvas 版面需大幅重排，建議方向決定後再做。
+- 影響測試與分類同 §5（只改顯示；年表的層級資訊仍是 R2／R3 的分界）。
