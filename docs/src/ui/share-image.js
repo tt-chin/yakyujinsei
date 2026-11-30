@@ -4,6 +4,7 @@ import { getDisplayPreferences } from './preferences.js';
 import { shareTagPalette } from './share-theme.js';
 import {removedTraitLabel} from '../engine/trait-policy.js';
 import {firstTeamStats} from '../engine/hof-evaluation-policy.js';
+import {formatAmateurResultLine} from './amateur-result-format.js';
 
 // Share image colors come from the current theme's CSS tokens (UI-DESIGN-TOKENS-03, DESIGN_SYSTEM_PLAN §10 D1).
 // A hidden probe resolves var(--token). An opaque rgb() (every hex token) is parsed exactly, without a canvas,
@@ -331,7 +332,7 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
     hc.forEach(function(h){ c.fillText(h[0],x,y); x+=h[1]; }); y+=20;
     c.font='11px '+mono;
     amaLogs.forEach(function(r){ x=PAD; c.fillStyle=r.inj?imageColor.bad:imageColor.text;
-      const cells=[String(r.y),String(r.age),r.tm,r.line];
+      const cells=[String(r.y),String(r.age),r.tm,formatAmateurResultLine(r.line)];
       cells.forEach(function(cell,i){
         let t=String(cell); const maxw=hc[i][1]-8;
         while(c.measureText(t).width>maxw&&t.length>1)t=t.slice(0,-1);

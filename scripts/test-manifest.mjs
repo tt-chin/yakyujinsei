@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 
 // One entry per executable; wider profiles replace, rather than repeat, quick runs.
 const browserProfiles = {
+  'amateur-result-review-e2e': {quick:[],seconds:60,reason:'Four amateur review projections after legacy save hydration; P/IF PC/mobile, canvas formatting before measure/crop, live awards/pro stats/raw state/RNG preserved.'},
   'npb-fa-registration-e2e': {quick:[],seconds:60,reason:'NPB first/repeated FA qualification, read-only header and registration heading, native declaration/cancel/cache and clickable PC/mobile controls; P/IF at 390/844/1280.'},
   'american-service-e2e': {quick:[],seconds:90,reason:'Native US org/level, service accrual and actual arbitration/FA boundaries; exact declared deltas vs fixed pre-fix source, exact FA entry vs b8bc49, same-league candidate deltas only after entry, cache/no reroll, signing/trade/promotion/renewal.'},
   'season-summary-e2e': {quick:[],seconds:90,reason:'Exact-year unified season income/contract UI: native payment, promotion/demotion/renewal/transfer/retirement, raw complete S/RNG vs frozen pre-change source, historical isolation and mobile/theme/font layouts.'},

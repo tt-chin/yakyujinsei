@@ -1,6 +1,7 @@
 import {careerRecordModel,reviewStatLine} from './career-record.js';
 export {reviewStatLine} from './career-record.js';
 import {SeasonSummary} from './season-summary.js';
+import {formatAmateurResultLine} from './amateur-result-format.js';
 
 // Read-only summaries. No inferred contracts, awards, events or persisted fields.
 export function careerReviewModel(state,{leagueName=key=>key,teamName=key=>key,teamLeague=()=>null,formatMoney=String}={}){
@@ -9,7 +10,7 @@ export function careerReviewModel(state,{leagueName=key=>key,teamName=key=>key,t
   const salary=year=>{const due=schedule.find(row=>row.year===year);if(due&&Number.isFinite(due.amount))return formatMoney(due.amount);const decision=(Array.isArray(state.salaryDecisionHistory)?state.salaryDecisionHistory:[]).findLast(row=>row.salaryYear===year);return Number.isFinite(decision?.finalSalary)?formatMoney(decision.finalSalary):'未定';};
   const changes=[];
   if(current){const previous=logs[logs.indexOf(current)-1];if(previous&&previous.tm!==current.tm)changes.push(`所属の変化：${previous.tm} → ${current.tm}`);if(current.inj)changes.push('故障・休養の記録あり');if(current.st?.form===1)changes.push('キャリアハイ');if(previous?.inj&&!current.inj)changes.push('故障・休養後のシーズン');}
-  const moments=[],add=(label,row)=>{if(!row)return;const existing=moments.find(item=>item.year===row.y&&item.team===row.tm);if(existing)existing.label+='／'+label;else moments.push({label,year:row.y,team:row.tm,line:reviewStatLine(state.pos,row.st)||row.line?.replace(/（能力点\+\d+）|\(能力点\+\d+\)/g,'')||'成績記録なし'});};
+  const moments=[],add=(label,row)=>{if(!row)return;const existing=moments.find(item=>item.year===row.y&&item.team===row.tm);if(existing)existing.label+='／'+label;else moments.push({label,year:row.y,team:row.tm,line:reviewStatLine(state.pos,row.st)||formatAmateurResultLine(row.line)||'成績記録なし'});};
   add('野球人生の始まり',logs[0]);add('プロでの最初の記録',logs.find(row=>row.st));
   add('海外での記録',logs.find(row=>['MLB','KBO','CPBL','MILB'].includes(teamLeague(row.tm))));
   add('キャリアハイ',logs.find(row=>row.st?.form===1));add('故障・休養後のシーズン',logs.find((row,i)=>i>0&&logs[i-1].inj&&!row.inj));add('最後の記録',logs.at(-1));

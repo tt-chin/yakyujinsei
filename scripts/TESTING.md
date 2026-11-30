@@ -1,5 +1,13 @@
 # 統一測試入口
 
+## 2.3.5 アマチュア成績回顧の表示統一
+
+R2純表示。formatAmateurResultLineを4箇所だけで共用し、現役の大会カード・保存値・加点規則・職業成績・進行/RNGは変更しない。amateur-result-format.testは全角/半角括弧・同年度の複数大会・能力点なし・0/複数桁・他の備考/非対象文字列・空/欠損・冪等性・P/IFのモデル・生データ不変を検証する。
+
+amateur-result-review-e2eはP/IF×390/1280pxの4組。旧2.3.3メタデータのv2保存を実際にhydrateし、4箇所の表示、当季国内大会カードの原文、職業行、pool/logの不変を確認。CanvasのmeasureText/fillTextを観測し、幅の計測/裁切の前から注記がないこと、PNG生成/再描画で完全Sと全RNG値が不変であることを確認する。固定基準8b36fd535ff91f0d15f635310c7df4a77aee89d6の元のcareer-retirement.jsを別ページで実行し、引退前後の完全S/全RNG値が一致することも確認。既存ui-redesign-review-e2eのソース比較は共用formatterのimportとama-lineの1呼出しだけを正確に戻し、元の基準とその他の実装比較を保持する。
+
+初回E2Eの4FAILはテストselectorが実際のretirementでなくretiredを指定したためのtimeout。selector修正後4PASS/0FAIL/errors0。関連単体7入口はPASS。既存ui-redesign-review-e2e --fixtures-onlyは128レイアウトとP/IFのDOM/S/RNG断言を通過したが、finallyのbrowser.closeがWindowsで終了せず中止（exit 1、BLOCKED: browser cleanup）。この入口全体をPASSとしない。新しい4組E2Eは正常exit 0。本機Quick/Fullは依頼に従いNOT_RUN、Fullを必要とする正式GateはGitHub手動。Chromeの幅模擬でありSafari実機の合格とはしない。
+
 ## 2.3.4 NPB FA登録進度とヘッダー
 
 R3。基準は修正前dev d2645a26593342f00853b4ecbc072ea6f306c756。npb-fa-registration.testは旧MovementGateで「8季目に行使後1季で再取得」のFAILを先に再現した後、初回8／9・再行使3／4・未行使残留・宣言残留・取消／市場キャッシュ・海外帰国・端数・有効な複数年契約を検証。P／IFの固定seed・同じ入力で、初回行使前のFAメニュー生成時の完全S・選択順・全RNG値を固定旧CareerMovementと比較する。新しい登録状態の初期化はNPB所属または行使履歴がある場合だけ行い、NPBと無関係の生涯へ状態を追加しない。既存の5年目海外選択窓はFA資格から分離し、残留選択前に更新を実行しない。会計や能力は変更しない。旧NPB最大値による誤資格と5年旗標の上書きを修正するため、NPBの旧5年旗標に対するfaEligの訂正、および再行使待ち期間の登録カウンター・契約段階・延長／FA／海外経路が意図差となる。その資格に依存する抽選（延長判定、候補生成等）から後のRNG順と生涯は変わり得る。基準やgoldenを更新して隠さない。

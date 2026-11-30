@@ -4,6 +4,7 @@
 // function and the R/ri bridge as late-binding lambdas. The tier and honor adapters stay in game.js.
 // The rule bodies are the former game.js roleName3/primaryPos/capTeam/posLegendPhrase/statTable/FAN/retireScene/endGame.
 import { VERSION } from '../config.js';
+import {formatAmateurResultLine} from '../ui/amateur-result-format.js';
 import { JP_DATA } from '../data/jp-data.js';
 import { incomeSummary } from '../ui/income-summary.js';
 import { replayURL, shareReplayURL } from '../ui/seed-share.js';
@@ -199,7 +200,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
       const amaLogs = S.log.filter(r => !r.st);
       const proLogs = S.log.filter(r => r.st);
       if(amaLogs.length > 0){
-        const amaRows = amaLogs.map(r=>`<tr><td class="cell-nowrap">${r.y}</td><td class="cell-nowrap">${r.age}</td><td class="cell-left cell-nowrap">${r.tm}</td><td class="ama-line"${r.inj?' style="color:var(--bad);font-weight:700;"':''}>${r.line}</td></tr>`).join('');
+        const amaRows = amaLogs.map(r=>`<tr><td class="cell-nowrap">${r.y}</td><td class="cell-nowrap">${r.age}</td><td class="cell-left cell-nowrap">${r.tm}</td><td class="ama-line"${r.inj?' style="color:var(--bad);font-weight:700;"':''}>${formatAmateurResultLine(r.line)}</td></tr>`).join('');
         card('','キャリア年表（アマチュア成績）',`<table class="fin"><tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th class="cell-left">成績</th></tr>${amaRows}</table>`);
       }
       if(proLogs.length > 0){
