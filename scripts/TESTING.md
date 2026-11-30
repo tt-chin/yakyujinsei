@@ -1,5 +1,13 @@
 # 統一測試入口
 
+## Tests #347：NPB登録の読込時初期化と歴史比較（2.3.6）
+
+R3（存檔読込の移行）。[Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、Full）は143 PASS／15 FAIL。製品1件：読込時に`reconcileNpbRegistration`を常に呼び、NPB所属なら`npbRegistration`を即作成していたため、通常プレイ（季末・契約処理で作成）と年初セーブ再開後のSが一致しなかった（browser-save-routes、home-year-history）。2.3.6では`npbRegistration`がなく`gameVersion`が2.3.4未満のセーブだけを読込時に移行する。RNG・抽値順は変更しない。
+
+歴史比較（2.3.4より前の基準）は既存の`projectVerifiedNpbRegistration`で、旧カウンターから独立に導いた登録値と資格を検証してから投影する。追加：ページ内digest前に使う依存なしの同等版（単体で原版と同じ受理／拒否を固定）、記録全体を基準と同じ位置で投影するwalker（拒否・対応なしのSは差分として残る）。同版replayは投影前の生データで比較する。hof-retirement-policyのoldモードは基準の`career-contract.js`も読み込む（現行版が基準run内で登録状態を作っていた）。game-view-dom／display-preferencesは、先頭差分に隠れていた承認済み表示（2.3.4ヘッダーの「発展途上型」省略、2.3.5アマチュア注記の省略）をcandidate側だけで検証・復元する。
+
+本機（macOS＋Brave、CIではない）：15入口を個別実行し13入口PASS。game-view-domのjp3-outfielder-01とcontract-salaryのIF生涯は`lastSalaryDecision.contractStage`が現行CONTROL／基準FAで分岐し未解決（NPBで二軍・育成のみ＝`serviceTime.NPB` 0の選手が旧5年旗標で`faElig`を得てKBOへ移籍した年。code owner判断待ち、PR参照）。game-view-domの残り4生涯は未検証。Quick 126 PASS／0 FAIL。負向制御：読込修正の撤回でbrowser-save-routesがCIと同じFAIL、読込規則・同等版・walkerの各3変異が単体FAIL。**Full実行が必要（GitHub手動・未実行）**。
+
 ## Tests #344／#345：NPB登録状態に対する既存テストの追従
 
 R2（テストfixture・歴史比較・VM依存の修正）。製品コード、版号2.3.5、凍結基準SHA、golden、給与・資格・RNG規則は変更しない。[Quick #344](https://github.com/tt-chin/yakyujinsei/actions/runs/46362759140)は `8b36fd535ff91f0d15f635310c7df4a77aee89d6` で116 PASS／6 FAIL、[Quick #345](https://github.com/tt-chin/yakyujinsei/actions/runs/46366309099)は `84405c2c0e508f1cf282fcb4e6fa761d89e2e6c0` で118 PASS／6 FAIL。同じ6入口の失敗を保持する。NPB登録専用テストは両runでPASS、新規アマチュア表示テストは#345でPASSしており、この結果を全体PASSとしない。

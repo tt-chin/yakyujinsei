@@ -5,6 +5,7 @@
 ## Tests #344／#345 後続確認
 
 - [ ] 同じ6 FAILのテスト側修正は `cf59a9c4f2926d298748ed8588616b1479b3270e` の[Quick #346](https://github.com/tt-chin/yakyujinsei/actions/runs/46372022697)で126 PASS／0 FAIL／SKIP／BLOCKED。Cloudflare Pagesも同SHAで成功。製品コード・版号・凍結基準は変更していない。残り：2.3.4を含むGitHub手動Full確認（Full実行が必要・未実行）、既存のPreview／実機確認。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。この結果追記はBACKLOGだけのR0変更で、検証済みコードとテストは同一。再テスト不要であり、新SHAでQuickを実行したとは扱わない。
+- [ ] [Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、手動Full）は143 PASS／15 FAIL。2.3.6（`fix/npb-registration-load-init`）で読込時の`npbRegistration`初期化を2.3.4未満のセーブの移行だけに限定し、歴史比較を検証付き投影で追従。本機は15入口中13入口PASS、Quick 126 PASS。残り：game-view-dom（jp3-outfielder-01）とcontract-salary（IF）の`contractStage` CONTROL／FA分岐をcode ownerが判断（2.3.4の想定内か製品修正か）、その後の対応とgame-view-dom残り4生涯の確認、最終SHAのGitHub手動Full（Full実行が必要・未実行）。詳細は[TESTING](scripts/TESTING.md)の「Tests #347」。
 
 ## アマチュア成績回顧の表示統一（2.3.5）
 
