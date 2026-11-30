@@ -59,6 +59,8 @@ const browserProfiles = {
   'championship-intl-e2e': {args:['--ui-only'], seconds:30},
 };
 const nonTests = {
+  'support/browser-cleanup.mjs': ['support','Bound only browser-profile cleanup after disconnection; connected timeouts and real close errors remain fatal.'],
+  'support/npb-registration-comparison.mjs': ['support','Pre-2.3.4 unexercised NPB histories only: independently validate every registration field and derived flag before projection; verify original raw digests, preserve other state/money/actions/RNG, never use for same-version replay.'],
   'support/ui-version-comparison.mjs': ['support','Require current release state and birth version stamps; validate frozen 2.0.0 config alignment in UI-only comparisons; retain complete snapshots including all metadata, gameplay and RNG.'],
   'support/reader-disclosure.mjs': ['support','Native summary click and visible original body with complete state/RNG invariance; no forced DOM changes or archived-description bypass.'],
   'support/allocation-comparison.mjs': ['support','Validates phase-4 allocation presentation before legacy action/choice/text comparisons. Original states, RNG and historical baselines remain strict.'],

@@ -1,3 +1,4 @@
+import {projectVerifiedNpbRegistration} from './support/npb-registration-comparison.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -126,7 +127,7 @@ async function scrollChecks(p,old,both){
 }
 let failure;
 try{
- const p=await open(false),old=await open(true),project=q=>q.evaluate(()=>window.__summaryProjection(document.getElementById('log').outerHTML,'log',window.__summaryTest.get().state)),both=async(fn,arg)=>{await p.evaluate(fn,arg);await old.evaluate(fn,arg);assert.deepEqual(await get(p),withApprovedUsPromotion(await get(old)),'complete state/RNG except the exact approved promotion org fields');assert.equal(projectCopy02Batch1(await project(p)),await project(old),'every original card survives the explicitly validated display integration (COPY-02 batch 1 wording mapped back)');};
+ const p=await open(false),old=await open(true),project=q=>q.evaluate(()=>window.__summaryProjection(document.getElementById('log').outerHTML,'log',window.__summaryTest.get().state)),both=async(fn,arg)=>{await p.evaluate(fn,arg);await old.evaluate(fn,arg);const actual=await get(p),expected=withApprovedUsPromotion(await get(old));assert.deepEqual({...actual,state:projectVerifiedNpbRegistration(actual.state,expected.state)},expected,'complete state/RNG with independently verified NPB schema and exact approved promotion org fields');assert.equal(projectCopy02Batch1(await project(p)),await project(old),'every original card survives the explicitly validated display integration (COPY-02 batch 1 wording mapped back)');};
  for(const pos of ['P','IF'])for(const kind of ['continuation','promotion','demotion','expired-demotion','renewal','transfer','missing','retirement']){
   await both(v=>window.__summaryTest.setup(v.pos,v.kind),{pos,kind});
   await both(()=>window.__summaryTest.pay());const paid=await get(p);assert.equal(paid.state.careerBaseSalary,40_000_000);assert.equal(paid.state.yearlyIncentivePaid['2030'].amount,200_000);

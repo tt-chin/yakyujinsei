@@ -1,5 +1,19 @@
 # 統一測試入口
 
+## Tests #344／#345：NPB登録状態に対する既存テストの追従
+
+R2（テストfixture・歴史比較・VM依存の修正）。製品コード、版号2.3.5、凍結基準SHA、golden、給与・資格・RNG規則は変更しない。[Quick #344](https://github.com/tt-chin/yakyujinsei/actions/runs/46362759140)は `8b36fd535ff91f0d15f635310c7df4a77aee89d6` で116 PASS／6 FAIL、[Quick #345](https://github.com/tt-chin/yakyujinsei/actions/runs/46366309099)は `84405c2c0e508f1cf282fcb4e6fa761d89e2e6c0` で118 PASS／6 FAIL。同じ6入口の失敗を保持する。NPB登録専用テストは両runでPASS、新規アマチュア表示テストは#345でPASSしており、この結果を全体PASSとしない。
+
+american-service／FA表示fixtureの通算NPB年資と旧進度を一致させ、後者は旧／新の両ページに独立に定義した登録schemaを投入して完全S／RNGを比較する。award-identityは承認済みNPB修正4箇所だけの厳密なソース差分を追加し、元のハッシュと他リーグ／給与係数の凍結を維持。draft-signingのVMは新しいNPB importを明示的に解決し、実際の製品関数を注入する。
+
+american-service／season-summary／KBOの旧状態比較では、未行使で旧カウンターが一致する履歴だけを対象に、新schemaの全フィールドと資格を旧記録から独立検証してから投影する。重複計数、行使済み履歴、欠損・未知フィールドは許可しない。KBOは投影前に旧／新それぞれの元digestを完全S＋callsから検証し、行動・抽値・calls・金額等は従来どおり一致を要求する。同版の再実行比較は投影せず生データで一致を要求。負向単体で登録状態の各フィールド、金額・能力・年資・行動・RNG、元digest、正しく再hashした余分なcallsの改変を検出する。
+
+WindowsでFA表示の64組の断言後にbrowser.closeの一時profile削除が終了しない事象は、既存KBOと同じく切断済みのcleanup timeoutだけを警告として記録する。接続中timeout・他のclose例外はFAILのまま。専用単体で成功／警告／各異常終了を検証。KBOの外部Google Fontsは旧／新両ページで空CSSに置換し、外部DNSに依存させない。製品JS／CSSのエラー検出は維持する。
+
+本機の実行記録：american-service 32案、season-summary 31案＋68レイアウト、FA表示P／IF計64レイアウトはPASS（exit 0）。award-identity 135案、draft-signing、NPB比較の負向単体、browser-cleanup単体はPASS。FA表示の初回は断言通過後cleanup停止により中断exit 1（BLOCKED）、修正後は切断済みcleanup警告付きで正常終了。KBOの初回は外部Fonts DNSエラーでFAIL。隔離後は個別入口の追加P／IF生涯も含めPASS（exit 0）：旧2049年の最初の給与FAILを維持して再現し、現行balanced IFは530 actions／790 RNG、257ステップの歴史prefix一致と同版再実行の完全一致を確認。追加P／IFはそれぞれ652／549抽値を含む全状態・行動・RNG一致。1280／320／390pxの期限／降格／更新／連打／支払1回もPASS、Console／JS・CSS 404は0。既存の切断済みcleanup警告は記録した。manifest listとdiff確認もPASS。これらを過去のCI結果へ上書きしない。
+
+依頼に従い本機Quick／Full profileはNOT_RUN。dev push後の自動Quickは別途確認し、GitHub手動Fullをdispatch／再実行しない。2.3.4のR3変更の最終Gateは引き続き **Full実行が必要（GitHub手動・未実行）**。このテスト修正単独をFull PASSや製品受入完了としない。
+
 ## 2.3.5 アマチュア成績回顧の表示統一
 
 R2純表示。formatAmateurResultLineを4箇所だけで共用し、現役の大会カード・保存値・加点規則・職業成績・進行/RNGは変更しない。amateur-result-format.testは全角/半角括弧・同年度の複数大会・能力点なし・0/複数桁・他の備考/非対象文字列・空/欠損・冪等性・P/IFのモデル・生データ不変を検証する。

@@ -163,6 +163,13 @@ check('snapshot verifier accepts EOL only and rejects tampering',()=>{
 });
 // Approved US service repair: exact static source deltas, not a new baseline.
 const approvedAmericanServiceEdits=[["const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number(value)||0));\n\n","import {effectiveMarketOrg} from './cross-league-market-policy.js';\nconst clamp=(value,min,max)=>Math.max(min,Math.min(max,Number(value)||0));\n\n// Aggregated MLB seasons include injury/full-rest years and are not service proof.\nexport function reliableMlbServiceYears(state={}){\n  const existing=Number.isSafeInteger(state.serviceTime?.MLB)&&state.serviceTime.MLB>=0?state.serviceTime.MLB:0;\n  if(!Number.isSafeInteger(state.year)||state.year<1)return existing;\n  const through=state.serviceTimeAccruedYear===state.year?state.year:state.year-1,years=new Map();\n  for(const row of Array.isArray(state.log)?state.log:[]){\n    const year=row?.y??row?.year;\n    if(!Number.isSafeInteger(year)||year<1||year>through)continue;\n    if(!years.has(year))years.set(year,[]);years.get(year).push(row);\n  }\n  // A conflicting same-year record is ambiguous, not another service season.\n  const proven=[...years.values()].filter(rows=>rows.every(row=>row.level==='MLB'&&typeof row.seasonFactor==='number'&&Number.isFinite(row.seasonFactor)&&row.seasonFactor>=.5&&row.seasonFactor<=1)).length;\n  return Math.max(existing,proven);\n}\nexport function reconcileAmericanCareer(state){\n  if(state?.stage!=='PRO'||!['MLB','MiLB'].includes(state.org))return state;\n  state.org=effectiveMarketOrg(state.lv,state.org);\n  if(state.serviceTime)state.serviceTime.MLB=reliableMlbServiceYears(state);\n  return state;\n}\n\n"],["export function getContractStage({org,serviceYears=0,faEligible=false}){","export function getContractStage({org,level,serviceYears=0,faEligible=false}){\n  if(['MLB','MiLB'].includes(org))org=effectiveMarketOrg(level,org);"],["MLB:Math.max(Number(existing.MLB)||0,Number(stats.MLB?.yr)||0)","MLB:reliableMlbServiceYears(state)"]];
+// Approved NPB lifetime/reacquisition policy: four exact source hunks only.
+const approvedNpbServiceEdits=[
+ ["import {effectiveMarketOrg} from './cross-league-market-policy.js';", "import {npbFaStatus} from './npb-fa-policy.js';\nimport {effectiveMarketOrg} from './cross-league-market-policy.js';"],
+ ['export function getContractStage({org,level,serviceYears=0,faEligible=false}){','export function getContractStage({org,level,serviceYears=0,faEligible=false,npbState}){'],
+ ["  if(org==='NPB')return faEligible||years>=8?'FA':'CONTROL';", "  if(org==='NPB')return getNpbFaRights(npbState??years).domestic?'FA':'CONTROL';"],
+ ['export function getNpbFaRights(serviceYears=0){const years=Math.max(0,Number(serviceYears)||0);return{domestic:years>=8,overseas:years>=9};}',"export function getNpbFaRights(state=0){const {domestic,overseas}=npbFaStatus(state&&typeof state==='object'?state:{serviceTime:{NPB:Math.max(0,Math.floor(Number(state)||0))}});return {domestic,overseas};}"],
+];
 check('frozen B1/A product-isolation evidence retained; B consumer contracts are separately tested', () => {
   const base = '287dd1a00448add8563410659170aba0d8f2f012';
   const historical = JSON.parse(fs.readFileSync('docs/reviews/development-a/before-hashes.json', 'utf8'));
@@ -246,10 +253,12 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
       assert.throws(()=>assert.equal(current.replace('?100:50','?100:51'),expected),'TJ cap changes remain rejected');
       assert.throws(()=>assert.equal(current.replace('.toFixed(1)','.toFixed(0)'),expected),'TJ precision changes remain rejected');
     }else if(file==='docs/src/engine/control-period-policy.js'){
-      let expected=acceptedA;for(const [before,after] of approvedAmericanServiceEdits)expected=exactReplacement(expected,before,after);
-      assert.equal(current,expected,'exact approved US service repair; other league rules and salary coefficients unchanged');
+      let expected=acceptedA;for(const [before,after] of [...approvedAmericanServiceEdits,...approvedNpbServiceEdits])expected=exactReplacement(expected,before,after);
+      assert.equal(current,expected,'exact approved US and NPB service fixes; other league rules and salary coefficients unchanged');
       assert.throws(()=>assert.equal(current+'\n// unexpected',expected));
       assert.throws(()=>assert.equal(current.replace('years>=6','years>=5'),expected),'MLB FA threshold remains frozen at six');
+      assert.throws(()=>assert.equal(current.replace('npbState??years','years'),expected),'NPB state-aware rights cannot be bypassed');
+      assert.throws(()=>assert.equal(current.replace('rating*.045','rating*.046'),expected),'salary coefficients remain frozen');
       assert.doesNotMatch(current,/\b(?:R|ri|chance|pick)\s*\(/,'reconciliation cannot draw RNG');
     }else if(approvedCopy01Edits[file]){
       let expected=acceptedA;for(const [before,after] of approvedCopy01Edits[file])expected=exactReplacement(expected,before,after);

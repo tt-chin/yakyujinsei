@@ -2,6 +2,10 @@
 
 本檔只管理未實作、未確認、待決策的工作及完成條件。現行行為見 [CURRENT_SPEC](CURRENT_SPEC.md)，版本變更見 [CHANGELOG](CHANGELOG.md)，玩家摘要見 [RELEASE_NOTES](RELEASE_NOTES.md)，開發與交付規則見 [AGENTS](AGENTS.md)。
 
+## Tests #344／#345 後続確認
+
+- [ ] 同じ6 FAILのテスト側修正を実施。製品コード・版号・凍結基準は変更しない。残り：修正SHAのdev自動Quick確認、2.3.4を含むGitHub手動Full確認。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。既存のPreview／実機確認待ちは別途維持する。
+
 ## アマチュア成績回顧の表示統一（2.3.5）
 
 - [ ] 実装済み・Preview確認待ち。主な記録／引退年表／共有PNG／キャリア年度別で能力点注記のみ省略。関連単体とP／IF・390／1280pxの旧存檔読込／4画面・計測前の整形・生データ／当季カード／S／RNG不変を確認。Safari実機は未確認。Quick／Fullは本機未実行。
