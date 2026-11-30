@@ -4,7 +4,7 @@
 
 ## Tests #344／#345 後続確認
 
-- [ ] 同じ6 FAILのテスト側修正を実施。製品コード・版号・凍結基準は変更しない。残り：修正SHAのdev自動Quick確認、2.3.4を含むGitHub手動Full確認。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。既存のPreview／実機確認待ちは別途維持する。
+- [ ] 同じ6 FAILのテスト側修正は `cf59a9c4f2926d298748ed8588616b1479b3270e` の[Quick #346](https://github.com/tt-chin/yakyujinsei/actions/runs/46372022697)で126 PASS／0 FAIL／SKIP／BLOCKED。Cloudflare Pagesも同SHAで成功。製品コード・版号・凍結基準は変更していない。残り：2.3.4を含むGitHub手動Full確認（Full実行が必要・未実行）、既存のPreview／実機確認。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。この結果追記はBACKLOGだけのR0変更で、検証済みコードとテストは同一。再テスト不要であり、新SHAでQuickを実行したとは扱わない。
 
 ## アマチュア成績回顧の表示統一（2.3.5）
 
