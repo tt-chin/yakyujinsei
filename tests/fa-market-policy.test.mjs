@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {sourceText,readSourceText} from './support/source-text.mjs';
 import assert from 'node:assert/strict';
 import {baseFaOfferCount,buildFaOffer,calculateOfferAnnualSalary,competitionMultiplier,contractTypeMultiplier,generateBidJitters,resolveFaMarket} from '../docs/src/engine/market-policy.js';
@@ -108,7 +109,22 @@ const dropBlock=(s,start,end,label)=>{const i=s.indexOf(start),j=s.indexOf(end);
 const revertSeasonEnd=s=>{s=dropBlock(s,'  // NPB season-end menu (MLB-POSTING-DESIGN-01','  function crossOffersRule(o){','season-end helpers');
  s=dropBlock(s,'  function faCancelOption(){','  function showFaMarket(market){','FA cancel option');
  for(const [from,to,label] of SEASON_END_HUNKS)s=onceText(s,from,to,label);return s;};
-const currentSource=revertSeasonEnd(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url)))
+// Approved NPB registration/qualification change, tested through native choices in
+// npb-fa-registration.test. Pin the exact new FA flow before restoring the old
+// flow for this older market-only source oracle; keep its baseline unchanged.
+const revertNpbRegistration=source=>{
+ const pre=sourceText(execFileSync('git',['show','d2645a26593342f00853b4ecbc072ea6f306c756:docs/src/engine/career-movement.js'],{encoding:'utf8'}));
+ const section=s=>s.slice(s.indexOf('  function faFlow(o){'),s.indexOf('  const faOfferText='));
+ assert.equal(createHash('sha256').update(section(source)).digest('hex'),'52fa1be41ea7eeec404e7900cbb6d4673720f5990cc993a8e0e7ba9b309de550','exact approved NPB FA flow');
+ return source.replace(section(source),()=>section(pre))
+  .replace("import {npbFaStatus,npbFaTitle,exerciseNpbFa} from './npb-fa-policy.js';\n",'')
+  .replace("    if(S.org==='NPB')S.faElig=npbFaStatus(S).domestic;\n",'')
+  .replace("    const npbOfferWindow=S.org==='NPB'&&S.lv==='NPB1'&&((S.svc||0)+1>=5||S.svcOrg&&S.svcOrg!=='NPB');\n",'')
+  .replace('if(S.faElig||npbOfferWindow){ faFlow(o); return; }','if(S.faElig){ faFlow(o); return; }')
+  .replace("if(!['MLB','NPB'].includes(S.org)&&S.svcOrg","if(S.org!=='MLB'&&S.svcOrg")
+  .replace("else if(S.org!=='NPB'&&S.svc>=5)S.faElig=true;","else if(S.svc>=5)S.faElig=true;");
+};
+const currentSource=revertSeasonEnd(revertNpbRegistration(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url))))
  .replace("import {effectiveMarketOrg} from './cross-league-market-policy.js';",'')
  .replace("card('info','トレードは成立せず','トレードの噂はあったものの、移籍は実現せず、引き続き同じ球団でプレーすることになった。')","card('info','泊まった','噂はあくまで噂です。新しい野球シーズンでも、同じジャージを着ます。')");
 // COPY-02 batch 1 (2.3.2): the approved narrative strings are reverted by exact text, once each.

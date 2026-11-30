@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.3.4｜2026/11/30",
+    "lines": [
+      "- 選手名の下では「発展途上型」を省略し、守備位置や役割を見やすくしました。",
+      "- NPBのFA行使後は4登録シーズンで再取得するよう修正し、通算登録と前回行使後の進み具合を表示します。"
+    ]
+  },
+  {
     "title": "2.3.3｜2026/11/29",
     "lines": [
       "- スマホでも、選手名の下に守備位置や先発・中継ぎなどの役割が表示されるようにしました。",

@@ -1,3 +1,4 @@
+import {npbFaStatus,npbFaTitle,exerciseNpbFa} from './npb-fa-policy.js';
 // Season trade and demotion checks, the demotion route, buyout, offer routes, the FA market (OOP plan §2aa) and the first movement layer (§2bb).
 // The career state is read through getState; closures that run after the render read it again, so they see the live state.
 // LV and careerSession are passed by reference. faMarket is implemented here as faMarketRule while its bare name stays an
@@ -184,11 +185,12 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
     }};
   }
   function npbSeasonEndMenu(o,title,before,after,finish){
+    if(npbFaStatus(getState()).hasExercised&&!title.includes('通算登録'))title+='｜'+npbFaTitle(getState());
     const menu={title,before,after,finish,offers:[],posting:null,postingResolved:false};
     const k=overseasOffer('KBO','KBO1','韓国プロ野球への海外移籍',o,1,finish);
     const c=overseasOffer('CPBL','CPBL1','台湾プロ野球への海外移籍',o,0,finish);
     if(k)menu.offers.push(k);if(c)menu.offers.push(c);
-    if(serviceYearsFor('NPB')<9)menu.posting=postingOption(o,menu);
+    if(!npbFaStatus(getState()).overseas)menu.posting=postingOption(o,menu);
     else{const m=overseasOffer('MiLB','MLB','MLBへの海外移籍',o,2,finish);if(m)menu.offers.push(m);}
     return menu;
   }
@@ -247,17 +249,22 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
       renewAndAdvance(1,false,'CONTROL');return;}
     if(stage==='ARBITRATION'){arbitrationFlow();return;}
     if(S.org!=='NPB'){S.faType='OVERSEAS';faMarket(o,S.lastD||0);return;}
-    if(serviceYearsFor('NPB')<8){renewAndAdvance(1,false,'CONTROL');return;}
+    const rights=npbFaStatus(S);
+    if(!rights.domestic){renewAndAdvance(1,false,'CONTROL');return;}
     let menu=null;
-    const declareFA=type=>{const S=getState();faReturn=menu?{state:S,year:S.year,menu,saved:{faType:S.faType,faUsed:S.faUsed,npbFaSeasons:S.npbFaSeasons}}:null;S.faType=type;S.faUsed=true;S.npbFaSeasons=0;faMarket(o,S.lastD||0);};
+    const declareFA=type=>{const S=getState();
+      faReturn={state:S,year:S.year,menu,saved:Object.fromEntries(['faType','faUsed','faElig','npbFaSeasons','npbRosterDays','serviceTime','npbRegistration'].map(key=>[key,S[key]===undefined?undefined:structuredClone(S[key])]))};
+      exerciseNpbFa(S,type);faMarket(o,S.lastD||0);
+    };
     const opts=[{t:'権利を行使せず残留',main:true,f:()=>renewAndAdvance(1)},{t:'国内FAを宣言',warn:true,f:()=>declareFA('DOMESTIC')}];
-    if(serviceYearsFor('NPB')>=9)opts.push({t:'海外FAを宣言',warn:true,f:()=>declareFA('OVERSEAS')});
-    const title=`FA権取得・登録${serviceYearsFor('NPB')}シーズン`;
-    if(serviceYearsFor('NPB')<9&&S.lv==='NPB1'){
+    if(rights.overseas)opts.push({t:'海外FAを宣言',warn:true,f:()=>declareFA('OVERSEAS')});
+    const title=npbFaTitle(S);
+    if(!rights.overseas&&S.lv==='NPB1'){
       const candidate=npbSeasonEndMenu(o,title,opts,[],()=>reportFlowOutcome({kind:'CROSS_OFFER_RESOLVED'}));
       if(npbSeasonEndHasMoves(candidate)){menu=candidate;showNpbSeasonEndMenu(menu);return;}
     }
-    choose(title,opts);
+    menu={title,before:opts,after:[],offers:[],posting:null,postingResolved:false};
+    showNpbSeasonEndMenu(menu);
   }
   const faOfferText=offer=>`契約：${offer.years}年｜年俸：${fmtMoney(offer.annualSalary)}${offer.priceCandidate?.signingTerms?.signingBonus>0?'｜契約金：'+fmtMoney(offer.priceCandidate.signingTerms.signingBonus):''}<br>保証年俸総額：${fmtMoney(offer.guaranteedTotal)}｜出来高：最大${fmtMoney(offer.incentiveAnnualMax)}／年<br>球団の需要度：${teamDemandLabel(offer.demandScore)}｜契約種別：${contractTypeLabel(offer.contractType)}<br><small>市場基準額 ${fmtMoney(offer.breakdown.marketSalary)}／故障補正 ×${offer.breakdown.injuryMultiplier.toFixed(2)}／守備位置係数 ×${offer.breakdown.positionMultiplier.toFixed(2)}／契約種別係数 ×${offer.breakdown.contractTypeMultiplier.toFixed(2)}／球団の需要度 ×${offer.breakdown.teamDemandMultiplier.toFixed(3)}／競合補正 ×${offer.breakdown.competitionMultiplier.toFixed(3)}／最終年俸 ${fmtMoney(offer.annualSalary)}</small>`;
   function priceFaOffer(offer){const S=getState();const candidate=salaryCandidate({sourceLevel:S.lv,targetLevel:offer.level,marketSalary:offer.annualSalary,positionMult:1,transferType:'FA'});if(candidate.crossLeague){offer.annualSalary=candidate.annualSalary;offer.level=candidate.targetLevel;offer.guaranteedTotal=offer.annualSalary*offer.years;offer.breakdown={...offer.breakdown,crossLeague:candidate.crossLeague,finalAnnualSalary:offer.annualSalary};if(candidate.crossLeague.eligibilityType==='MLB_INTL_RESTRICTED'){offer.contractType='ROOKIE';offer.breakdown.marketSalary=candidate.baseSalary;}}offer.priceCandidate=candidate;}
@@ -325,11 +332,13 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
     }
     if(S.skipMid){if(contractNeedsRenewal(S.ct))markClubInitiatedRenewal(1);reportFlowOutcome({kind:'REHAB_YEAR_COMPLETED'});return;} /* リハビリ全休年も満了契約の来季更新を飛ばさない。 */
     if(S.org==='NPB')S.npbYears++;
+    const npbOfferWindow=S.org==='NPB'&&S.lv==='NPB1'&&((S.svc||0)+1>=5||S.svcOrg&&S.svcOrg!=='NPB');
     if(LV[S.lv].top){ /* 轉換リーグ：直接解除球団 5 年控制期制限、往後のみ要契約満了就是自由球員。 */
-      if(S.org!=='MLB'&&S.svcOrg && S.svcOrg!==S.org){ S.faElig=true; }
+      if(!['MLB','NPB'].includes(S.org)&&S.svcOrg && S.svcOrg!==S.org){ S.faElig=true; }
       S.svcOrg=S.org;
-      S.svc=(S.svc||0)+1; if(S.org==='MLB')S.faElig=contractStageFor('MLB')!=='CONTROL';else if(S.svc>=5)S.faElig=true;
+      S.svc=(S.svc||0)+1; if(S.org==='MLB')S.faElig=contractStageFor('MLB')!=='CONTROL';else if(S.org!=='NPB'&&S.svc>=5)S.faElig=true;
     }
+    if(S.org==='NPB')S.faElig=npbFaStatus(S).domestic;
     /* 神主牌：同一球団での連続在籍年数(移籍でリセット、見 doTrade/signTo)。 */
     if(S.stage==='PRO'&&LV[S.lv].top){ S.teamYears=(S.teamYears||0)+1;
       if(goldclothEligible(S)){ S.traits.goldcloth=true;
@@ -397,7 +406,7 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
     }
     if(S.ct.remainingYears<=0){
       if(LV[S.lv].top){
-        if(S.faElig){ faFlow(o); return; }
+        if(S.faElig||npbOfferWindow){ faFlow(o); return; }
         /* プロ5年目までは球団が保有権を行使して短期更新し、年俸は所属階級の基準額を下回らない。 */
         const renewalYears=1;if(S.org==='NPB')S.ct=null;markClubInitiatedRenewal(renewalYears);
         card('info','チーム契約更新',`まだ球団保有期間（在籍${S.svc}/5年）。球団が契約更新権を行使し、<b class="hl">${renewalYears}年</b>契約を提示。年俸は所属レベル基準となる。`); board(1);

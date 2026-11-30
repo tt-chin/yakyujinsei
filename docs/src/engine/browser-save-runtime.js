@@ -1,3 +1,4 @@
+import {reconcileNpbRegistration} from './npb-fa-policy.js';
 import {restoreCompletedAwardProofs} from './award-transaction-policy.js';
 import {validateSaveEnvelope} from './browser-save-codec.js';
 import {reconcileAmericanCareer} from './control-period-policy.js';
@@ -7,6 +8,7 @@ export function hydrateSavedState(envelope,{DATA,teamRec,teamDisplay,traitPresen
  const validated=validateSaveEnvelope(envelope),state=validated.state;
  if(authorization)restoreCompletedAwardProofs(state,authorization,validated);else if(envelope.awardProofs.length)throw Error('SAVE_AUTH_REQUIRED');
  reconcileAmericanCareer(state);
+ reconcileNpbRegistration(state);
  Object.defineProperty(state,'salary',{get(){return this.careerEarnings;},set(v){this.careerEarnings=v;},enumerable:false});
  Object.defineProperty(state,'orgTeam',{get(){return this.orgTeamId;},set(v){this.orgTeamId=teamRec(v)?v:(DATA.teams.find(t=>t.name===v)?.teamId||v);},enumerable:false});
  state.teamName=function(){return teamDisplay(this.orgTeamId,this.lv);};

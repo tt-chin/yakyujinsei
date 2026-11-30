@@ -1,3 +1,4 @@
+import {npbFaStatus,npbFaTitle,exerciseNpbFa} from '../docs/src/engine/npb-fa-policy.js';
 // NPB season-end menu (MLB-POSTING-DESIGN-01 / NPB-OFFER-WINDOW-01): posting request, window-year KBO/CPBL offers,
 // year-8 domestic FA cancel. Runs the real career-movement.js bodies in a vm with a stubbed RNG and call log.
 import assert from 'node:assert/strict';
@@ -14,8 +15,8 @@ const STAY='現在の球団に残留',POSTING='ポスティングを申請';
 
 function run({svc=5,o=65,lastD=3,stage='CONTROL',hits=[],picks=[],state={},entry='faFlow'}={}){
   const log=[],choices=[],extensions=[];let hit=0;
-  const S={year:2040,org:'NPB',lv:'NPB1',lastD,faType:undefined,faUsed:false,npbFaSeasons:3,ct:{expired:true},traits:{},...state};
-  const context=createContext({S,getState:()=>S,LV:{KBO1:{n:'KBO'},CPBL1:{n:'CPBL'},MLB:{n:'MLB'}},
+  const S={year:2040,org:'NPB',lv:'NPB1',lastD,faType:undefined,faUsed:false,npbFaSeasons:3,ct:{expired:true},traits:{},serviceTime:{NPB:svc},...state};
+  const context=createContext({structuredClone,npbFaStatus,npbFaTitle,exerciseNpbFa,S,getState:()=>S,LV:{KBO1:{n:'KBO'},CPBL1:{n:'CPBL'},MLB:{n:'MLB'}},
     pickRecord:list=>{log.push(['pickRecord',list[0].teamId]);return list[0];},listByOrg:org=>[{teamId:org+'-T',name:org+'球団'}],
     salaryCandidate:v=>({annualSalary:1,targetLevel:v.targetLevel,signingTerms:{signingBonus:0}}),fmtMoney:n=>String(n),
     chance:p=>{const result=hits[hit++]??false;log.push(['chance',p,result]);return result;},ri:(a,b)=>{log.push(['ri',a,b]);return 2;},
@@ -73,8 +74,8 @@ for(const input of [{o:59},{lastD:1}]){const r=run(input);assert.equal(labels(r.
  assert.equal(r.choices.at(-1).length,5);r.choices.at(-1)[1].f();assert.equal(r.log.filter(e=>e[0]==='faMarket').length,2);cases++;}
 // Cancel restores an absent faType as absent.
 {const r=run({svc:8,stage:'FA'});r.choices[0][1].f();r.context.faCancelOption()[0].f();assert.equal(Object.hasOwn(r.S,'faType'),false);cases++;}
-// Year 8 without any move: the original two-option menu and no cancel option.
-{const r=run({svc:8,stage:'FA',o:40,lastD:0});eq(labels(r.choices[0]),['権利を行使せず残留','国内FAを宣言']);r.choices[0][1].f();assert.equal(r.context.faCancelOption().length,0);cases++;}
+// Year 8 without any move: original two options; declaration can now also be cancelled.
+{const r=run({svc:8,stage:'FA',o:40,lastD:0});eq(labels(r.choices[0]),['権利を行使せず残留','国内FAを宣言']);r.choices[0][1].f();assert.equal(r.context.faCancelOption().length,1);cases++;}
 // NPB years 9+: unchanged FA menu with overseas FA, no draw.
 {const r=run({svc:9,stage:'FA'});eq(labels(r.choices[0]),['権利を行使せず残留','国内FAを宣言','海外FAを宣言']);assert.equal(draws(r.log),0);cases++;}
 // Window flow only for NPB first team; other CONTROL leagues renew immediately.

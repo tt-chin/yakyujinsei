@@ -1,3 +1,4 @@
+import {reconcileNpbRegistration,npbFaStatus} from './npb-fa-policy.js';
 // Contract, salary decision and salary evaluation rules (OOP plan §2z).
 // The career state is read through getState; default parameters read it directly because a body const is out of their scope.
 // LV, PATHS and careerSession are passed by reference. fixedContract, salaryCandidate and salaryFor are implemented here as
@@ -121,6 +122,7 @@ function careerContractRules({getState,LV,PATHS,careerSession,salaryDetailContro
   function migrateSalaryV130State(){
     const S=getState();
     reconcileAmericanCareer(S);
+    reconcileNpbRegistration(S);
     if(S._salaryV130Migrated)return;
     S.serviceTime=migrateServiceTime(S);S.marketInjury=S.marketInjury||'HEALTHY';S.lastArbitration=S.lastArbitration||null;S.serviceTimeAccruedYear=S.serviceTimeAccruedYear??null;S._salaryV130Migrated=true;
   }
@@ -132,7 +134,7 @@ function careerContractRules({getState,LV,PATHS,careerSession,salaryDetailContro
     S._salaryV140Migrated=true;
   }
   const serviceYearsFor=org=>{const S=getState();return Number(S.serviceTime?.[org])||0;}
-  const contractStageFor=org=>{const S=getState(),effective=['MLB','MiLB'].includes(org)&&org===S.org?effectiveMarketOrg(S.lv,org):org;return getContractStage({org:effective,serviceYears:serviceYearsFor(effective),faEligible:effective==='NPB'?serviceYearsFor('NPB')>=8:Boolean(S.faElig)});}
+  const contractStageFor=org=>{const S=getState(),effective=['MLB','MiLB'].includes(org)&&org===S.org?effectiveMarketOrg(S.lv,org):org;return getContractStage({org:effective,serviceYears:serviceYearsFor(effective),npbState:S,faEligible:Boolean(S.faElig)});}
   const currentMarketResult=()=>{
     const S=getState();
     const result=calculateMarketRating(S.salaryEvaluationHistory||[],{marketInjury:S.marketInjury||'HEALTHY'});
@@ -155,7 +157,7 @@ function careerContractRules({getState,LV,PATHS,careerSession,salaryDetailContro
     let annualSalary=detail?.annualSalary??roundToTenThousandYen(raw);
     if(targetOrg==='KBO'){const cap=applyKboForeignPackageCap({annualSalary,isRenewal:sourceOrg==='KBO',previousPackage:kboPreviousPackage(),levelMinimum:salaryFor(targetLevel,0)});annualSalary=cap.annualSalary;detail={...detail,...cap,finalAnnualSalary:annualSalary,reasonCodes:[...(detail?.reasonCodes||[]),...(cap.capApplied?['LEAGUE_REGULATORY_CAP']:[])]};}
     const signingTerms=!hadAmericanContract()&&['MLB','MiLB'].includes(targetOrg)&&(policy.eligibilityType==='MLB_INTL_RESTRICTED'||!proSource)?createSigningBonusTerms({route:'INTERNATIONAL_AMATEUR',overall:ovr()}):createSigningBonusTerms();
-    return{sourceLevel,targetLevel,sourceOrg,targetOrg:effectiveMarketOrg(targetLevel,targetOrg),sourceRating:rating,convertedRating,baseSalary,contractMult:cross?1:contractMult,positionMult,annualSalary,previousSalary,crossLeague:detail,signingTerms,transferType,sourceTeamId:S.orgTeamId,postingEligible:sourceOrg==='NPB'&&['MLB','MiLB'].includes(targetOrg)&&serviceYearsFor('NPB')<9&&S.faType!=='OVERSEAS'&&transferType!=='RELEASE_RECONTRACT'};
+    return{sourceLevel,targetLevel,sourceOrg,targetOrg:effectiveMarketOrg(targetLevel,targetOrg),sourceRating:rating,convertedRating,baseSalary,contractMult:cross?1:contractMult,positionMult,annualSalary,previousSalary,crossLeague:detail,signingTerms,transferType,sourceTeamId:S.orgTeamId,postingEligible:sourceOrg==='NPB'&&['MLB','MiLB'].includes(targetOrg)&&!npbFaStatus(S).overseas&&!(transferType==='FA'&&S.faType==='OVERSEAS'&&S.npbRegistration?.lastExerciseYear===S.year)&&transferType!=='RELEASE_RECONTRACT'};
   };
   function saveSalaryDecision(decisionType,candidate,previousSalary,finalSalary,{decreaseProtectionApplied=false,floorApplied=false,salaryYear=getState().year+1}={}){
     const S=getState();

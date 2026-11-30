@@ -1,3 +1,4 @@
+import {npbFaStatus} from '../docs/src/engine/npb-fa-policy.js';
 import {reconcileAmericanCareer} from '../docs/src/engine/control-period-policy.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -116,7 +117,7 @@ for(const [reported,original] of [
 ]){assert.equal(now.split(reported).length,2,reported);now=now.replace(reported,()=>original);}
 {const start='  const salaryCandidateRule=',end='\n  function saveSalaryDecision',moved=contractSource.slice(contractSource.indexOf(start),contractSource.indexOf(end));
  const params='sourceLevel=getState().lv,targetLevel=getState().lv,',read='\n    const S=getState();';assert.equal(moved.split(params).length,2);assert.equal(moved.split(read).length,2);
- assert.equal(moved.replace(start,'  salaryCandidate=').replace(params,'sourceLevel=S.lv,targetLevel=S.lv,').replace(read,''),approvedOldGame.slice(approvedOldGame.indexOf('  salaryCandidate='),approvedOldGame.indexOf('  function saveSalaryDecision')).replace(/\r\n/g,'\n').trimEnd(),'salaryCandidate unchanged');}
+ assert.equal(moved.replace(start,'  salaryCandidate=').replace(params,'sourceLevel=S.lv,targetLevel=S.lv,').replace(read,'').replace("!npbFaStatus(S).overseas&&!(transferType==='FA'&&S.faType==='OVERSEAS'&&S.npbRegistration?.lastExerciseYear===S.year)","serviceYearsFor('NPB')<9&&S.faType!=='OVERSEAS'"),approvedOldGame.slice(approvedOldGame.indexOf('  salaryCandidate='),approvedOldGame.indexOf('  function saveSalaryDecision')).replace(/\r\n/g,'\n').trimEnd(),'salaryCandidate unchanged');}
 for(const [start,end] of [['function handleDemotion','/* 再契約'],['function buyoutRemaining','function handleDemotion'],["  if(S.stage==='PRO'&&S.age>=36","/* シーズン中。 */"]]){assert.ok(now.includes(start));const finish=end==='/* 再契約'? 'function outOfOrg':end,finishNow=end==='/* 再契約'? '/* 長期契約/短期契約':end;assert.ok(now.includes(finishNow));assert.equal(now.slice(now.indexOf(start),now.indexOf(finishNow,now.indexOf(start))),approvedOldGame.slice(approvedOldGame.indexOf(start),approvedOldGame.indexOf(finish,approvedOldGame.indexOf(start))),start+' unchanged except deleted base farewell');}
 // Phase 11-B batch 2: demotion endings report named outcomes; every clicked path keeps the baseline call log and S.
 {
@@ -125,7 +126,7 @@ for(const [start,end] of [['function handleDemotion','/* 再契約'],['function 
   function demotionRun(source,{state,overall,target,hit,entry},picks){
     const log=[],choices=[],reported=[];
     const S={year:2040,age:25,org:'MiLB',lv:'A3',lastD:0,seasonFactor:1,traits:{},ct:{remainingYears:1},...structuredClone(state)};
-    const context=createContext({S,reconcileAmericanCareer,getState:()=>S,markSeasonStart:()=>{}/* INJ-UI-01 session-only display mark */,LV:levels,reported,
+    const context=createContext({npbFaStatus:state=>npbFaStatus({...state,serviceTime:state.serviceTime||{NPB:4}}),S,reconcileAmericanCareer,getState:()=>S,markSeasonStart:()=>{}/* INJ-UI-01 session-only display mark */,LV:levels,reported,
       findDemotionTarget:()=>target,demotionChoiceText:lv=>'降格:'+lv,ageGateJP:()=>1,fmtMoney:String,
       chance:p=>{log.push(['chance',p]);return hit;},
       salaryCandidate:v=>{log.push(['salaryCandidate',v]);return {annualSalary:41_370_000,targetLevel:v.targetLevel};},
@@ -189,7 +190,7 @@ for(const [start,end] of [['function handleDemotion','/* 再契約'],['function 
     const log=[],choices=[],reported=[];
     const S={year:2040,age:25,stage:'PRO',org:'NPB',lv:'NPB1',orgTeamId:'T0',lastD:0,currentSalary:50_000_000,marketInjury:null,salaryEvaluationHistory:[],npbYears:0,traits:{},ct:{expired:false},...structuredClone(state)};
     const careerSession={npbReturnOfferContext:null,pendingOffseasonSalary:'pending'};
-    const context=createContext({S,reconcileAmericanCareer,getState:()=>S,markSeasonStart:()=>{}/* INJ-UI-01 session-only display mark */,LV:levels,careerSession,reported,
+    const context=createContext({npbFaStatus:state=>npbFaStatus({...state,serviceTime:state.serviceTime||{NPB:4}}),S,reconcileAmericanCareer,getState:()=>S,markSeasonStart:()=>{}/* INJ-UI-01 session-only display mark */,LV:levels,careerSession,reported,
       fmtMoney:String,escapeHTML:String,dpMult:()=>1,isRecentStar:()=>false,kboPreviousPackage:()=>null,currentMarketRating:()=>55,serviceYearsFor:()=>4,
       roundToTenThousandYen:v=>Math.round(v/1e4)*1e4,injurySalaryMultiplier:()=>0.95,salaryFor:(lv,rating)=>10_000_000+rating*100_000,
       contractNeedsRenewal:ct=>!!ct?.expired,crossOfferType:(from,to)=>from+'>'+to,crossOfferTitle:type=>'title:'+type,
@@ -276,7 +277,7 @@ for(const [start,end] of [['function handleDemotion','/* 再契約'],['function 
     const log=[],choices=[],reported=[];let draws=0;
     const S={year:2040,age:36,pos:'IF',stage:'PRO',org:'NPB',lv:'NPB1',lastD:2,rehab:0,six:0,tj:0,traits:{},ab:{con:50,pow:50,spd:50,vel:50,ctl:50,sta:50},pot:{},log:[],ct:{remainingYears:1},...structuredClone(state)};
     S.teamName=()=>'球団:'+S.org+':'+S.lv;
-    const context=createContext({S,reconcileAmericanCareer,getState:()=>S,markSeasonStart:()=>{}/* INJ-UI-01 session-only display mark */,LV:levels,reported,
+    const context=createContext({npbFaStatus:state=>npbFaStatus({...state,serviceTime:state.serviceTime||{NPB:4}}),S,reconcileAmericanCareer,getState:()=>S,markSeasonStart:()=>{}/* INJ-UI-01 session-only display mark */,LV:levels,reported,
       POS_AB:{IF:['con','pow','spd'],P:['vel','ctl','sta']},ABL:{con:'ミート',pow:'パワー',spd:'走力',vel:'球速',ctl:'制球',sta:'スタミナ'},
       clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),declineForSeason:(_s,base)=>{log.push(['declineForSeason',base]);return base;},
       stageLabel:()=>'stage',tjCap:()=>100,ovr:()=>{log.push(['ovr']);return overall;},

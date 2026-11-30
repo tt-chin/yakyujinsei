@@ -1,3 +1,4 @@
+import {validateNpbRegistration} from './npb-fa-policy.js';
 import {captureCompletedAwardProofs} from './award-transaction-policy.js';
 import {VERSION} from '../config.js';
 import {SAVE_STATE_CONTRACT} from './browser-save-state-contract.js';
@@ -63,6 +64,7 @@ export function validateSaveEnvelope(input){
  if(!Array.isArray(e.awardProofs))fail('SAVE_AWARD_PROOFS');
  const s=e.state,c=e.checkpoint;
  if(!s||Array.isArray(s)||!c||c.kind!=='YEAR_START_READY'||c.eventYearInitialized!==true)fail('SAVE_CHECKPOINT');
+ if(Object.hasOwn(s,'npbRegistration'))validateNpbRegistration(s.npbRegistration);
  for(const k of SAVE_STATE_CONTRACT.required)if(!Object.hasOwn(s,k))fail('SAVE_MISSING_FIELD');
  for(const [k,allowed]of Object.entries(SAVE_STATE_CONTRACT.types)){if(!Object.hasOwn(s,k))continue;const v=s[k],type=v===null?'null':Array.isArray(v)?'array':typeof v;if(!allowed.includes(type))fail('SAVE_FIELD_TYPE');}
  for(const k of ['year','age','stageYr'])if(!Number.isSafeInteger(s[k])||s[k]<0||c[k]!==s[k])fail('SAVE_YEAR');

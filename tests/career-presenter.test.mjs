@@ -129,4 +129,13 @@ for(const pos of ['P','IF'])test('header risk and TJ read-only '+pos,()=>{
  state.year++;state.rehab=1;state.skipMid=true;state.seasonFactor=0;markInjurySeasonStart(state);const rest=JSON.stringify(state);assert.equal(presenter.board(1).injuryRiskText,'-');assert.equal(presenter.board(1).tjGaugeText,pos==='P'?'18.3 / 73':null);assert.equal(JSON.stringify(state),rest);
 });
 
+
+
+for(const pos of ['P','IF'])for(const type of ['発展途上型','精密機械','剛腕'])for(const genius of [false,true])test('header type '+pos+'/'+type+'/'+genius,()=>{
+ const state=boardState({pos,role:pos==='P'?'MR':null,traits:{genius}}),before=JSON.stringify(state),presenter=new CareerPresenter({getState:()=>state,labels:{...labels,DPN,POSN},...helpers,...boardDeps,playerType:()=>type});
+ const header=presenter.board(0).nameHtml;
+ assert.equal(header,'選手<small>'+POSN[pos]+(pos==='P'?'·R:MR':'')+(type==='発展途上型'?'':'·'+type)+(genius?' ★':'')+'</small>');
+ assert.equal(JSON.stringify(state),before);
+});
+
 console.log(`career-presenter: ${pass} cases PASS.`);

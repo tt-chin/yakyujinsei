@@ -2,6 +2,10 @@
 
 本檔只管理未實作、未確認、待決策的工作及完成條件。現行行為見 [CURRENT_SPEC](CURRENT_SPEC.md)，版本變更見 [CHANGELOG](CHANGELOG.md)，玩家摘要見 [RELEASE_NOTES](RELEASE_NOTES.md)，開發與交付規則見 [AGENTS](AGENTS.md)。
 
+## NPB FA 登録進度修正（2.3.4）
+
+- [ ] 実装済み・GitHub Full／Preview確認待ち。NPB初回8／9、再行使3／4、未行使留隊／宣言残留／取消、旅外帰国、145日端数、旧存檔下限を関連単体で確認。頁首は「発展途上型」のみ省略。旧データの正確な通算復元を保証せず「以上（旧記録）」を表示する。Full実行が必要（GitHub手動・未実行）。本機は依頼どおり関連テストのみ、Quick／Fullを起動しない。実機Safariは未確認。
+
 ## 1. 最新進度總覽
 
 - ホーム年度履歴（2.2.0）：8年度上限廃止、閉じた年度の詳細DOMを解放、年初セーブv3に完了年度のカードと当時の年俸明細を保存。v2は読込以降の履歴を蓄積する。2 MiB上限維持。390pxのdev Previewで開始・跨年・再開・折りたたみを確認。2.2.0 Preview配信確認、[Quick #294](https://github.com/tt-chin/yakyujinsei/actions/runs/45827896512)は `808216cdf041bf18cf38fcf2b85be6d74606057a` でPASS。[Full #293](https://github.com/tt-chin/yakyujinsei/actions/runs/45826779978)の旧SHAは141 PASS／7 FAIL。5入口の後続修正は[実作計畫](tasks/NPB_MLB_SEASON_END_IMPLEMENTATION_PLAN.md) §11。PR #131（dev→main）の[Full #297](https://github.com/tt-chin/yakyujinsei/actions/runs/45838234691)は `1477317ab6ba80ff27e111cd996ae6b415122649` で149 PASS／0 FAIL。PR #131はmainへ反映済み（スクリーンショット用のPR #132 revert後、PR #133で復元。main `489430d` のtreeは `1477317` と同一）。実機受入待ち。

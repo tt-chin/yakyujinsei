@@ -120,7 +120,7 @@ const original=execFileSync('git',['show','38ed1bbd7a9752d8b12059ed31859620bcc0f
 const {CareerMovement:OldMovement}=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'));
 for(const years of [5,6,7,13,14,15]){
  const run=Movement=>{
-  const state={stage:'PRO',org:'NPB',lv:'NPB1',year:2035,orgTeamId:'NPB_CL_HAN',teamYears:years,npbYears:0,traits:{},champThisTeam:true,champTeam:'NPB_CL_HAN',lastD:0,honors:[],rngState:123};
+  const state={stage:'PRO',org:'NPB',lv:'NPB1',year:2035,orgTeamId:'NPB_CL_HAN',teamYears:years,npbYears:0,traits:{},champThisTeam:true,champTeam:'NPB_CL_HAN',lastD:0,honors:[],rngState:123,faElig:false};
   const cards=[],boards=[],stop=Error('END_OF_ACQUISITION_PREFIX'),paths={get NPB(){throw stop;}};
   const instance=new Movement({getState:()=>state,ovr:()=>60,LV:{NPB1:{top:true,statBucket:'NPB'}},PATHS:paths,teamNick:()=> 'AN',card:(...a)=>cards.push(a),board:v=>boards.push(v),rng:{R:()=>{throw Error('unexpected RNG');},ri:()=>{throw Error('unexpected RNG');},chance:()=>{throw Error('unexpected RNG');}}});
   assert.throws(()=>instance.movement(),error=>error===stop);

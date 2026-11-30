@@ -1,5 +1,13 @@
 # 統一測試入口
 
+## 2.3.4 NPB FA登録進度とヘッダー
+
+R3。基準は修正前dev d2645a26593342f00853b4ecbc072ea6f306c756。npb-fa-registration.testは旧MovementGateで「8季目に行使後1季で再取得」のFAILを先に再現した後、初回8／9・再行使3／4・未行使残留・宣言残留・取消／市場キャッシュ・海外帰国・端数・有効な複数年契約を検証。P／IFの固定seed・同じ入力で、初回行使前のFAメニュー生成時の完全S・選択順・全RNG値を固定旧CareerMovementと比較する。新しい登録状態の初期化はNPB所属または行使履歴がある場合だけ行い、NPBと無関係の生涯へ状態を追加しない。既存の5年目海外選択窓はFA資格から分離し、残留選択前に更新を実行しない。会計や能力は変更しない。旧NPB最大値による誤資格と5年旗標の上書きを修正するため、NPBの旧5年旗標に対するfaEligの訂正、および再行使待ち期間の登録カウンター・契約段階・延長／FA／海外経路が意図差となる。その資格に依存する抽選（延長判定、候補生成等）から後のRNG順と生涯は変わり得る。基準やgoldenを更新して隠さない。
+
+browser-save-codecは任意の新登録状態、旧カウンターの非合算、行使前端数の最大144日を除いた下限、再保存／再読込の一致、不正値拒否を検証。career-presenterは投手／野手・低能力型／他の型・星の有無を確認。npb-fa-registration-e2eは390px直向、844px横向、1280pxのP／IF 6組でネイティブFA宣言・取消・市場再抽選なし・見出しとボタンの可視／クリック、再描画S／RNG不変、共通posting判定を検証する。Chromeの模擬画面でありSafari実機PASSではない。
+
+本機は依頼どおり関連単体／個別E2Eのみ。Quick／Fullを起動しない。最初のE2Eは6ケースPASSだが外部Google FontsのDNS consoleエラーで入口FAIL、フォントCSSをテスト内だけで空応答にしてネットワーク依存を隔離後、6 PASS／0 FAIL／Console・assetエラー0。初回の製品再現FAILと、資格／取消仕様変更による旧ソース期待値、テストfixtureの不足修正を最終PASSへ上書きしない。歴史比較の変更は認可されたNPB箇所だけを正確に投影し、旧基準と他フィールド／会計／RNG断言を維持。最終本機結果：関連単体13入口すべてPASS、上記ブラウザ6組PASS／0 FAIL／errors 0、spec-source-linksは本地50／歴史8 PASS、diff whitespace正常。Quickは依頼によりNOT_RUN。Full実行が必要（GitHub手動・未実行）。
+
 ## Tests #286：FA操作按鈕與歷史測試前提
 
 [Full #286](https://github.com/tt-chin/yakyujinsei/actions/runs/45549669028)在f9ae156f224790e825a32867957dd2414797fa33為136 PASS／10 FAIL，保留原失敗結果。本次分類R2（測試自動操作／計數與歷史fixture前提修正），產品引擎與RNG不變，不升版。
