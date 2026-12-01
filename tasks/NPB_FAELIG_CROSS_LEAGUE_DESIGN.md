@@ -1,6 +1,6 @@
 # NPB→KBO／CPBL 移籍時的 `faElig` 與契約階段（DESIGN_ONLY）
 
-狀態：調查完成，待 code owner 確認方案（2026-11-30）。依 PR #162 code owner 留言選 D 方向。調查期間不修改產品程式、不合併 PR #162、不推送 main。
+狀態：code owner 於 2026-12-01 核准 D1(a)（closure），已實作於 2.3.6（見第 7 節）。原調查（2026-11-30）期間不修改產品程式。
 
 對象：PR #162（`fix/npb-registration-load-init`，`6baf268374862c3d1c397520ca555faf1758cc9d`）第 4 節的 `contractStage` CONTROL／FA 分岔。
 
@@ -75,3 +75,11 @@ D1 符合原則 2、3：恢復的是 KBO／CPBL 自初版以來的既有判定�
 - 本機 Quick；最終 SHA **Full實行が必要（GitHub手動・未実行）**。
 
 分類：R3（契約階段、狀態）。版號：PATCH（2.3.6 內或 2.3.7，依 PR #162 合併方式另定）。
+
+## 7. 實作前確認與實作結果（2026-12-01）
+
+- 存檔：只在年度開始時自動存檔（`year-flow.js` `startReadyYear` → `capture`），讀檔從年初重跑整年，`movement()` 以相同狀態與 `rngState` 重算 window；同頁 `restorePendingChoice` 保留原選項 closure。實測 jp3-outfielder-01 於 2037 季末選單重新載入→2038 簽 KBO1，與 live 逐步整份 S 差分 0。
+- 路徑：套用於 `overseasOffer`（季末海外報價，四個入口）、`handleDemotion` 的 CPBL1 報價、`acceptFaOffer`（海外 FA 後；`exerciseNpbFa` 會設 `faElig=false`，舊版不會）。`outOfOrg` 從 NPB1 不可達（o<30 先引退，o≥30 必有 NPB_DEV／NPB2 降格目標），不改。第 5 節第 2 項已解決。
+- `jp3-outfielder-01`：同一機制（2036 NPB→KBO1、2037 回 NPB1 `svcOrg`=KBO、`svc`=2，舊版依換聯盟規則得 true，2038 經海外報價移籍 KBO1）。第 5 節第 3 項已解決；PR 說明及 TESTING 的「5 年旗標／二軍・育成のみ」描述有誤。
+- 實作：`career-movement.js` 的 `npbWindowCarry`（state／year 綁定）與 `carryNpbOfferWindow(org)`，只在 KBO／CPBL 簽約前設 `faElig=true`；不抽 RNG、不新增存檔欄位。
+- 驗證見 `scripts/TESTING.md`「Tests #347」的 D1 段落。`6baf268` 比較中 jp3-pitcher-02（2040）也屬同類，差分僅 `faElig`／`contractStage`。

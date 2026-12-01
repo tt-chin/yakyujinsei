@@ -3,6 +3,7 @@ import {reconcileAmericanCareer} from '../docs/src/engine/control-period-policy.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readSourceText} from './support/source-text.mjs';
+import {revertNpbWindowCarry} from './support/npb-window-carry-source.mjs';
 import {execFileSync} from 'node:child_process';
 import {runInNewContext,createContext,runInContext} from 'node:vm';
 import {createContract,markSalaryPaid,appendExtension,contractNeedsRenewal} from '../docs/src/engine/contract-policy.js';
@@ -83,6 +84,8 @@ for(const sourceLevel of ['A3','A2'])for(const [overall,targetLevel,title]of [[5
 }
 // The new US reconciler is a real dependency in the VM above. Only these two
 // exact demotion insertions are projected out for the unchanged historical oracle.
+// D1 (2.3.6): the NPB1 window carry before the CPBL1 signing is reverted by exact text; npb-window-carry.test covers it natively.
+now=revertNpbWindowCarry(now,["carryNpbOfferWindow('CPBL');"]);
 const usDemotion='S.lv=targetLevel;reconcileAmericanCareer(S);';
 assert.equal(now.split(usDemotion).length,3);now=now.replaceAll(usDemotion,'S.lv=targetLevel;');
 // Narrow textual allow-list: strip only these exact tested additions. Any other
@@ -133,7 +136,7 @@ for(const [start,end] of [['function handleDemotion','/* 再契約'],['function 
       traitCard:(key,title)=>log.push(['traitCard',key,title]),card:(type,title)=>log.push(['card',type,title]),board:n=>log.push(['board',n]),
       choose:(title,opts)=>{log.push(['choose',title,opts.map(o=>o.t)]);choices.push(opts);},
       applyDemotionSalary:(from,to)=>log.push(['applyDemotionSalary',from,to]),buyoutRemaining:rate=>log.push(['buyoutRemaining',rate]),
-      signTo:(...args)=>log.push(['signTo',...args]),outOfOrg:o=>log.push(['outOfOrg',o]),daibaFarewell:cont=>{log.push(['daibaFarewell']);cont();},
+      signTo:(...args)=>log.push(['signTo',...args]),carryNpbOfferWindow:()=>{},outOfOrg:o=>log.push(['outOfOrg',o]),daibaFarewell:cont=>{log.push(['daibaFarewell']);cont();},
       advance:()=>log.push(['advance',S.lv,!!S.demotionRefused]),endGame:reason=>log.push(['endGame',reason])});
     const reporter=source.includes('yearFlow.reportFlowOutcome(')?[yearFlowReporter(yearFlowSource)]:source.includes('function reportFlowOutcome(')?[productionFunction('reportFlowOutcome',source)]:[];
     const demotionFunction=name=>source.includes("from './career-movement.js'")?movementFunction(name):productionFunction(name,source);
@@ -203,7 +206,7 @@ for(const [start,end] of [['function handleDemotion','/* 再契約'],['function 
       createIncentiveTerms:v=>({org:v.org,annualMax:1_000_000}),fixedContract:v=>({...v}),
       saveSalaryDecision:(...args)=>log.push(['saveSalaryDecision',...args]),salaryDecisionSummary:()=>'summary',salaryDecisionLink:()=>'link',bindLatestSalaryDetailLink:()=>log.push(['bindLatestSalaryDetailLink']),
       card:(type,title,body)=>log.push(['card',type,title,body]),choose:(title,opts)=>{log.push(['choose',title,opts.map(o=>[o.t,o.s])]);choices.push(opts);},
-      buyoutRemaining:rate=>log.push(['buyoutRemaining',rate]),signTo:(...args)=>log.push(['signTo',...args]),
+      buyoutRemaining:rate=>log.push(['buyoutRemaining',rate]),signTo:(...args)=>log.push(['signTo',...args]),carryNpbOfferWindow:()=>{},
       isBelowActiveMinimum:o=>{log.push(['isBelowActiveMinimum',o]);return !!below;},retireBelowActiveMinimum:()=>log.push(['retireBelowActiveMinimum']),
       advance:()=>log.push(['advance',S.org,S.lv,S.stage]),endGame:reason=>log.push(['endGame',reason])});
     const reporter=source.includes('yearFlow.reportFlowOutcome(')?[yearFlowReporter(yearFlowSource)]:source.includes('function reportFlowOutcome(')?[productionFunction('reportFlowOutcome',source)]:[];
@@ -286,7 +289,7 @@ for(const [start,end] of [['function handleDemotion','/* 再契約'],['function 
       board:n=>log.push(['board',n]),card:(type,title,body)=>log.push(['card',type,title,body]),
       choose:(title,opts)=>{log.push(['choose',title,opts.map(o=>[o.t,o.s])]);choices.push(opts);},
       dposReview:cont=>{log.push(['dposReview']);cont();},allocUI:(input,_text,cont)=>log.push(['allocUI',input.dice]),nextStep:()=>log.push(['nextStep']),
-      buyoutRemaining:rate=>log.push(['buyoutRemaining',rate]),signTo:(org,lv,...rest)=>{log.push(['signTo',org,lv,...rest]);S.org=org;S.lv=lv;},
+      buyoutRemaining:rate=>log.push(['buyoutRemaining',rate]),signTo:(org,lv,...rest)=>{log.push(['signTo',org,lv,...rest]);S.org=org;S.lv=lv;},carryNpbOfferWindow:()=>{},
       daibaFarewell:cont=>{log.push(['daibaFarewell']);cont();},
       isBelowActiveMinimum:o=>{log.push(['isBelowActiveMinimum',o]);return false;},retireBelowActiveMinimum:()=>log.push(['retireBelowActiveMinimum']),
       contractNeedsRenewal:ct=>{log.push(['contractNeedsRenewal',ct]);return !!renewal;},markClubInitiatedRenewal:years=>log.push(['markClubInitiatedRenewal',years]),
