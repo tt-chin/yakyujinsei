@@ -1,5 +1,6 @@
 import {VERSION} from '../docs/src/config.js';
 import {execFileSync} from 'node:child_process';
+import {projectVerifiedNpbRegistration} from '../tests/support/npb-registration-comparison.mjs';
 import os from 'node:os';
 import assert from 'node:assert/strict';import {createServer} from 'node:http';import {readFile,mkdir,writeFile} from 'node:fs/promises';import path from 'node:path';import {createRequire} from 'node:module';import {assertSameCareer} from '../tests/support/first-difference.mjs';
 const root=process.cwd(),out=process.argv.find(a=>a.startsWith('--output='))?.slice(9)||path.join(os.tmpdir(),'yakyujinsei-browser-save-routes-'+Date.now());await mkdir(out,{recursive:true});
@@ -91,7 +92,9 @@ try{for(const [seed,pos,fixture]of historyRun?[['q77bi1jx','IF',null],['jp3-infi
   const originalIndex=await live.evaluate(()=>window.__saveTraceStart),restoredIndex=await resume.evaluate(()=>window.__saveTraceStart);const actions=await live.evaluate(advanceYear);const future=await live.evaluate(()=>window.__saveAcceptance.get());if(oldPage){
    const oldIndex=await oldPage.evaluate(()=>window.__saveTraceStart);
    assert.deepEqual(await oldPage.evaluate(advanceYear),actions,'same baseline choices '+before.state.year);
-   assertSameCareer(await oldPage.evaluate(()=>window.__saveAcceptance.get()),future,'unmodified baseline state '+before.state.year);
+   // 00fc40d predates 2.3.4: only the independently verified npbRegistration (unexercised NPB) is projected away.
+   const oldFuture=await oldPage.evaluate(()=>window.__saveAcceptance.get());
+   assertSameCareer(oldFuture,{...future,state:projectVerifiedNpbRegistration(future.state,oldFuture.state)},'unmodified baseline state '+before.state.year);
    assertSameCareer(await oldPage.evaluate(i=>window.__saveTrace.slice(i),oldIndex),
      await live.evaluate(i=>window.__saveTrace.slice(i),originalIndex),'baseline RNG sequence '+before.state.year);
   }

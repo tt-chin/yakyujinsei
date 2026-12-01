@@ -1,3 +1,4 @@
+import {baselinePredatesNpbRegistration,projectVerifiedNpbRegistration} from './support/npb-registration-comparison.mjs';
 // PLY-01 T8 (tasks/PLY_01_JERSEY_PLAN.md §11): jersey numbers in the real browser.
 // Natural careers use fixed seeds; cases marked "fixture" set state through the injected hook and then call the real
 // movement functions (contract-salary-e2e pattern). /baseline/ serves 5910421 (2.0.0, dev before PLY-01; plan §12 M2) and /legacy/ serves 75ab10b (1.16.13, production main)
@@ -5,7 +6,7 @@
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {createServer} from 'node:http';import {readFile,mkdir,writeFile} from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {createRequire} from 'node:module';
 import {assertSameCareer} from './support/first-difference.mjs';import {withCareerSessionAccess} from './support/career-session-access.mjs';import {injectOverlayHook} from './support/overlay-hook.mjs';import {hookForSource} from './support/module-calls.mjs';import {openBoardAction} from './support/board-menu.mjs';
 const root=process.cwd(),arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
-const baseline='59104210efa7704b4749f3da765544ea2e9b705b',legacyBaseline='75ab10b7d442db7aeccde0d649a852f224eed481';
+const baseline='59104210efa7704b4749f3da765544ea2e9b705b',legacyBaseline='75ab10b7d442db7aeccde0d649a852f224eed481',npb234=baselinePredatesNpbRegistration(baseline);
 const out=arg('output')||path.join(os.tmpdir(),'yakyujinsei-jersey-e2e-'+Date.now());await mkdir(out,{recursive:true});
 const only=arg('only')?.split(',');
 const JERSEY=/^背番号 \S+ (で入団する|にする)$/;
@@ -175,7 +176,7 @@ await test('rng-identity',async e=>{
   const sameCaptures=(x,y,message)=>{assert.ok(x.captures.length>=3&&y.captures.length>=3,message+' (captures recorded)');assert.deepEqual(x.captures,y.captures,message);};
   for(const [seed,pos]of [['probe33-1','P'],['probe33-8','C']]){const old=await run(seed,pos,'/baseline/'),now=await run(seed,pos,'/');
     assert.equal(old.state.year,2031);assert.equal(now.state.jerseyHistory.length,1);assert.ok(old.rng.length>100);
-    assert.deepEqual(now.rng,old.rng,seed+': current R values/rngState equal the 2.0.0 baseline');sameCaptures(now,old,seed+': draw count at every year-start save equals the 2.0.0 baseline');assertSameCareer(normalized(now.state),normalized(old.state),seed+': state equal to baseline except version/jerseyHistory');assert.deepEqual(now.texts,old.texts);}
+    assert.deepEqual(now.rng,old.rng,seed+': current R values/rngState equal the 2.0.0 baseline');sameCaptures(now,old,seed+': draw count at every year-start save equals the 2.0.0 baseline');assertSameCareer(normalized(npb234?projectVerifiedNpbRegistration(now.state,old.state):now.state),normalized(old.state),seed+': state equal to baseline except version/jerseyHistory (2.3.4: npbRegistration verified and projected)');assert.deepEqual(now.texts,old.texts);}
   const now=await run('probe33-8','C','/'),variant=await run('probe33-8','C','/',true);assert.equal(variant.state.jerseyHistory.length,3);assert.equal(variant.state.jerseyHistory.at(-1).year,2030,'B1 change is for next year');
   const firstDiff=(x,y)=>{for(let i=0;i<Math.max(x.length,y.length);i++)if(JSON.stringify(x[i])!==JSON.stringify(y[i]))return i;return -1;};e.compare={now:now.rng.length,variant:variant.rng.length,variantFirstDiff:firstDiff(variant.rng,now.rng),variantYear:variant.state.year,nowYear:now.state.year,variantTexts:variant.texts,nowTexts:now.texts,variantJersey:variant.state.jerseyHistory,variantLog:variant.state.log.map(r=>[r.y,r.tm]),nowLog:now.state.log.map(r=>[r.y,r.tm])};assert.deepEqual(variant.rng,now.rng,'dialog and menu changes draw no RNG');sameCaptures(variant,now,'dialog and menu changes: same draw count at every year-start save');assertSameCareer(normalized(variant.state),normalized(now.state),'jersey changes touch no other state');
   e.draws=now.rng.length;

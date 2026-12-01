@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.3.6｜2026/11/30",
+    "lines": [
+      "- セーブから再開した場合も、NPB登録記録が通常プレイと同じ時点で始まるよう修正しました。",
+      "- NPB一軍から韓国・台湾へ移籍したときの年俸明細で、契約段階が2.3.4より前と同じく表示されるよう修正しました。"
+    ]
+  },
+  {
     "title": "2.3.5｜2026/11/30",
     "lines": [
       "- アマチュア成績の回顧や共有画像では能力点の注記を省略し、大会結果を読みやすくしました。"

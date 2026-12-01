@@ -1,5 +1,15 @@
 # 統一測試入口
 
+## Tests #347：NPB登録の読込時初期化と歴史比較（2.3.6）
+
+R3（存檔読込の移行）。[Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、Full）は143 PASS／15 FAIL。製品1件：読込時に`reconcileNpbRegistration`を常に呼び、NPB所属なら`npbRegistration`を即作成していたため、通常プレイ（季末・契約処理で作成）と年初セーブ再開後のSが一致しなかった（browser-save-routes、home-year-history）。2.3.6では`npbRegistration`がなく`gameVersion`が2.3.4未満のセーブだけを読込時に移行する。RNG・抽値順は変更しない。
+
+歴史比較（2.3.4より前の基準）は既存の`projectVerifiedNpbRegistration`で、旧カウンターから独立に導いた登録値と資格を検証してから投影する。追加：ページ内digest前に使う依存なしの同等版（単体で原版と同じ受理／拒否を固定）、記録全体を基準と同じ位置で投影するwalker（拒否・対応なしのSは差分として残る）。同版replayは投影前の生データで比較する。hof-retirement-policyのoldモードは基準の`career-contract.js`も読み込む（現行版が基準run内で登録状態を作っていた）。game-view-dom／display-preferencesは、先頭差分に隠れていた承認済み表示（2.3.4ヘッダーの「発展途上型」省略、2.3.5アマチュア注記の省略）をcandidate側だけで検証・復元する。
+
+本機（macOS＋Brave、CIではない）：15入口を個別実行し13入口PASS。負向制御：読込修正の撤回でbrowser-save-routesがCIと同じFAIL、読込規則・同等版・walkerの各3変異が単体FAIL。残り2入口（game-view-domのjp3-outfielder-01、contract-salaryのIF生涯）は`lastSalaryDecision.contractStage`が現行CONTROL／基準FAで分岐した。原因は5年旗標でも二軍・育成のみの経歴でもなく、他リーグからNPB一軍へ戻った最初の季末（`svcOrg`≠NPB）に旧版が得ていた`faElig=true`が、2.3.4のNPB季末上書きで失われ、同じ季末のKBO移籍へ持ち越されなくなったこと（IF：2040 NPB1→2041 KBO1、OF：2037 NPB1→2038 KBO1）。下記D1で製品修正した。
+
+D1（code owner承認、PR #162、[設計](../tasks/NPB_FAELIG_CROSS_LEAGUE_DESIGN.md)）：`movement()`がNPB一軍の季末窓（`npbOfferWindow`：他リーグからの復帰季または一軍通算5季目）をstate／yearに結び付けて保持し、同じ季末のKBO／CPBL契約（海外移籍オファー、NPB一軍降格時のCPBL1オファー、海外FA後のFA市場）の`signTo`直前だけ`faElig=true`とする。NPB残留時は登録資格のまま、MLB経路・他年度・他stateは対象外。抽選・存檔欄位の追加なし（セーブは年初のみ、再開は`movement()`を再実行）。`outOfOrg`はNPB一軍から到達しない（総合30未満は先に引退、30以上は常にNPB二軍／育成の降格先がある）ため変更しない。新規`npb-window-carry.test`（原生CareerMovement 15ケース、window条件・carry条件・各呼び出し点の9変異すべてFAIL）。`npb-season-end`はVMへ新関数を追加、`fa-market-policy`／`npb-return-ui`のソース凍結は`tests/support/npb-window-carry-source.mjs`で追加文字列だけを各1回厳密に戻す。本機：contract-salary（基準`origin/main`）381 PASS／0 FAIL、IF「identical to baseline」。game-view-dom 8生涯（4生涯×1280／390、基準`4f39a73`）全PASS。`6baf268`との完全S比較（P×2・IF×2・OF、各ステップ）は手数・`rngState`同一、差分は`faElig`と`contractStage`（`lastSalaryDecision`・`salaryDecisionHistory`）だけで、jp3-pitcher-02（2040）も同類。季末選択中の再読込（jp3-outfielder-01、2037季末で再開→2038 KBO1）はlive一致（差分0）。負向制御：carry無効化でcontract-salary（IF step 258）とgame-view-dom（OF step 190）が元のFAILを再現。Quick 127 PASS／0 FAIL。**Full実行が必要（GitHub手動・未実行）**。
+
 ## Tests #344／#345：NPB登録状態に対する既存テストの追従
 
 R2（テストfixture・歴史比較・VM依存の修正）。製品コード、版号2.3.5、凍結基準SHA、golden、給与・資格・RNG規則は変更しない。[Quick #344](https://github.com/tt-chin/yakyujinsei/actions/runs/46362759140)は `8b36fd535ff91f0d15f635310c7df4a77aee89d6` で116 PASS／6 FAIL、[Quick #345](https://github.com/tt-chin/yakyujinsei/actions/runs/46366309099)は `84405c2c0e508f1cf282fcb4e6fa761d89e2e6c0` で118 PASS／6 FAIL。同じ6入口の失敗を保持する。NPB登録専用テストは両runでPASS、新規アマチュア表示テストは#345でPASSしており、この結果を全体PASSとしない。

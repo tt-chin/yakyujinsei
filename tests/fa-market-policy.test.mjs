@@ -12,6 +12,7 @@ import {CareerMovement} from '../docs/src/engine/career-movement.js';
 import {leagueTables} from '../docs/src/engine/league-catalog.js';
 import {effectiveMarketOrg} from '../docs/src/engine/cross-league-market-policy.js';
 import {revertCopy02Batch1Source} from './support/copy-02-comparison.mjs';
+import {revertNpbWindowCarry} from './support/npb-window-carry-source.mjs';
 
 // Reproduce through the connected market, not a second eligibility implementation.
 const {levels:LV}=leagueTables();
@@ -124,7 +125,8 @@ const revertNpbRegistration=source=>{
   .replace("if(!['MLB','NPB'].includes(S.org)&&S.svcOrg","if(S.org!=='MLB'&&S.svcOrg")
   .replace("else if(S.org!=='NPB'&&S.svc>=5)S.faElig=true;","else if(S.svc>=5)S.faElig=true;");
 };
-const currentSource=revertSeasonEnd(revertNpbRegistration(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url))))
+// D1 (2.3.6): the NPB1 window carry is reverted by exact text first; npb-window-carry.test covers it natively.
+const currentSource=revertSeasonEnd(revertNpbRegistration(revertNpbWindowCarry(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url)))))
  .replace("import {effectiveMarketOrg} from './cross-league-market-policy.js';",'')
  .replace("card('info','トレードは成立せず','トレードの噂はあったものの、移籍は実現せず、引き続き同じ球団でプレーすることになった。')","card('info','泊まった','噂はあくまで噂です。新しい野球シーズンでも、同じジャージを着ます。')");
 // COPY-02 batch 1 (2.3.2): the approved narrative strings are reverted by exact text, once each.

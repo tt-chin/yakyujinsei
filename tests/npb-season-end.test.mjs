@@ -8,7 +8,7 @@ import {productionFunction} from './retirement-hof-test-support.mjs';
 
 const source=readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url));
 const movementFunction=name=>productionFunction(name,source).split('\n  return {')[0];
-const body=['overseasOffer','postingOption','npbSeasonEndMenu','showNpbSeasonEndMenu','faFlow','faCancelOption','extensionYearMenu'].map(movementFunction).join('\n');
+const body=['overseasOffer','postingOption','npbSeasonEndMenu','showNpbSeasonEndMenu','carryNpbOfferWindow','faFlow','faCancelOption','extensionYearMenu'].map(movementFunction).join('\n');
 // vm arrays come from another realm; compare their JSON text.
 const eq=(actual,expected,message)=>assert.equal(JSON.stringify(actual),JSON.stringify(expected),message);
 const STAY='現在の球団に残留',POSTING='ポスティングを申請';
