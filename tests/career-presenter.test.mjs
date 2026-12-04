@@ -67,6 +67,8 @@ for(const [name,state] of Object.entries(fixtures))test(name+': presenter equals
     if(model===expected.ability)expected.ability=replacement;
     else expected.player=Object.freeze({...expected.player,ability:replacement});
   }
+  // UI-STAT-LAYOUT-01: player() adds statSummary; these fixtures have no S.lv, so it is null (content in stat-summary.test).
+  expected.player=Object.freeze({...expected.player,statSummary:null});
   for(const method of ['player','career','ability','traits','record'])assert.deepEqual(shape(presenter[method]()),shape(expected[method]),method);
 });
 // EVT-01 E3 (1.16.12): career().events uses the injected ABL labels and fmtMoney (wiring check; content in career-event-history.test).

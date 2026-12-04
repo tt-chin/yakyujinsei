@@ -17,7 +17,7 @@
 
 - **每季數值存在**：職業年度列 `S.log[]` 自 `4c44cc2`（2026-08-26）起即有 `st`（`professional-season.js:83`），含 `G PA AB H HR RBI SB BB W L SV HLD IP SO ER DEF`、`avg`、`era`、`WHIP`；交易年 `tm` 為「A→B」且 `st` 為合計。目前年度別只顯示預先組好的字串 `row.line`（`career-presenter.js` `career()`）。
 - **列種類判別**：職業列 `st` 為物件；業餘列無 `st`（`amateur-career.js:84`、`:113`）；職業的復健全休年 `st` 為 `dummySt`、`line` 為「リハビリ年・シーズン全休」（`season-phases.js:28`）；`seasonFactor===0` 的全休年 `line` 為「怪我でシーズン全休」。
-- **現所屬層級**：`statsByLevel` 以 `S.lv` 為鍵累加（`professional-season.js:65`），因此「現所屬層級通算」＝`statsByLevel[S.lv]`；層級名稱沿用 `career-record.js` 的定義表（NPB一軍等）。該層級無成績時顯示「—」（§8-4）。
+- **現所屬層級**：PRO階段的賽季以 `S.lv` 為鍵累加到 `statsByLevel`（`professional-season.js:65`），因此「現所屬層級通算」＝`statsByLevel[S.lv]`。CORP／IND（`S.lv`為`'CORP'`／`'IND'`）的賽季走`amateurSeason`，不累加`statsByLevel`，因此摘要只在`S.stage==='PRO'`時顯示，HS／U／CORP／IND不顯示（使用者決定，2026-12-05）；層級名稱沿用 `career-record.js` 的定義表（NPB一軍等）。該層級無成績時顯示「—」（§8-4）。
 - **比率算式**：出塁率 `(H+BB)/PA`、長打率 `slgOf`（推估）、OPS已在 `career-presenter.js` 的 `statLine` 實作，本批重用，不另寫算式。
 - **繪製位置**：
   - 側欄：`ui/desktop-overview.js` `initializeDesktopOverview`（身分區→能力→`#desktop-career`）；能力區由 `renderAbility` 產生，手機分頁共用同一函式。

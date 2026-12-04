@@ -2,6 +2,7 @@ import { renderRecord } from './record-view.js';
 import { initializeDesktopOverview } from './desktop-overview.js';
 import { renderCareer } from './player-detail.js';
 import { renderAbility, renderTraits } from './ability-view.js';
+import { renderStatSummary } from './stat-summary-view.js';
 
 const uiState={activeMainView:'home',activePlayerTab:'ability',activeCareerTab:'stats'};
 let controller=null;
@@ -15,7 +16,7 @@ export function initNavigation({documentRef=document,onOpenPlayer,onOpenCareer,o
     buttons.forEach(button=>{const active=button.dataset[key]===tab;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});
     documentRef.getElementById(panelId).setAttribute('aria-labelledby',buttons.find(button=>button.dataset[key]===tab).id);
   };
-  const selectPlayer=tab=>{uiState.activePlayerTab=tab;syncTabs(playerTabs,tab,'player-content','playerTab');const model=onOpenPlayer(),target=documentRef.getElementById('player-content');if(tab==='ability')renderAbility(target,model.ability);else if(tab==='traits')renderTraits(target,model.traits);else renderCareer(target,onOpenCareer(),tab);};
+  const selectPlayer=tab=>{uiState.activePlayerTab=tab;syncTabs(playerTabs,tab,'player-content','playerTab');const model=onOpenPlayer(),target=documentRef.getElementById('player-content');if(tab==='ability'){renderAbility(target,model.ability);renderStatSummary(target,model.statSummary);}else if(tab==='traits')renderTraits(target,model.traits);else renderCareer(target,onOpenCareer(),tab);};
   const selectCareer=tab=>{uiState.activeCareerTab=tab;syncTabs(careerTabs,tab,'career-content','careerTab');renderCareer(documentRef.getElementById('career-content'),onOpenCareer(),tab);};
   const notify=(stage,view,previous)=>documentRef.dispatchEvent(new documentRef.defaultView.CustomEvent('yakyujinsei:mainview',{detail:{stage,view,previous}}));
   const selectMain=view=>{onNavigate();const previous=uiState.activeMainView;notify('before',view,previous);uiState.activeMainView=view;panels.forEach(panel=>{panel.hidden=panel.dataset.mainPanel!==view;});mainButtons.forEach(button=>{if(button.dataset.mainView===view)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(view==='player')selectPlayer(uiState.activePlayerTab);if(view==='career')selectCareer(uiState.activeCareerTab);notify('after',view,previous);};

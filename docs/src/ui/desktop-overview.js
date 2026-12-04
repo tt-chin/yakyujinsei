@@ -1,4 +1,5 @@
 import {renderAbility} from './ability-view.js';
+import {renderStatSummary} from './stat-summary-view.js';
 
 // Read existing models/board text without rebuilding decisions or touching game state.
 export function initializeDesktopOverview({documentRef,onOpenPlayer,onOpenCareer}){
@@ -7,10 +8,10 @@ export function initializeDesktopOverview({documentRef,onOpenPlayer,onOpenCareer
   const sidebar=documentRef.createElement('aside');
   sidebar.id='desktop-player';sidebar.className='desktop-overview';sidebar.hidden=true;
   sidebar.setAttribute('aria-label','選手概要');
-  const identity=documentRef.createElement('section'),ability=documentRef.createElement('div'),contract=documentRef.createElement('section');
+  const identity=documentRef.createElement('section'),stats=documentRef.createElement('div'),ability=documentRef.createElement('div'),contract=documentRef.createElement('section');
   identity.className='ui-panel';contract.id='desktop-career';
   const contractBody=documentRef.createElement('div'),salarySlot=documentRef.createElement('div');salarySlot.className='ui-panel';contract.append(contractBody,salarySlot);
-  sidebar.append(identity,ability,contract);
+  sidebar.append(identity,stats,ability,contract);
   documentRef.getElementById('game-body').prepend(sidebar);
   const media=win.matchMedia('(min-width: 1100px) and (min-height: 700px)');
   const board=documentRef.getElementById('board');
@@ -27,6 +28,7 @@ export function initializeDesktopOverview({documentRef,onOpenPlayer,onOpenCareer
     identity.replaceChildren();
     const heading=documentRef.createElement('h2'),positionLine=documentRef.createElement('p'),teamLine=documentRef.createElement('p'),overall=documentRef.createElement('p');
     heading.textContent=name;positionLine.textContent=position;teamLine.textContent=team;overall.textContent=`総合 ${documentRef.getElementById('bd-ovr').textContent}`;identity.append(heading,positionLine,teamLine,overall);
+    renderStatSummary(stats,player.statSummary);
     const guideOpen=ability.querySelector('details')?.open===true;
     renderAbility(ability,player.ability);
     const guide=ability.querySelectorAll('.ui-ability-guide')[1];
