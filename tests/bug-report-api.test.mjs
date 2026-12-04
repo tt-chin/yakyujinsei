@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import worker,{MAX_REQUEST_BYTES,validEmail,} from '../docs/_worker.js';
+import {reportEnv} from './support/bug-report-env.mjs';
+
+const origin='https://report.test';let passed=0;
+const test=async(name,fn)=>{await fn();passed++;console.log('PASS '+name);};
+const key=()=>crypto.randomUUID();
+async function challenge(env){const r=await worker.fetch(new Request(origin+'/api/bug-reports/config'),env);assert.equal(r.status,200);return (await r.json()).challenge;}
+async function request(env,{id=key(),image=null,email='',seed='実際のシード',extra={},token,description='画面の表示がおかしい',originHeader=origin,ip='192.0.2.10'}={}){
+  const f=new FormData();for(const [k,v]of Object.entries({description,reproduction:'1. メニューを開く',email,version:'2.4.0',seed,website:'',challenge:token||await challenge(env),...extra}))f.append(k,v);
+  if(image)for(const file of Array.isArray(image)?image:[image])f.append('image',file);
+  return worker.fetch(new Request(origin+'/api/bug-reports',{method:'POST',headers:{Origin:originHeader,'CF-Connecting-IP':ip,'X-Report-Key':id},body:f}),env);
+}
+const sql=env=>env.BUG_REPORT_DB;
+const originals={fetch:globalThis.fetch};let deliveries=[];
+globalThis.fetch=async(url,options)=>{
+  assert.match(String(url),/^https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/[a-f0-9]{32}\/email\/sending\/send$/);
+  const body=JSON.parse(options.body);deliveries.push(body);return Response.json({success:true,result:{message_id:'mock-message-'+deliveries.length,delivered:[body.to],queued:[]}});
+};
+try{
+
+  await test('email validation including header injection',()=>{for(const s of ['','user+tag@example.com',"o'hara@example.co.jp"])assert.ok(validEmail(s));for(const s of ['a@','@x.com','a..b@x.com','a\r\nb@example.com','x@example.com\nBcc:other@example.com','a@-example.com'])assert.equal(validEmail(s),false);});
+  await test('optional email/seed and private receipt',async()=>{
+    for(const contact of ['', 'player@example.invalid'])for(const seed of ['', '実際のシード']){
+      const env=reportEnv(),before=deliveries.length,r=await request(env,{email:contact,seed});assert.equal(r.status,200);const result=await r.json();assert.deepEqual(Object.keys(result),['receipt']);assert.equal(result.receipt,'BUG-0001');
+      const row=sql(env).rows('SELECT * FROM bug_reports')[0],mail=deliveries.at(-1);assert.equal(row.status,'ready');assert.equal(row.contact_email,contact||null);assert.equal(row.seed,seed||null);assert.equal(row.game_version,'2.4.0');assert.equal(row.notification_state,'sent');assert.equal(deliveries.length,before+1);
+      assert.equal(mail.from,env.BUG_REPORT_EMAIL_FROM);assert.equal(mail.to,env.BUG_REPORT_EMAIL_TO);assert.equal(mail.reply_to,contact||undefined);assert.equal('attachments' in mail,false);assert.equal('html' in mail,false);assert.match(mail.text,/ゲームバージョン：2\.4\.0/);assert.match(mail.text,/シード：/);assert.equal(mail.text.includes('/api/'),false);assert.equal(mail.text.includes('画面名：'),false);
+      sql(env).close();
+    }
+  });
+  await test('parallel double submit and lost-response replay create one row/mail',async()=>{
+    const env=reportEnv(),id=key(),token=await challenge(env),before=deliveries.length;
+    const responses=await Promise.all([request(env,{id,token}),request(env,{id,token})]);assert.ok(responses.every(r=>[200,202].includes(r.status)));
+    const repeat=await request(env,{id});assert.equal((await repeat.json()).receipt,'BUG-0001');assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,1);assert.equal(deliveries.length,before+1);
+    const altered=await request(env,{id,description:'別の内容'});assert.equal(altered.status,409);assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,1);sql(env).close();
+  });
+
+
+
+  await test('stream/body cap, Origin, challenge, honeypot and rate enforcement',async()=>{
+    const env=reportEnv();assert.equal((await request(env,{originHeader:'https://evil.invalid'})).status,403);assert.equal((await request(env,{token:'forged'})).status,400);assert.equal((await request(env,{extra:{website:'spam'}})).status,400);
+    const tooLarge=await worker.fetch(new Request(origin+'/api/bug-reports',{method:'POST',headers:{Origin:origin,'X-Report-Key':key(),'Content-Type':'multipart/form-data; boundary=x','CF-Connecting-IP':'192.0.2.10','Content-Length':String(MAX_REQUEST_BYTES+1)},body:'x'}),env);assert.equal(tooLarge.status,413);
+    for(let i=0;i<5;i++)assert.equal((await request(env)).status,200);assert.equal((await request(env)).status,429);assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,5);sql(env).close();
+  });
+
+
+
+
+  await test('mail rejection/unknown/ACK failure never loses report or duplicates acknowledged mail',async()=>{
+    for(const mode of ['rejected','timeout','ackLost']){
+      const env=reportEnv(),id=key(),before=deliveries.length,original=globalThis.fetch;
+      globalThis.fetch=async(...args)=>{if(mode==='rejected')return Response.json({success:false,errors:[{code:10102}]},{status:403});if(mode==='timeout')throw Error('NETWORK_UNKNOWN');return original(...args);};
+      if(mode==='ackLost')sql(env).fail=(text,phase)=>{if(text.startsWith('UPDATE bug_reports SET notification_state=?')&&phase==='before')throw Error('ACK_STORAGE_FAILED');};
+      const received=await request(env,{id});assert.equal(received.status,200);assert.equal((await received.json()).receipt,'BUG-0001');const state=sql(env).rows('SELECT notification_state FROM bug_reports')[0].notification_state;assert.equal(state,mode==='rejected'?'failed':mode==='timeout'?'unknown':'sending');
+      sql(env).fail=null;await request(env,{id});assert.equal(deliveries.length,before+(mode==='ackLost'?1:0));globalThis.fetch=original;sql(env).close();
+    }
+  });
+  await test('administrator retry is authenticated, failed-only, and unknown requires reconciliation',async()=>{
+    const env=reportEnv(),id=key(),original=globalThis.fetch;globalThis.fetch=async()=>Response.json({success:false},{status:403});await request(env,{id});globalThis.fetch=original;
+    assert.equal((await admin(env,{action:'retry-notification',receipt:'BUG-0001'},false)).status,404);assert.equal((await admin(env,{action:'retry-notification',receipt:'BUG-0001'})).status,200);const count=deliveries.length;await admin(env,{action:'retry-notification',receipt:'BUG-0001'});assert.equal(deliveries.length,count);
+    sql(env).sqlite.exec("UPDATE bug_reports SET notification_state='unknown'");await admin(env,{action:'retry-notification',receipt:'BUG-0001'});assert.equal(deliveries.length,count);await admin(env,{action:'resolve-notification',receipt:'BUG-0001',outcome:'sent',providerId:'verified-provider-id'});await admin(env,{action:'retry-notification',receipt:'BUG-0001'});assert.equal(deliveries.length,count);sql(env).close();
+  });
+  await test('undeclared oversized stream is cancelled before multipart parsing or storage',async()=>{
+    const env=reportEnv();let cancelled=false;
+    const body=new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(128*1024));},cancel(){cancelled=true;}});
+    const r=await worker.fetch(new Request(origin+'/api/bug-reports',{method:'POST',duplex:'half',headers:{Origin:origin,'X-Report-Key':key(),'Content-Type':'multipart/form-data; boundary=test'},body}),env);
+    assert.equal(r.status,413);assert.ok(cancelled);assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,0);sql(env).close();
+  });
+  await test('initial D1 failure stores nothing; same key recovers without duplicate rows',async()=>{
+    const env=reportEnv(),id=key();sql(env).fail=(text,phase)=>{if(text==='batch'&&phase==='before')throw Error('D1_UNAVAILABLE');};
+    const r=await request(env,{id});assert.equal(r.status,503);assert.equal((await r.json()).editable,false);
+    sql(env).fail=null;const received=await request(env,{id});assert.equal(received.status,200);assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,1);sql(env).close();
+  });
+
+
+  await test('unconfigured deployment advertises unavailable and never stores a report',async()=>{
+    const env={};const config=await worker.fetch(new Request(origin+'/api/bug-reports/config'),env);assert.equal(config.status,200);assert.deepEqual(await config.json(),{available:false});assert.equal((await worker.fetch(new Request(origin+'/api/bug-reports',{method:'POST'}),env)).status,503);
+  });
+
+
+
+
+
+
+  await test('no public lookup, mock Preview distinct from sent, Production mock disabled, static passthrough',async()=>{
+    const env=reportEnv();env.BUG_REPORT_EMAIL_MODE='mock';await request(env);assert.equal(sql(env).rows('SELECT notification_state FROM bug_reports')[0].notification_state,'simulated');
+    assert.equal((await worker.fetch(new Request(origin+'/api/bug-reports/BUG-0001'),env)).status,404);const token=await challenge(env);env.BUG_REPORT_ENV='production';assert.equal((await request(env,{token})).status,503);
+    let asset=false;const r=await worker.fetch(new Request(origin+'/styles/base.css'),{ASSETS:{fetch:()=>{asset=true;return new Response('css');}}});assert.equal(await r.text(),'css');assert.ok(asset);sql(env).close();
+  });
+  await test('API rejects file parts and unknown fields without storing reports',async()=>{
+    const env=reportEnv();for(const options of [{image:new File(['test'],'capture.png',{type:'image/png'})},{extra:{screenName:'選手'}},{description:' '},{email:'bad@'}])assert.equal((await request(env,options)).status,400);
+    assert.equal(sql(env).rows('SELECT id FROM bug_reports').length,0);sql(env).close();
+  });
+  console.log(`PASS ${passed} backend groups: real SQLite + simulated Email`);
+}finally{globalThis.fetch=originals.fetch;}
+async function admin(env,data,auth=true){return worker.fetch(new Request(origin+'/api/bug-reports/admin',{method:'POST',headers:auth?{Authorization:'Bearer '+env.BUG_REPORT_ADMIN_TOKEN}:{},body:JSON.stringify(data)}),env);}

@@ -13,6 +13,9 @@ export function projectShell2000(markup,rendered){
   const parse=html=>{const t=document.createElement('template');t.innerHTML=html;return t.content.firstElementChild;};
   const actual=parse(markup),expected=parse(window.__shellBoard2000),old=parse(window.__shellBoard11615);
   const q=(node,id)=>node.querySelector('#'+id);
+  // Validate exactly the approved report-dialog entry before legacy projection.
+  const report='<button type="button" id="board-bug-report" aria-haspopup="dialog" aria-controls="bug-report"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告</button>';
+  if(q(actual,'board-bug-report')?.outerHTML===report)q(actual,'board-bug-report').replaceWith(q(expected,'board-bug-report').cloneNode(true));
   const salary=document.getElementById('salary-detail-trigger').cloneNode(true);
   if(typeof rendered?.isAmateur!=='boolean'||typeof rendered.salaryText!=='string'||typeof rendered.injuryRiskText!=='string')throw Error('UI_SHELL_2000_RENDER_INPUT_MISSING');
   const amateur=rendered.isAmateur,salaryText=rendered.salaryText;

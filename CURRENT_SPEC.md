@@ -1,6 +1,14 @@
-# 現行規格（v2.3.6）
+# 現行規格（v2.4.0）
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.4.0 ゲーム内不具合報告
+
+- ゲームメニューの「不具合報告」は既存の情報ダイアログと同じ背景ロック・スクロール・フォーカス復元を使うサイト内フォームを開く。本文必須、再現手順と連絡先Emailは任意。Email欄下の説明文は表示しない。元のXリンクをフォーム下部の「Xで報告する ↗」として保持し、入力を転送しない。
+- 開いた時点のVERSIONと実際のS.seedを唯読表示・添付する。seedなしでも受付可能。画面名・URL・存檔を自動取得せず、進行・保存形式・RNGを変更しない。フォームと去重キーは同じタブのメモリだけに保持し、ゲームの存檔に追加しない。
+- Pages advanced modeのAPIは本文・Email・64 KiBの全体上限を検証し、ファイルや未定義項目を拒否する。同一origin、署名challenge、honeypot、短期IP-HMAC制限を使用。非公開D1に保存し、同じ送信キー・内容の再試行には同じ受理番号を返す。
+- 固定管理者宛にCloudflare Email Sending RESTで通知。From/Toと憑證はサーバーだけに置き、有効な任意EmailのみReply-Toに設定。プレイヤー確認メールは送らない。保存後の通知失敗は受理に影響しない。通知済みは再送せず、送信結果不明は管理者確認後だけ補送する。
+- Preview／本番はDB・寄信設定を分離。未設定では受付停止。既存docs配信・dev→Preview→承認→main→site同期を保持。設定、報告参照、補送、清理と未検証範囲は[維運手順](ops/bug-reports/README.md)を参照。
 
 ## 2.3.4 NPB FA登録年資と選手ヘッダー
 

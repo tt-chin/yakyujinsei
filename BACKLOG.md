@@ -2,6 +2,14 @@
 
 本檔只管理未實作、未確認、待決策的工作及完成條件。現行行為見 [CURRENT_SPEC](CURRENT_SPEC.md)，版本變更見 [CHANGELOG](CHANGELOG.md)，玩家摘要見 [RELEASE_NOTES](RELEASE_NOTES.md)，開發與交付規則見 [AGENTS](AGENTS.md)。
 
+## ゲーム内不具合報告（2.4.0）
+
+- 画像アップロードを削除した2.4.0のローカル検証はAPI 11グループ、ブラウザー90断言PASS。dev作業ツリーに保持し、commit／push／Preview反映は未実施。
+- [ ] 管理者の固定受信先と送信ドメインは設定済み（ユーザー報告）。環境別D1 bindingと残りのPages設定を確認する。[設定・保守手順](ops/bug-reports/README.md)。
+- [ ] 設定後のPreviewで実際のD1保存と管理者通知、Reply-To、受理番号を確認。mockを実保存／実寄信PASSと扱わない。
+- [ ] 実機iPhone Safariでフォーム入力・送信、鍵盤中のスクロール、縦横・URLバー変化を受入。ローカルChromeの手機幅は代替の模擬検証のみ。
+- [ ] R3：GitHub手動Full（ユーザー実施）とPreview受入後、明示承認を受けて本番反映。本機Full・dispatch／main反映は行わない。
+
 ## Tests #344／#345 後続確認
 
 - [x] 同じ6 FAILのテスト側修正は `cf59a9c4f2926d298748ed8588616b1479b3270e` の[Quick #346](https://github.com/tt-chin/yakyujinsei/actions/runs/46372022697)で126 PASS／0 FAIL／SKIP／BLOCKED。Cloudflare Pagesも同SHAで成功。製品コード・版号・凍結基準は変更していない。後続の統合確認：2.3.4の修正を含む2.3.6は下記の手動Full #348で159／159 PASS。Preview／実機の受入は各項目に記録する。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。この結果追記はBACKLOGだけのR0変更で、検証済みコードとテストは同一。再テスト不要であり、新SHAでQuickを実行したとは扱わない。

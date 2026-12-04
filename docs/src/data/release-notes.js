@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.4.0｜2026/12/04",
+    "lines": [
+      "- メニューに不具合報告フォームを追加しました。内容や任意の連絡先を入力できます。",
+      "- ゲームのバージョンとシードを自動で添えます。これまでのXからの報告も利用できます。"
+    ]
+  },
+  {
     "title": "2.3.6｜2026/11/30",
     "lines": [
       "- セーブから再開した場合も、NPB登録記録が通常プレイと同じ時点で始まるよう修正しました。",

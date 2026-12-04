@@ -1,5 +1,21 @@
 # 統一測試入口
 
+## 2.4.0 ゲーム内不具合報告
+
+R3（新規の外部永続受付・冪等性と共通bootstrap接続）。比較基準は作業開始時のdev `7485423f3e4e60d9c261386e7898c12cf3878b2f`。ゲーム本体の差分は純粋なVERSION／S.seed読み取りgetterだけ。初期状態・公開workflowは固定基準と完全一致を単体で確認する。許容差分は2.4.0の版号metadata、承認済みメニュー入口とフォーム／API追加だけで、進行・保存形式・状態・主RNGの差分は許可しない。
+
+2026-12-05：画像アップロード削除後はAPI 11グループ、Chrome 90断言PASS。ファイル拒否、D1保存・同じ番号での再試行、通知、画面にファイル操作がないことを確認。以下は削除前の履歴。
+
+- `node tests/bug-report-api.test.mjs`：初回20グループPASS、画像3枚対応後26グループPASS。実SQLiteで本番SQLを実行し、R2／Emailの通信だけを模擬。有無8組、形式／CRC／境界／ストリーム実サイズ／Email／origin／challenge／rate、連打・応答紛失・lease競合、R2前後ACK失敗、D1保存失敗／commit ACK紛失／再確認失敗、削除失敗と遅延uploadの清理、通知拒否／不明／ACK失敗、管理者認証・補送・公開照会拒否・環境分離制限を確認。追加で2～3枚の順序と番号対応、各5 MiBちょうど3枚の受理、4枚拒否、第2／3画像の形式・サイズ不正やupload失敗の全画像補償、全リンクのrollback／ACK紛失と異なるleaseへの誤リンク防止を確認。
+- `node tests/bug-report-e2e.mjs --playwright=<外部Playwright> --browser=chrome`：初回106断言PASS、画像3枚対応後133断言PASS。1280×900、390×844、844×390と短い高さ、4テーマ・拡大文字、P／IF固定seed、native filechooser、PNG／実JPEG／実WebPのpreview・変更・削除、入力不正・無seed、R2／D1故障、応答紛失後再送、通知失敗、キーボード／焦点復元。追加でEmail説明・aria参照の削除、3枚同時選択・個別追加・中間画像のみ変更／削除、4枚拒否時の既存画像保持、全添付と受理番号の対応を確認。同操作前後の完全S・RNG消費数・IndexedDB／localStorage／sessionStorageが一致。実機Safariではない。
+- `node scripts/test-share-url-menu.mjs --playwright=<外部Playwright> --browser=chrome`：325項PASS。原X URLの別タブ、メニューの44px・focus・正確な承認差分だけの歴史投影、既存共有動作、4サイズ、製品module／Console／404エラー0。旧外部リンク専用の期待値を新dialog入口＋フォーム下部Xへ追従し、メニュー見出しの閉じるボタンを項目数に混ぜない。
+- `node tests/information-dialog-e2e.mjs --playwright=<外部Playwright> --browser=chrome`：11 layout/lifecycleケースPASS、12枚のmobile screenshot、S/RNG不変。初回は画面断言後にGoogle FontsのDNS失敗5件でFAIL。ネットワーク許可環境の同一コード再実行でエラー0・exit 0。失敗記録を製品不具合や初回PASSとして書き換えない。
+- `node tests/bug-report-wiring.test.mjs`、`node tests/verify-modularization.mjs`、`node tests/release-notes.test.mjs`、`node scripts/check-syntax.mjs`、`node --check docs/_worker.js`、manifest list、diff整合性：PASS。
+
+本機Quick／Full profileは依頼どおりNOT_RUN。**Full実行が必要（GitHub手動・未実行）**：R3の新しい受付・冪等処理と共有入口変更の統合Gate。ユーザーの最新指示によりcommit／pushもしない。確定SHAは未作成、対象はdevの未commit差分。将来push後に完全SHAを記録し、ユーザーがそのSHAで手動Fullを実施する。dispatch／再実行は行わない。
+
+実D1／Cloudflare Email接続、Previewデプロイ、実機iPhone SafariはNOT_RUN。リソース未設定というユーザー回答に基づき、[設定・運用・Previewチェックリスト](../ops/bug-reports/README.md)を交付する。模擬保存／送信やモバイル幅を実機／実クラウドの合格と扱わない。
+
 ## Tests #347：NPB登録の読込時初期化と歴史比較（2.3.6）
 
 R3（存檔読込の移行）。[Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、Full）は143 PASS／15 FAIL。製品1件：読込時に`reconcileNpbRegistration`を常に呼び、NPB所属なら`npbRegistration`を即作成していたため、通常プレイ（季末・契約処理で作成）と年初セーブ再開後のSが一致しなかった（browser-save-routes、home-year-history）。2.3.6では`npbRegistration`がなく`gameVersion`が2.3.4未満のセーブだけを読込時に移行する。RNG・抽値順は変更しない。

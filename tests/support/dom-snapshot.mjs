@@ -366,6 +366,9 @@ export function projectHofLog(log,hofModels){
 export function projectMenu1163(markup){
   const bug='\n        <a id="board-bug-report" href="https://x.com/dog_cat_150/status/2108694851286122963?a=2e3RG90AIYfT3G0SNBs&amp;s=20" target="_blank" rel="noopener noreferrer"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告<span class="menu-external">別タブ ↗</span></a>';
   const credits='<button type="button" id="board-credits" data-information="credits" aria-haspopup="dialog"><span class="menu-bullet" aria-hidden="true">•</span>クレジット</button>';
+  // Exact approved 2.4.0 entry only; modal behavior has its own focused tests.
+  const report='<button type="button" id="board-bug-report" aria-haspopup="dialog" aria-controls="bug-report"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告</button>';
+  if(typeof markup==='string')markup=markup.replace(report,bug.trimStart());
   if(typeof markup!=='string'||markup.split(bug).length!==2||markup.split(credits).length!==2||markup.split('id="board-bug-report"').length!==2||markup.split('id="board-credits"').length!==2)throw Error('MENU_1163_CONTRACT');
   return markup.replace(bug,'').replace(credits,credits.replace('クレジット</button>','クレジット・使用素材</button>'));
 }

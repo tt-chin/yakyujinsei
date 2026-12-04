@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 
 // One entry per executable; wider profiles replace, rather than repeat, quick runs.
 const browserProfiles = {
+  'bug-report-e2e': {quick:[],seconds:90,reason:'Report dialog only: real SQLite, mocked Email, desktop/mobile viewport and keyboard/fault/retry cases, unchanged complete S/RNG/save. No real Safari/cloud acceptance.'},
   'amateur-result-review-e2e': {quick:[],seconds:60,reason:'Four amateur review projections after legacy save hydration; P/IF PC/mobile, canvas formatting before measure/crop, live awards/pro stats/raw state/RNG preserved.'},
   'npb-fa-registration-e2e': {quick:[],seconds:60,reason:'NPB first/repeated FA qualification, read-only header and registration heading, native declaration/cancel/cache and clickable PC/mobile controls; P/IF at 390/844/1280.'},
   'american-service-e2e': {quick:[],seconds:90,reason:'Native US org/level, service accrual and actual arbitration/FA boundaries; exact declared deltas vs fixed pre-fix source, exact FA entry vs b8bc49, same-league candidate deltas only after entry, cache/no reroll, signing/trade/promotion/renewal.'},
@@ -59,6 +60,7 @@ const browserProfiles = {
   'championship-intl-e2e': {args:['--ui-only'], seconds:30},
 };
 const nonTests = {
+  'support/bug-report-env.mjs':['support','Real SQLite schema with simulated Email transport; fault injection for bug-report tests only.'],
   'support/browser-cleanup.mjs': ['support','Bound only browser-profile cleanup after disconnection; connected timeouts and real close errors remain fatal.'],
   'support/npb-registration-comparison.mjs': ['support','Pre-2.3.4 unexercised NPB histories only: independently validate every registration field and derived flag before projection; verify original raw digests, preserve other state/money/actions/RNG, never use for same-version replay. A self-contained twin (pinned by its unit test) projects before in-page digests; the career walker projects every game state against the baseline at the same path and leaves rejected/unmatched states visible.'],
   'support/ui-version-comparison.mjs': ['support','Require current release state and birth version stamps; validate frozen 2.0.0 config alignment in UI-only comparisons; retain complete snapshots including all metadata, gameplay and RNG.'],

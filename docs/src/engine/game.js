@@ -357,6 +357,8 @@ document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
   $('btn-restart').onclick=()=>{confirmAction({title:'タイトルに戻る',message:'タイトルに戻りますか？セーブデータは残ります。未保存の操作は、もう一度プレイする必要があります。'}).then(ok=>{if(ok)location.href=location.pathname;});};
 
 // Bootstrap completes storage inspection before enabling new-career controls.
+export function bugReportContext(){return {version:VERSION,seed:typeof S?.seed==='string'?S.seed:null};}
+
 export async function initializeBrowserSave(){
  if(browserSave)return;
  const home=async()=>{if(S&&!await confirmAction({title:'タイトルに戻る',message:'このタブの未保存の操作を破棄して、タイトルに戻りますか？セーブデータは残ります。'}))return;location.href=location.pathname+location.search;};
