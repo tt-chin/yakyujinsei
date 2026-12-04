@@ -4,16 +4,16 @@
 
 ## Tests #344／#345 後続確認
 
-- [ ] 同じ6 FAILのテスト側修正は `cf59a9c4f2926d298748ed8588616b1479b3270e` の[Quick #346](https://github.com/tt-chin/yakyujinsei/actions/runs/46372022697)で126 PASS／0 FAIL／SKIP／BLOCKED。Cloudflare Pagesも同SHAで成功。製品コード・版号・凍結基準は変更していない。残り：2.3.4を含むGitHub手動Full確認（Full実行が必要・未実行）、既存のPreview／実機確認。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。この結果追記はBACKLOGだけのR0変更で、検証済みコードとテストは同一。再テスト不要であり、新SHAでQuickを実行したとは扱わない。
-- [x] [Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、手動Full）は143 PASS／15 FAIL。2.3.6（`fix/npb-registration-load-init`）で読込時の`npbRegistration`初期化を2.3.4未満のセーブの移行だけに限定し、歴史比較を検証付き投影で追従。本機は15入口中13入口PASS、Quick 126 PASS。game-view-dom（jp3-outfielder-01）とcontract-salary（IF）の`contractStage` CONTROL／FA分岐は、code ownerがD（製品修正、seed変更・比較緩和なし）を選択（2026-11-30、PR #162留言）。DESIGN_ONLY調査は完了：旧版のtrueは5年旗標でなく他リーグからの移籍規則で、2.3.4のNPB季末上書きがKBO／CPBLの判定へ持ち越されていた（v1.3.0 §4.3「NPB門檻で上書きしない」と不一致）。差分は移籍年度の明細ラベルだけで、年俸・契約年数・移籍・RNGは不変。code ownerがD1(a)（closure）を承認（2026-12-01）し、2.3.6へ実装：同じ季末のKBO／CPBL契約（海外移籍オファー、降格時CPBL1、海外FA市場）だけに季末窓を持ち越す。本機でcontract-salary・game-view-dom全8生涯PASS、`6baf268`比較は`faElig`／`contractStage`のみ、季末再読込はlive一致、Quick 127 PASS、[設計](tasks/NPB_FAELIG_CROSS_LEAGUE_DESIGN.md)。[Tests #348](https://github.com/tt-chin/yakyujinsei/actions/runs/46672103917)（`c07b167`、手動Full）は159／159 PASS。PR #162はdevへ併合（`954f23b`、`c07b167`と同一ツリー）、dev Quick [#349](https://github.com/tt-chin/yakyujinsei/actions/runs/46676655904) 127 PASS、PreviewはVERSION 2.3.6を配信（ユーザー確認・main反映は未実施）。詳細は[TESTING](scripts/TESTING.md)の「Tests #347」。
+- [x] 同じ6 FAILのテスト側修正は `cf59a9c4f2926d298748ed8588616b1479b3270e` の[Quick #346](https://github.com/tt-chin/yakyujinsei/actions/runs/46372022697)で126 PASS／0 FAIL／SKIP／BLOCKED。Cloudflare Pagesも同SHAで成功。製品コード・版号・凍結基準は変更していない。後続の統合確認：2.3.4の修正を含む2.3.6は下記の手動Full #348で159／159 PASS。Preview／実機の受入は各項目に記録する。ローカルは依頼どおり関連入口のみ。失敗原因・比較範囲・実行記録は[TESTING](scripts/TESTING.md)の「Tests #344／#345」を参照。この結果追記はBACKLOGだけのR0変更で、検証済みコードとテストは同一。再テスト不要であり、新SHAでQuickを実行したとは扱わない。
+- [x] [Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、手動Full）は143 PASS／15 FAIL。2.3.6（`fix/npb-registration-load-init`）で読込時の`npbRegistration`初期化を2.3.4未満のセーブの移行だけに限定し、歴史比較を検証付き投影で追従。本機は15入口中13入口PASS、Quick 126 PASS。game-view-dom（jp3-outfielder-01）とcontract-salary（IF）の`contractStage` CONTROL／FA分岐は、code ownerがD（製品修正、seed変更・比較緩和なし）を選択（2026-11-30、PR #162留言）。DESIGN_ONLY調査は完了：旧版のtrueは5年旗標でなく他リーグからの移籍規則で、2.3.4のNPB季末上書きがKBO／CPBLの判定へ持ち越されていた（v1.3.0 §4.3「NPB門檻で上書きしない」と不一致）。差分は移籍年度の明細ラベルだけで、年俸・契約年数・移籍・RNGは不変。code ownerがD1(a)（closure）を承認（2026-12-01）し、2.3.6へ実装：同じ季末のKBO／CPBL契約（海外移籍オファー、降格時CPBL1、海外FA市場）だけに季末窓を持ち越す。本機でcontract-salary・game-view-dom全8生涯PASS、`6baf268`比較は`faElig`／`contractStage`のみ、季末再読込はlive一致、Quick 127 PASS、[設計](tasks/NPB_FAELIG_CROSS_LEAGUE_DESIGN.md)。[Tests #348](https://github.com/tt-chin/yakyujinsei/actions/runs/46672103917)（`c07b167`、手動Full）は159／159 PASS。PR #162はdevへ併合（`954f23b`、`c07b167`と同一ツリー）、dev Quick [#349](https://github.com/tt-chin/yakyujinsei/actions/runs/46676655904) 127 PASS、PreviewはVERSION 2.3.6を配信。ユーザーが実機受入完了を報告（2026-12-04）。main反映は未実施。詳細は[TESTING](scripts/TESTING.md)の「Tests #347」。
 
 ## アマチュア成績回顧の表示統一（2.3.5）
 
-- [ ] 実装済み・Preview確認待ち。主な記録／引退年表／共有PNG／キャリア年度別で能力点注記のみ省略。関連単体とP／IF・390／1280pxの旧存檔読込／4画面・計測前の整形・生データ／当季カード／S／RNG不変を確認。Safari実機は未確認。Quick／Fullは本機未実行。
+- [x] 実装済み・実機受入完了（2026-12-04、ユーザー報告）。主な記録／引退年表／共有PNG／キャリア年度別で能力点注記のみ省略。関連単体とP／IF・390／1280pxの旧存檔読込／4画面・計測前の整形・生データ／当季カード／S／RNG不変を確認。Quick／Fullは本機未実行。2.3.5の変更を含む2.3.6の統合版は手動Full #348（`c07b167`）で159／159 PASS。
 
 ## NPB FA 登録進度修正（2.3.4）
 
-- [ ] 実装済み・GitHub Full／Preview確認待ち。NPB初回8／9、再行使3／4、未行使留隊／宣言残留／取消、旅外帰国、145日端数、旧存檔下限を関連単体で確認。頁首は「発展途上型」のみ省略。旧データの正確な通算復元を保証せず「以上（旧記録）」を表示する。Full実行が必要（GitHub手動・未実行）。本機は依頼どおり関連テストのみ、Quick／Fullを起動しない。実機Safariは未確認。
+- [x] 実装済み・GitHub Full確認済み、実機受入完了（2026-12-04、ユーザー報告）。NPB初回8／9、再行使3／4、未行使留隊／宣言残留／取消、旅外帰国、145日端数、旧存檔下限を関連単体で確認。頁首は「発展途上型」のみ省略。旧データの正確な通算復元を保証せず「以上（旧記録）」を表示する。2.3.6の統合版で手動Full #348（`c07b167`）159／159 PASS、dev Quick #349（`954f23b`）127 PASS。2.3.4単独のFull結果ではない。
 
 ## 1. 最新進度總覽
 
@@ -23,7 +23,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 目前有 **8項未完成工作**，列於下節。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 第2節仍有 **7項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -69,19 +69,7 @@
   - 完成條件：先起草必須保存的原件清單（A案，使用者核准，2026-11-28；文件，不改workflow），再確認容量與敏感路徑處理，接入並完成真實CI下載／還原驗證；不可用summary／log或hash代替原件。不得僅為本項重跑Full或刪除舊證據。
   - 依據：[保存缺口](docs/reviews/D2_G9_CI_EVIDENCE_ACCEPTANCE.md)、[分批限制](docs/reviews/LINUX_CI_FULL_1130_STABILITY_ACCEPTANCE.md)；[開發端決定](tasks/DEV_DECISIONS_2026-11-28.md) §2、[原件清單草案](tasks/D2_CI_MUST_PRESERVE_LIST.md)。
 
-### 2.6 配點畫面視覺改善（1項）
-
-- [ ] **UI-DICE-ALLOC-01** — `IMPLEMENTED_UNVERIFIED`（2026-11-29，2.3.3）。
-  - 現況：骰子配點畫面的視覺改善提案（[提案](tasks/DICE_ALLOCATION_VISUAL_PROPOSAL.md)，PR #157）。code owner決定（PR #157留言，提案§8）：採A′＋B＋C；整列覆蓋層不採用，手機不閃現；B的資料來源採(a)，`player-ability.js`的`render()`只加一行由`hist`輸出的唯讀顯示資料，兩個凍結測試改為驗證該行恰好一次、其餘與基準一致；保留「今回 →（+n）」；飛入約300 ms；不做標記合併。
-  - 讀屏（PR #157留言定案）：可投入時念出點數（「スタミナに5のサイコロを割り当てる」）；達上限的列念「スタミナ：上限に達しました」（骰子同時用完亦同）；骰子用完但未達上限的列只保留能力名稱與`aria-disabled="true"`，不加可見文字；剩餘骰子從有到無時由底部狀態欄播報配點完成一次。
-  - 實作（`feat/dice-allocation-visuals` `5c0e650`，2.3.3，R2／PATCH）：`player-ability.js`只加輸出`hist`的一行`data-allocated-dice`；點數圖、能力旁標記、A′、飛入、讀屏文字與完成播報在UI層。完成播報依使用者決定（2026-11-29）改用`#al-btm`外、不隨重繪消失的播報區（`#al-btm`每次重繪都會重建），播報文字與底部狀態欄相同，狀態欄本身不再設`aria-live`；A′的暫時隱藏以`<head>`內的樣式規則實作，不改`#act`的DOM。共用投影`decision-dom-comparison`以白名單驗證並移除新增節點；兩個凍結測試只允許該行恰好一次；`design-tokens-06`間距計數+2。
-  - 本機驗證（2026-11-29，macOS＋Brave，非CI）：Quick 120 PASS／0 FAIL；Full專用且經過投影的`game-view-dom-e2e`（8 careers vs `4f39a73`）、`display-preferences-e2e`（基準`origin/main` `489430d`）、`trait-display-e2e`、`player-random-name-e2e`、`hof-first-ballot-e2e`、`design-tokens-09-e2e`個別PASS；`ui-redesign-allocation-e2e`新增檢查（320／390／1280×標準／大きめ下7顆標記單行不重疊、列高不變，四主題點數顏色，hover／鍵盤的A′隱藏與恢復，飛入、捲動與連續投入，完成播報與Undo後再播報，投影負向控制）並以5個變異確認會FAIL。GitHub手動Full：[Tests #341](https://github.com/tt-chin/yakyujinsei/actions/runs/46277189307)（`58494a0`）PASS 152/152，全8 batch與aggregate成功（`expected`／`acceptedPass` 152）；其後只加入本BACKLOG記錄。PR #160（→dev）待合併；Preview與iPhone Safari實機（快速連點、Undo／Reset後標記一致）未確認。
-  - 同PR補正（2026-11-30，使用者指定）：手機／短視窗不再隱藏姓名補足行，恢復顯示既有守位、投手角色、選手類型與天才印記；寬PC仍為行內顯示。純CSS顯示修正（R2表示例外），無狀態／RNG改動，併入2.3.3。補充shell E2E的SP／MR／CL／DH／SS與角色缺省、7種視窗及標準／大字檢查。更新摘要檢查、design-tokens-06（11項）、E2E語法及diff檢查PASS；shell E2E為BLOCKED（環境Chromium執行檔缺失，下載被403阻擋），Preview與Safari未確認。先前Full #341只對應原58494a0，不涵蓋本補正。
-  - 補正PR #161（2026-11-30，PR #160 code owner留言，使用者授權另開PR）：A′暫時隱藏的解除依投入方式區分。滑鼠投入維持「指標移出原列或焦點移到他處」；鍵盤（Enter／Space）投入只在焦點離開原列時解除（Tab或blur到document），只移動滑鼠不解除。原實作的`pointermove`與`focusin`共用判斷，以留言的三步驟在`7cd6c60`重現（新E2E斷言FAIL）。`allocation-presentation.js`記錄投入方式（只計可投入列的Enter／Space），併入2.3.3。`ui-redesign-allocation-e2e`補滑鼠只移動指標、鍵盤Enter＋Tab、Space＋blur、上限列Enter後無pointerdown的click；6個負向控制均exit 1／`ERR_ASSERTION`（「指標移動永不解除」在補滑鼠檢查前未被抓到：原測試點擊「元に戻す」時已先以focusin解除）。本機驗證（2026-11-30，macOS＋Brave，非CI，`90c4caf`＋本補正，與dev `bb1eabb`同tree）：Quick 120 PASS／0 FAIL（含`ui-redesign-shell-e2e` PASS）；`game-view-dom-e2e`（vs `4f39a73`）、`display-preferences-e2e`（基準`489430d`）、`trait-display-e2e`、`player-random-name-e2e`、`hof-first-ballot-e2e`、`design-tokens-09-e2e`個別PASS。GitHub手動Full未執行；Preview與iPhone Safari未確認。
-  - 完成條件：本項先實作，COPY-02第2批（PR #158）在其後實作。屬R2純顯示變更（不改資料、計算規則、事件順序、RNG）；版本依合併順序採番。本機相關E2E與Quick；320px＋大きめ＋7顆投入同一能力不換行、不重疊、列高不變；四種主題、`prefers-reduced-motion`；Preview以iPhone Safari確認快速連點與Undo／Reset後標記一致。
-  - 依據：[提案](tasks/DICE_ALLOCATION_VISUAL_PROPOSAL.md) §5、§6、§8。
-
-### 2.7 版面改版（1項）
+### 2.6 版面改版（1項）
 
 - [ ] **UI-STAT-LAYOUT-01** — `DECIDED / NOT_IMPLEMENTED`（2026-11-29）。
   - 現況：成績表版面改版的提案與 POC 截圖（[提案](tasks/STAT_LAYOUT_PROPOSAL.md)，PR #159）。參考 MLB.com、CPBL 官網的欄位排列，以及愛爾達、緯來轉播字卡的排列方式，不使用其配色與標誌。code owner 決定（PR #159 留言，提案 §8）：採B＋C混用。桌機左欄與手機摘要用C1；手機的年度別與引退年表用C2（打序卡式，點開看完整成績）；桌機年表與共有画像用B（表格、不分頁）。C3暫緩，C2′不採用；不新增`lv`等存檔欄位；配色採(a)，保留主題機制；引退年表標題沿用COPY-02第2批（#158）的「キャリア年表（プロ成績）」。
@@ -91,6 +79,8 @@
   - 依據：[提案](tasks/STAT_LAYOUT_PROPOSAL.md) §2（現行資料限制）、§5（影響測試）、§8（決定）。
 
 ## 3. 文件與歷史索引
+
+- 2026-12-04結案：**UI-DICE-ALLOC-01**。配點視覺、讀屏及鍵盤／滑鼠預覽補正經 [PR #160](https://github.com/tt-chin/yakyujinsei/pull/160)（`bb1eabb`）及 [PR #161](https://github.com/tt-chin/yakyujinsei/pull/161)（`d2645a2`）併入dev；2.3.6統合版通過手動Full #348，使用者回報實機驗收完成。原始驗證與完成條件見[結案前記錄](https://github.com/tt-chin/yakyujinsei/blob/3a8ddac370bdc92ab8f362123e6127ec36bd59b0/BACKLOG.md#26-配點畫面視覺改善1項)。
 
 - 已完成80項的ID、結案範圍、歷史PASS／FAIL、開發過程與原始量測，保留於[整理前固定Git版本](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/BACKLOG.md)。不在待辦檔重複收錄已完成清單。
 - 2026-11-28結案：TEST-DISPLAY-ENTER-TIMEOUT-01 由 PR #137（`3a4495d`）修正並併入dev（`158ffff`）；原因、修正與負向控制見該commit的BACKLOG條目與PR說明。
