@@ -36,7 +36,12 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.equal((ply01Rules.join('\n').match(/var\(--fs-[\w-]+\)/g)||[]).length,1,'PLY-01 #bd-number font site');
   assert.deepEqual([...styles['fa-market.css'].matchAll(/font-size:var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-md','--fs-md'],'FA comparison reuses three font sites after removing the sort select');
   assert.match(styles['fa-market.css'],/\.fa-sort-button\{[^}]*font:inherit;/,'header buttons inherit the shared table font');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
+  const report=styles['bug-report.css'];
+  const metadata=report.match(/(?:^|\n)\.bug-report-metadata\{([^}]+)\}/);
+  assert.ok(metadata,'bug report metadata rule');
+  assert.match(metadata[1],/(?:^|;)font-size:var\(--fs-sm\)(?:;|$)/,'bug report version and seed use the shared small font');
+  assert.deepEqual([...report.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm'],'one shared bug report font site');
+  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
   const header='#bd-grid[data-pitcher="true"] :is(#bd-sal,#bd-tj-gauge){font-size:clamp(10px,2.8vw,var(--fs-lg))}';
   assert.equal(styles['game-shell.css'].split(header).length,2,'one approved responsive four-column font rule');
   const used=[...original.replace(header,header.replace('var(--fs-lg)','')).matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]);
@@ -92,7 +97,11 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.equal((rule[1].match(/gap:var\(--space-xs\)/g)||[]).length,1,'one explicit existing spacing token');
   const review=styles['career-review.css'];const added=[...review.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);assert.equal(added.length,16,'season disclosures and salary-detail control add five approved spacing-token sites');assert.deepEqual(added.filter(n=>!(n in rootTokens)),[],'undefined phase-5 spacing token');
   assert.equal([...ply01Rules.join('\n').matchAll(/var\((--space-[\w-]+)\)/g)].map(x=>x[1]).filter(isSpace).length,5,'PLY-01 spacing sites');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
+  const report=styles['bug-report.css'];
+  const reportSpacing=[...report.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
+  assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm','--space-xs','--space-md','--space-lg','--space-lg','--space-xs'],'bug report uses ten shared spacing sites');
+  assert.deepEqual(reportSpacing.filter(n=>!(n in rootTokens)),[],'undefined bug report spacing token');
+  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
   const used=[...original.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.doesNotMatch(styles['decision-presentation.css'],/#decision-summary|#decision-question/,'approved removal of summary placeholder styles');
   assert.match(styles['decision-presentation.css'],/#decision-jump\{[^}]*font-size:calc\(var\(--fs-6xl\) \* \.8\)/,'80% arrow uses the shared size token');
