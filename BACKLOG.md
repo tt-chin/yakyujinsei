@@ -4,8 +4,9 @@
 
 ## ゲーム内不具合報告（2.4.0）
 
-- 画像アップロードを削除した2.4.0のローカル検証はAPI 11グループ、ブラウザー90断言PASS。dev作業ツリーに保持し、commit／push／Preview反映は未実施。
+- 画像アップロードを削除した2.4.0のローカル検証はAPI 11グループ、ブラウザー90断言PASS。2.4.0はdevへpush済み（8f4f187）。Previewでの実送信は未確認。
 - `8f4f187`ではQuickの`award-identity-policy.test`（`main.js`の承認済み接続一覧に不具合報告のimport／初期化がない）と`design-tokens-06.test`（`bug-report.css`の字級1・間隔10か所で総数82≠81、241≠231）がFAIL（未変更の`8f4f187`で再現）。`fix/copy-02-batch2-impl`で、2.4.0仕様どおりの2行を承認一覧へ追加し、`bug-report.css`のtokenを個別に厳密断言して総数から除外（製品コード不変、版号不変）。3つの負向制御（間隔・字級tokenの追加、`main.js`の1行追加）は新しい断言でFAIL。
+- devの修正コミット `11e9aeceaa7bc90105614b4550742e8495322f18` は [Quick #353](https://github.com/tt-chin/yakyujinsei/actions/runs/47444915306) 成功、[手動Full #354](https://github.com/tt-chin/yakyujinsei/actions/runs/47447618695) 162/162 PASS。PR #163は最新devを取り込み、重複した回報テストの修正を統合し、COPY-02の比較検証を保持。マージ後のPR差分は#354の対象外で、最終SHAのGitHub手動Fullは未確認。
 - [ ] 管理者の固定受信先と送信ドメインは設定済み（ユーザー報告）。環境別D1 bindingと残りのPages設定を確認する。[設定・保守手順](ops/bug-reports/README.md)。
 - [ ] 設定後のPreviewで実際のD1保存と管理者通知、Reply-To、受理番号を確認。mockを実保存／実寄信PASSと扱わない。
 - [ ] 実機iPhone Safariでフォーム入力・送信、鍵盤中のスクロール、縦横・URLバー変化を受入。ローカルChromeの手機幅は代替の模擬検証のみ。
