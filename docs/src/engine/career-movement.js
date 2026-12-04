@@ -137,7 +137,7 @@ function careerMovementRules({getState,LV,PATHS,careerSession,faMarket,crossOffe
     if(longContract){
       choose('球団面談：成績が現レベルの基準に届かず、降格させる方針だという',[
         {t:acceptText,main:true,f:doDemote},
-        {t:'長期契約の条項を盾に降格を拒否する',warn:true,s:'「チームの癌」が発動。翌年に結果を出せば返上、出せなければ悪評がさらに悪化',f:()=>{const S=getState();
+        {t:'長期契約の条項を盾に降格を拒否する',warn:true,s:'「チームの癌」が発動。来季に結果を出せば返上、出せなければ悪評がさらに悪化',f:()=>{const S=getState();
           S.demotionRefused=true;
           if(!S.traits.cancer&&!S.traits.franchise&&!S.traits.intlace){ S.traits.cancer=true;
             card('bad','隠し特性解放：チームの癌','契約条項を持ち出して降格を拒否。首脳陣は呆れ、仲間も陰でざわつく――居場所は守ったが、ロッカールームの信頼を失った。'); }

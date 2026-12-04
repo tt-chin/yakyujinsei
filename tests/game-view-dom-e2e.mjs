@@ -1,7 +1,7 @@
 import {TEAM_NICKNAMES} from '../docs/src/data/team-nicknames.js';
 import {projectDisplayNameCopy} from './support/display-name-comparison.mjs';
 import {baselineNeedsCopy01Batch2,projectCopy01Batch2} from './support/copy-01-comparison.mjs';
-import {baselineNeedsCopy02Batch1,projectCopy02Batch1} from './support/copy-02-comparison.mjs';
+import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
 import {projectVerifiedNpbRegistrationSelfContained} from './support/npb-registration-comparison.mjs';
 import {sourceText} from './support/source-text.mjs';
 // No project dependency: pass --playwright=<installed package directory> when needed.
@@ -33,7 +33,7 @@ const projectNames=!execFileSync('git',['show',`${baselineRef}:docs/src/engine/a
 // COPY-01 batch 2 (2.2.1): baselines without the new wording get the approved copy projection on the candidate side only.
 const copy01=baselineNeedsCopy01Batch2(baselineRef,root);
 // COPY-02 batch 1 (2.3.2): same rule for the approved narrative wording.
-const copy02=baselineNeedsCopy02Batch1(baselineRef,root);
+const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root));// batch 1 (2.3.2) and batch 2 (2.4.1)
 // 1.14.1 added the credits menu button; older baselines lack it (see dom-snapshot.mjs).
 const credits1141=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="board-credits"');
 const menu1163=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="board-bug-report"');
@@ -76,7 +76,7 @@ window.__projectYearHistoryLog=()=> (${projectLegacyYearHistory.toString()})(gam
       if(!baseline)content+=`\nimport {honorScoreFor as __oldHonor} from '/hof-oracle/hall-of-fame-policy.js';\nwindow.__verifyFranchise=${verifyFranchiseGrant.toString()};window.__projectFranchise=${projectFranchiseField.toString()};\nwindow.__projectHofLog=${projectHofLog.toString()};window.__hofDisplay=()=>Object.fromEntries(['MLB','NPB','KBO','CPBL'].filter(b=>S.stats[b]).map(b=>[b,{current:tierOf(b),old:hallOfFameTier({baseScore:careerScoreFor(S.stats[b],S.pos),honor:__oldHonor({bucket:b,honors:S.honors,position:S.pos,intlCount:S.intlCount||0,franchise:S.traits.franchise,awardState:S}),thresholds:TIER_TH[b],leagueName:LG_N[b]}),label:LG_N[b]}]));`;
       if(!baseline)content+='\nwindow.__projectDisplayNameCopy='+(projectNames?projectDisplayNameCopy.toString():'null')+';window.__approvedMrTeamNames='+JSON.stringify(TEAM_NICKNAMES)+';window.__mrDisplayPair=()=>{if(!S.traits.mrteam)return null;const expected=\'ミスター\'+(typeof S.mrTeamName===\'string\'&&Object.hasOwn(window.__approvedMrTeamNames,S.mrTeamName)?window.__approvedMrTeamNames[S.mrTeamName]:\'\');if(displayTrait(\'mrteam\')!==expected)throw Error(\'MR_COPY_CONTRACT\');return[expected,teamNick(S.mrTeamName||\'\')+\'ミスター\'];};\nwindow.__projectMenu1163='+projectMenu1163.toString()+';window.__projectEventBadges='+projectEventBadges.toString()+';window.__expectEventBadge='+eventBadge+';window.__expectJersey='+jersey+';window.__projectJerseyBoard='+projectJerseyBoard.toString()+';window.__expectMenu1163='+menu1163+';window.__expectBrowserSave=true;window.__expectIncomeDisplay=true;window.__expectIntlHistory=true;window.__expectInjuryRisk=true;window.__expect1140='+championmaker+';window.__expect1141='+credits1141+';window.__expectDesignTokens02='+designTokens02+';window.__expectDesignTokens06='+designTokens06+';window.__projectChampionmaker='+projectChampionmakerState.toString()+';window.__champTeams='+JSON.stringify(JP_DATA.teams.map(({teamId,org})=>({teamId,org})))+';';
       if(!baseline)content+='\nwindow.__projectCopy01='+(copy01?projectCopy01Batch2.toString():'null')+';';
-      if(!baseline)content+='\nwindow.__projectCopy02='+(copy02?projectCopy02Batch1.toString():'null')+';';
+      if(!baseline)content+='\nwindow.__projectCopy02='+(copy02??'null')+';';
       if(npbRegistration234)content+=baseline?'\nwindow.__recordNpbLegacy=true;':'\nwindow.__projectNpbRegistration='+projectVerifiedNpbRegistrationSelfContained.toString()+';';
       if(!baseline&&headerType234)content+="\nwindow.__headerTypeOmitted=()=>playerType()==='発展途上型';";
       if(!baseline&&amateur235)content+="\nimport {formatAmateurResultLine as __formatAmateur235} from '/src/ui/amateur-result-format.js';\nwindow.__amateurFormat235=__formatAmateur235;";

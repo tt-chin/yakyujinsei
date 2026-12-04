@@ -61,7 +61,7 @@ const {CareerRetirement:OldRetirement}=await import('data:text/javascript;base64
 const positionCases=[{pos:'P',role:'SP'},{pos:'P',roleYears:{SP:2,MR:2,CL:2}},{pos:'P',roleYears:{SP:3,MR:2,CL:1}},{pos:'P',roleYears:{SP:4,MR:1}},{pos:'IF',dpos:'SS'},{pos:'IF',dposYears:{SS:2,'2B':2,'3B':2}},{pos:'IF',dposYears:{SS:3,'2B':2,'3B':1}},{pos:'IF',dposYears:{DH:2}},{pos:'IF',dposYears:{DH:2,'—':2}},{pos:'IF',dposYears:{SS:2,'2B':2,DH:2}}];
 for(const state of positionCases){
  const before=structuredClone(state),args={getState:()=>state,DPN:{SS:'遊撃手','2B':'二塁手','3B':'三塁手',DH:'指名打者'},POSN:{IF:'内野手'},rng:{R:()=>{throw Error('unexpected RNG');},ri:()=>{throw Error('unexpected RNG');}}};
- const old=new OldRetirement(args).primaryPos(),expected=old.replace(/^スインガー\(/,'スイングマン(').replace(/^ツールマン\(/,'ユーティリティープレーヤー(');
+ const old=new OldRetirement(args).primaryPos(),expected=old.replace(/^スインガー\((.*)\)$/,'スイングマン（$1）').replace(/^ツールマン\((.*)\)$/,'ユーティリティープレーヤー（$1）'); // COPY-02 batch 2 (2.4.1): full-width parentheses.
  assert.equal(new CareerRetirement(args).primaryPos(),expected);assert.deepEqual(state,before);
 }
 console.log('PASS '+positionCases.length+' NAME primary-position boundary/missing/DH cases; no state/RNG changes');

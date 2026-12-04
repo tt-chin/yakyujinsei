@@ -11,6 +11,7 @@ import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs
 import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 import {assertSameCareer} from './support/first-difference.mjs';
 import {allocationComparisonHook} from './support/allocation-comparison.mjs';
+import {revertCopy02Batch2Source} from './support/copy-02-comparison.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='eddc464d27087263d57665ade818930db8f58f25';
 const out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-allocation'));await mkdir(out,{recursive:true});
@@ -31,9 +32,10 @@ async function action(a,b,operation){for(const p of [a,b])await p.evaluate(op=>{
 let failure;
 try{
  // The growth module itself must remain byte-for-byte (newline-normalized) unchanged, except the one
- // approved UI-DICE-ALLOC-01 line that outputs the existing hist read-only for the dice markers.
+ // approved UI-DICE-ALLOC-01 line that outputs the existing hist read-only for the dice markers,
+ // and the approved COPY-02 batch 2 (2.4.1) wording mapped back.
  const diceMarkerLine="        if(dice)r.dataset.allocatedDice=hist.filter(h=>h.abilityKey===k).map(h=>h.spent).join(',');\n";
- const core=(await readFile(path.join(root,'docs/src/engine/player-ability.js'),'utf8')).replaceAll('\r\n','\n');assert.equal(core.split(diceMarkerLine).length,2,'approved dice marker line once');assert.equal(core.replace(diceMarkerLine,''),execFileSync('git',['show',`${baseline}:docs/src/engine/player-ability.js`],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n'));
+ const core=revertCopy02Batch2Source('player-ability.js',(await readFile(path.join(root,'docs/src/engine/player-ability.js'),'utf8')).replaceAll('\r\n','\n'));assert.equal(core.split(diceMarkerLine).length,2,'approved dice marker line once');assert.equal(core.replace(diceMarkerLine,''),execFileSync('git',['show',`${baseline}:docs/src/engine/player-ability.js`],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n'));
  for(const pos of ['P','IF']){
   const {c,p}=await open(pos),reference=await open(pos,true);await equal(p,reference.p,'initial natural dice');await raised(p);
   await p.emulateMedia({reducedMotion:'reduce'});await raised(p);assert.equal(await p.locator('.die.active').evaluate(e=>getComputedStyle(e).transitionDuration),'0s','reduced motion retains the static cue without animation');await p.emulateMedia({reducedMotion:'no-preference'});

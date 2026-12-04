@@ -46,3 +46,63 @@ export function projectCopy02Batch1(text,file){
   return text;
 }
 export const revertCopy02Batch1Source=(file,text)=>projectCopy02Batch1(text,file);
+
+// COPY-02 batch 2 (2.4.1): approved terminology (サイコロ／潜在能力上限／来季／全角括弧) only.
+// Same contract as batch 1, but some fragments differ between source and rendered text (template
+// values, <b> tags), so rendered mode adds a text-only pair and one scoped rule. primaryPos() (the full-width
+// parentheses) is drawn only on the share-image canvas, never in the DOM, so it has no rendered-mode rule.
+export const COPY_02_BATCH2_MARKER='来季に結果を出せば返上';
+
+export function baselineNeedsCopy02Batch2(ref,root){
+  try{execFileSync('git',['grep','-q','-F',COPY_02_BATCH2_MARKER,ref,'--','docs/src'],{cwd:root,stdio:'ignore'});return false;}
+  catch(error){if(error.status===1)return true;throw error;}
+}
+
+export function projectCopy02Batch2(text,file){
+  if(typeof text!=='string')throw Error('COPY_02_STRING_REQUIRED');
+  const table={
+  'player-ability.js':[
+    ['シーズン前にサイコロを1個自動で振り','シーズン前にダイスを1個自動で振り'],
+    ['<b class="up">+5</b>（潜在能力上限 +10 → ${S.pot[k]}）','<b class="up">+5</b>(最大潜在力+10 →${S.pot[k]}）'],
+    ['今後、トレーニングのサイコロは','今後、トレーニングダイスは'],
+  ],
+  'season-phases.js':[
+    ['今後、すべてのトレーニングのサイコロが','今後、すべてのトレーニングダイスが'],
+  ],
+  'career-retirement.js':[
+    ["'スイングマン（'+list.slice(0,2).join('、')+'）'","'スイングマン('+list.slice(0,2).join('、')+')'"],
+    ["'ユーティリティープレーヤー（'+noDH.join('、')+'）'","'ユーティリティープレーヤー('+noDH.join('、')+')'"],
+    ['キャリア年表（プロ成績）','キャリア年表 (キャリアの実績)'],
+  ],
+  'player-injury.js':[
+    ['（来季全休・能力も再低下）','（翌年全休・能力も再低下）'],
+    ['その場で断裂。来季は','その場で断裂。翌年は'],
+    ['<b class="dn">来季はシーズン全休</b>となる。','<b class="dn">来季開幕にも間に合わない</b>（翌季全休）。'],
+  ],
+  'career-movement.js':[
+    ['「チームの癌」が発動。来季に結果を出せば返上','「チームの癌」が発動。翌年に結果を出せば返上'],
+  ],
+  };
+  if(file===undefined){
+    for(const pairs of Object.values(table))for(const [current,old] of pairs)text=text.split(current).join(old);
+    text=text.split('医師は首を横に振った。来季はシーズン全休となる。').join('医師は首を横に振った。来季開幕にも間に合わない（翌季全休）。');
+    // 大器晩成 only: 天才 (season-phases.js) already used this format before batch 2.
+    text=text.replace(/潜在能力を再評価：[^。]*。/g,m=>m.split('（潜在能力上限 +10 → ').join('(最大潜在力+10 →'));
+    return text;
+  }
+  const pairs=table[String(file).split('/').pop()];
+  if(!pairs)return text;
+  for(const [current,old] of pairs){
+    if(text.split(current).length!==2)throw Error('COPY_02_SOURCE_PAIR_NOT_ONCE '+file+': '+current.slice(0,20));
+    text=text.replace(current,()=>old);
+  }
+  return text;
+}
+export const revertCopy02Batch2Source=(file,text)=>projectCopy02Batch2(text,file);
+
+// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 2
+// first, then batch 1), for E2Es that inject it into the page; null when the baseline has both.
+export function copy02ProjectionSource(batch1,batch2){
+  if(!batch1&&!batch2)return null;
+  return '(text=>('+(batch1?projectCopy02Batch1.toString():'t=>t')+')(('+(batch2?projectCopy02Batch2.toString():'t=>t')+')(text)))';
+}

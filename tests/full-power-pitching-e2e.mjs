@@ -14,6 +14,7 @@ import {withApprovedSchoolChanges} from './support/approved-school-oracle.mjs';
 import {productionFunction} from './retirement-hof-test-support.mjs';
 import {APPROVED_PHOENIX_ROUTE,withApprovedPhoenixControl,phoenixAwardProbe,assertApprovedPhoenixCareer} from './support/first-difference.mjs';
 import {injectOverlayHook} from './support/overlay-hook.mjs';
+import {revertCopy02Batch2Source} from './support/copy-02-comparison.mjs';
 // --part splits the Full run into separate manifest entries; omitted runs every case as before.
 const part=arg('part'),inPart=group=>part===undefined||part===group;
 if(part!==undefined&&!['fixtures','yakyo-test-001','jp3-pitcher-02'].includes(part))throw Error('Unknown --part='+part);
@@ -27,7 +28,8 @@ const current=await readFile(new URL('../docs/src/engine/game.js',import.meta.ur
 const canonical=s=>s.replaceAll('\r\n','\n');
 // Phase 34 (§2mm) moved phasePre into the SeasonPhases factory: restore the game.js text by removing each inserted state read
 // by exact string and count, then dedent, in place of the game.js wrapper line (the text after it stays). The prior side is unchanged.
-const seasonPhases=canonical(await readFile(new URL('../docs/src/engine/season-phases.js',import.meta.url),'utf8'));
+// COPY-02 batch 2 (2.4.1): map the approved 天才 wording back on the current side only.
+const seasonPhases=canonical(revertCopy02Batch2Source('season-phases.js',await readFile(new URL('../docs/src/engine/season-phases.js',import.meta.url),'utf8')));
 const restoredPhasePre=()=>{let text=productionFunction('phasePre',seasonPhases).split('\n  return {')[0];for(const [read,count] of [['\n    const S=getState();',1],['const S=getState();',7],['\n    markSeasonStart(S); /* INJ-UI-01：tmpInj リセット済みの印（本セッションのみ、S 不変）。 */',1]]){assert.equal(text.split(read).length,count+1,'phasePre state reads: '+JSON.stringify(read));text=text.replaceAll(read,'');}return text.replace(/^  /gm,'');};
 const phasePreWrapper='function phasePre(){return seasonPhases.phasePre();}';
 // Phase 39 (§2rr) moved tjAccrue/tjCap into PlayerInjury as accrueTj/tjGaugeLimit: restore the game.js text the same way (remove the
