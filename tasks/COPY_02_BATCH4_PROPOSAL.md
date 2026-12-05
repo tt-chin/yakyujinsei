@@ -201,3 +201,65 @@
 | 92 | `:163` | 選項 | 穏やかに別れる | （維持） |  |
 | 93 | `:165` | カード標題 | 破局 | （維持） |  |
 | 94 | `:165` | カード本文 | <b class="hl">${ex}</b>のストーリー投稿は真っ黒な画面だけ。ファンは誰のせいか察していた。 | （維持） |  |
+
+## 10. E 群（引退・共有画像）的實際對象（2026-12-05）
+
+code owner 指定 E 群為第 4 批的下一群（2026-12-05，對話中）。本節只定對象與再分群；改寫前後文案與手機畫面於對象確認後另行提出（同 A 群）。
+
+- 基準同 §1：`dev` `a3c613839f7f5accb01a5455a9e2d1d6ec3c7a08`（dev 未再前進；PR #170 只改 `player-romance.js`，不影響 E 群）。以 `tools/copy-inventory/scan.mjs` 在該版本的乾淨 checkout 重掃，總數與 §1 一致（3,459 筆，稽核檔 SHA-256 `eacc6f27…c62`）。行號以此為準。
+- 存檔編碼拒絕已引退的狀態（`engine/browser-save-codec.js:73` `s.done!==false`），引退畫面的卡片不會存入存檔，沒有 A 群的「舊存檔顯示當時文案」問題。`ui/trait-result-card.js` 例外：它裝飾整個遊戲中的「隠し特性解放」卡片，不只出現在引退畫面。
+
+### 10.1 筆數
+
+| 模組 | NOT_COVERED DISPLAY | 不列入（§10.3） | 列入 | JUDGMENT（參考） |
+|---|---|---|---|---|
+| `engine/career-retirement.js` | 148 | 15 | 133 | 12 |
+| `ui/career-review.js` | 40 | 0 | 40 | 7 |
+| `ui/share-image.js` | 23 | 12 | 11 | 1 |
+| `ui/trait-result-card.js` | 14 | 0 | 14 | 13 |
+| `ui/career-record.js` | 10 | 0 | 10 | 0 |
+| `ui/retirement-stats-view.js` | 4 | 1 | 3 | 0 |
+| 計 | **239** | **28** | **211** | 33 |
+
+COVERED（COPY-01 稽核範圍內）另有 11 筆（`career-retirement.js` 2、`career-record.js` 5、`share-image.js` 4），不重列。
+
+### 10.2 建議再分三小群
+
+列入 211 筆是 A 群（94 筆）的兩倍以上，建議依內容性質再分三小群，每小群各自提出改寫對照、審查、實作（各為 R2／PATCH）。
+
+| 小群 | 內容 | 位置 | 筆數 | 掃描旗標與讀碼觀察 |
+|---|---|---|---|---|
+| E1 引退敘事 | 「引退の日」儀式（評價階級×聯盟）、殿堂入り投票與歷史に残る名選手本文、評価の内訳、國際大會・代表の栄誉、隠し特性（弱小校の星、頑張り屋）本文、第二の人生、位置名與守備稱號片語 | `career-retirement.js:27`～`:177`（`:67`～`:71` 除外） | 68 | 「あなた」`:89`（3 筆）、`:133`、`:174`；非日文用字多筆（實作前逐一確認） |
+| E2 ファン掲示板 | 引退スレ的句庫（評價階級別）與條件句（特性、戀愛、海外、WBC 等） | `career-retirement.js:67`～`:71`、`:255`～`:284` | 45 | 日本網路用語（草、ガチ、残当等）；AGENTS §4 的「指定時は日本のネット用語」適用，審查重點與 E1 不同 |
+| E3 表・回顧・共有画像・特性卡 | 引退畫面的表格標籤、タイトル、キャリアプロフィール、共有操作；野球人生の振り返り；共有画像；特性卡補足說明；階級名 | `career-retirement.js:185`～`:315`；`career-review.js`；`share-image.js`；`trait-result-card.js`；`career-record.js`；`retirement-stats-view.js` | 98 | 敬體：`trait-result-card.js:30`～`:33`（系統說明）、`career-review.js:47`、`:54`（操作提示）、`career-retirement.js:196`（掃描未標，讀碼確認） |
+
+建議順序：E1 → E2 → E3（玩家每局必看的敘事先行；E3 多為標籤，與測試及其他項目的耦合最多，見 §10.4）。
+
+### 10.3 不列入（28 筆）
+
+| 位置 | 筆數 | 理由 |
+|---|---|---|
+| `career-retirement.js:71`（FAN[4] 4 句）、`:90`（CPBL 引退の日）、`:169`（第二の人生第 1 案）、`:177` 的「お疲れさまでした」、`:299` 的「画像を作成できませんでした。…」 | 8 | 第 1 批已改寫或決定保留（§8-5） |
+| `career-retirement.js:37`、`:45`（全形括號）、`:185`、`:188`；`share-image.js:334`、`:348`（キャリア年表標題） | 6 | 第 2 批已改或已核准 |
+| `career-retirement.js:274`（「残当」）、`:310`（リプレイURL）；`share-image.js:241`（野球人生シミュレーター・引退記念） | 3 | 第 3 批 #17、#20 決定維持 |
+| `share-image.js:116`、`:117`（主要4リーグ一軍通算） | 2 | COPY-01 #029 已核准 |
+| `share-image.js:335`、`:353`（年表欄名 年／年齢／チーム／成績）、`retirement-stats-view.js:21`（「{聯盟}通算」） | 8 | UI-STAT-LAYOUT-01 第 2 批（2.7.0）決定的欄名與標示；網頁與画像須一致，改動應隨該項 G1 校對處理 |
+| `career-retirement.js:132`「歴史に残る名選手」（卡片標題的特性名部分） | 1 | 標題經 `ui/trait-result-card.js:15`～`:17` 解析並比對 `displayTrait`（同第 1 批 #5） |
+
+### 10.4 改寫時須同步的耦合
+
+- **`career-retirement.js:87`、`:100`（JUDGMENT，未計入 211 筆）**：CPBL／MLB 最高評價的「引退の日」本文。`:87` 含「あなた」。`ui/career-review.js:59` 的 `farewell()` 以 3 個子字串把打者版換成投手版（第 3 批 #23 已指出），兩者須在同一 PR 同步修改，否則投手會顯示「最後の打席」。建議列入 E1，以「同步修改 `farewell()`，並以投手、野手各一例驗證」為條件。
+- **`ui/trait-result-card.js:28`、`:30`**：以 regex `/次回/`、`/最低2点/`、`/故障リスク/`、`/(追加効果|記念称号)/` 判斷本文是否已含說明；改寫 `:30` 的「記念称号」句或特性效果文時，關鍵字須保留或同步修改 regex。
+- **`career-retirement.js:109` `HOF_CFG`**：殿堂名稱 `n`（台湾プロ野球殿堂等）只用於顯示；聯盟稱呼 `lg`（「台湾プロ野球」「メジャーリーグ」）則存入 `S.legendLeague`（`:130`）與 `S.hofInfo`（`:122`），供 `:133` 本文、`engine/trait-policy.js:26` 的特性顯示名（「{lg}歴史に残る名選手」，`trait-result-card.js` 以此比對標題）及 `share-image.js:146` 使用。`lg` 建議維持；若要改，須確認上述各處一致。
+- **卡片標題**：`殿堂入り投票`、`第二の人生`、`キャリアプロフィール`、`評価の内訳`、`国際大会・代表の栄誉`、`通算評価` 等被多個 E2E 與 DOM 快照當作選取條件（`hof-first-ballot-e2e`、`stat-layout-retirement-e2e`、`game-view-dom-e2e`、`dom-snapshot` 等）；`引退の日`、`引退する`、`通算評価` 另由 `career-review.js` 比對（JUDGMENT）。比照 A 群，標題列入但建議維持，只有語感明顯不自然時才提出改寫。
+- **歷史比對**：改寫後比照第 1、2、4 批，於 `tests/support/copy-02-comparison.mjs` 加入 E 群的新舊對照；是否被固定 seed 比對到達，於實作時實測。
+
+### 10.5 E 群以外的發現（不在本群處理）
+
+- **「KBOフューチャース」**：KBO 二軍聯盟（Futures League）的日文通稱是「フューチャーズ」，現行寫法疑為誤植。正本在 `engine/league-catalog.js:23`（COPY-02 範圍外的主資料），`ui/career-record.js:11`、`CURRENT_SPEC.md`（`:13`、`:73`、`:224`）及 3 個測試（`information-architecture.test`、`stat-summary.test`、`ui-redesign-review-e2e`）使用同一字串。需另案決定是否更正（涉及主資料，可能影響聯盟名的顯示與比對）。
+
+### 10.6 待決事項
+
+1. E 群是否依 §10.2 分為 E1／E2／E3，順序是否採 E1 → E2 → E3。
+2. `career-retirement.js:87`、`:100` 是否依 §10.4 的條件列入 E1。
+3. 「KBOフューチャース」是否另立項目（§10.5）。
