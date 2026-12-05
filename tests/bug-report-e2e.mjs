@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import worker from '../docs/_worker.js';
 import {reportEnv} from './support/bug-report-env.mjs';
 import {instrumentRng} from './support/rng-instrument.mjs';
+import {VERSION} from '../docs/src/config.js';
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const root=path.resolve(fileURLToPath(new URL('../docs/',import.meta.url))),output=path.resolve('test-results/bug-report');
@@ -59,7 +60,7 @@ try{
     await p.waitForTimeout(300);const before=await p.evaluate(()=>window.__bugState()),saved=await storage(p);
     await p.evaluate(()=>history.replaceState(null,'','/?seed=WRONG-URL-SEED'));await open(p);
     check(await p.locator('#bug-report-seed').innerText()==='bug-report-fixed','actual active seed, never URL seed');
-    check(await p.locator('#bug-report-version').innerText()==='2.4.0','current version snapshot');
+    check(await p.locator('#bug-report-version').innerText()===VERSION,'current version snapshot');
     check(await p.evaluate(()=>document.activeElement.id)==='bug-report-title','initial heading focus');
     check(await p.locator('#bug-report-description').getAttribute('placeholder')==='どの画面で何が起きましたか？','Japanese prompt');
     check(await p.locator('#bug-report-privacy').count()===0&&await p.locator('#bug-report-email').getAttribute('aria-describedby')===null,'Email explanation removed without dangling aria reference');
@@ -90,7 +91,7 @@ try{
     await p.locator('#bug-report-send').evaluate(n=>{n.click();n.click();});await waitStatus(p,'受け付けました');mailFailure=false;
     check(env.BUG_REPORT_DB.rows("SELECT id FROM bug_reports WHERE status='ready'").length===readyBefore+1,'one accepted report despite double click/retry');
     check(mails.length===mailBefore+(width===844?0:1),'one mail or stored failure');
-    const row=env.BUG_REPORT_DB.rows("SELECT * FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0];check(row.seed==='bug-report-fixed'&&row.game_version==='2.4.0','snapshot stored');
+    const row=env.BUG_REPORT_DB.rows("SELECT * FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0];check(row.seed==='bug-report-fixed'&&row.game_version===VERSION,'snapshot stored');
     check(!('screen_name'in row)&&!('url'in row)&&!('save'in row),'no screen/URL/save collected');
     if(width===1280)check(mails.at(-1).reply_to==='player@example.invalid','valid optional Reply-To');else if(width===390)check(!('reply_to'in mails.at(-1)),'no Email no Reply-To');
     if(width===844)check(row.notification_state==='failed','mail failure still accepted');

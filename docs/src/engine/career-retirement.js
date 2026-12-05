@@ -33,7 +33,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
       if(es[0][1]>=tot/2)return roleName3(es[0][0]); /* 済み半数あり。 */
       /* 済み半数なし：スイングマン(主な2役を併記)。 */
       const list=es.map(e=>({SP:'先発',MR:'中継ぎ',CL:'抑え'}[e[0]]||'')).filter(Boolean);
-      return 'スイングマン('+list.slice(0,2).join('、')+')';
+      return 'スイングマン（'+list.slice(0,2).join('、')+'）';
     }
     const dy=S.dposYears||{}; const total=Object.values(dy).reduce((a,b)=>a+b,0);
     if(!total)return S.dpos?DPN[S.dpos]:POSN[S.pos];
@@ -41,7 +41,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     if(entries[0][1]>=total/2)return DPN[entries[0][0]]||entries[0][0]; /* 済み半数あり。 */
     const noDH=entries.filter(e=>e[0]!=='DH'&&e[0]!=='—').map(e=>DPN[e[0]]||e[0]);
     if(!noDH.length)return DPN['DH'];
-    return 'ユーティリティープレーヤー('+noDH.join('、')+')';
+    return 'ユーティリティープレーヤー（'+noDH.join('、')+'）';
   }
   function capTeam(bucket){ /* 当該リーグで最長在籍の球団、殿堂入り時の帽章にする。 */
     const S=getState();
@@ -225,7 +225,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
             return `<tr style="${cS}"><td>${r.y}</td><td>${r.age}</td><td class="career-team"><span>${r.tm}${r.p?"·"+r.p:""}</span></td><td>${s.G}</td><td>${s.PA}</td><td>${avg}</td><td>${obp}</td><td>${slg}</td><td>${ops}</td><td>${s.H}</td><td>${s.HR}</td><td>${s.RBI}</td><td>${s.SB}</td><td>${s.DEF>0?'+':''}${s.DEF||0}</td></tr>`;
           }
         }).join('');
-        card('','キャリア年表 (キャリアの実績)',`<div class="career-table-scroll"><table class="fin career-table">${head}${rows}</table></div>`);
+        card('','キャリア年表（プロ成績）',`<div class="career-table-scroll"><table class="fin career-table">${head}${rows}</table></div>`);
       }
     }
     let intlTable='';

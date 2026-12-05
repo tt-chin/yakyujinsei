@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readSourceText} from './support/source-text.mjs';
 import {revertNpbWindowCarry} from './support/npb-window-carry-source.mjs';
+import {revertCopy02Batch2Source} from './support/copy-02-comparison.mjs';
 import {execFileSync} from 'node:child_process';
 import {runInNewContext,createContext,runInContext} from 'node:vm';
 import {createContract,markSalaryPaid,appendExtension,contractNeedsRenewal} from '../docs/src/engine/contract-policy.js';
@@ -17,7 +18,8 @@ const yearFlowReporter=moduleSource=>{const head='  reportFlowOutcome(outcome){c
   assert.equal(moduleSource.split(head).length,2,'reportFlowOutcome head once');assert.equal(moduleSource.split(end).length,2,'reportFlowOutcome end once');
   const a=moduleSource.indexOf(head)+head.length;return 'function reportFlowOutcome(outcome){\n'+moduleSource.slice(a,moduleSource.indexOf(end,a))+'\n  const flowHooks={advance:null,endGame:null};';};
 const contractSource=readSourceText(new URL('../docs/src/engine/career-contract.js',import.meta.url));
-const movementSource=readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url));
+// COPY-02 batch 2 (2.4.1): the approved handleDemotion wording is mapped back by exact text, once.
+const movementSource=revertCopy02Batch2Source('career-movement.js',readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url)));
 // Phase 23: the factory's return line ends the last slice. Harnesses run these real bodies; getState comes from the vm context.
 const movementFunction=name=>productionFunction(name,movementSource).split('\n  return {')[0];
 // Phase 34 (§2mm): phasePre/phaseMid live in the SeasonPhases factory and are sliced the same way.

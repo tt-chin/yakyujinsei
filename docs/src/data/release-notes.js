@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.4.1｜2026/12/05",
+    "lines": [
+      "- 「サイコロ」「来季」など、ゲーム内の言葉づかいと括弧の表記をそろえました。",
+      "- 引退画面の年度別成績表の見出しを「キャリア年表（プロ成績）」に変更しました。"
+    ]
+  },
+  {
     "title": "2.4.0｜2026/12/04",
     "lines": [
       "- メニューに不具合報告フォームを追加しました。内容や任意の連絡先を入力できます。",

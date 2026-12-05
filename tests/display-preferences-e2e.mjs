@@ -5,7 +5,7 @@ import {allocationComparisonHook} from './support/allocation-comparison.mjs';
 import {TEAM_NICKNAMES} from '../docs/src/data/team-nicknames.js';
 import {projectDisplayNameCopy} from './support/display-name-comparison.mjs';
 import {baselineNeedsCopy01Batch2,projectCopy01Batch2} from './support/copy-01-comparison.mjs';
-import {baselineNeedsCopy02Batch1,projectCopy02Batch1} from './support/copy-02-comparison.mjs';
+import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
 import {sourceText} from './support/source-text.mjs';
 import {projectHofLog,removeEventBadges,removeJerseyDisplay} from './support/dom-snapshot.mjs';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
@@ -37,7 +37,7 @@ const championmaker=baselineNeedsChampionmakerProjection(baselineRef,root);
 const projectNames=!execFileSync('git',['show',`${baselineRef}:docs/src/engine/ability-evaluation-policy.js`],{cwd:root}).toString().includes('発展途上型');
 // COPY-01 batch 2 (2.2.1): baselines without the new wording get the approved copy projection on the candidate side only.
 const copy01=baselineNeedsCopy01Batch2(baselineRef,root);
-const copy02=baselineNeedsCopy02Batch1(baselineRef,root);// COPY-02 batch 1 (2.3.2), same rule
+const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root));// COPY-02 batch 1 (2.3.2) and batch 2 (2.4.1), same rule
 // Only pre-1.16 HOF baselines need the historical display projection.
 // Modern baselines keep all retirement markup strict and load no old oracle.
 const baselineHof=execFileSync('git',['show',`${baselineRef}:docs/src/engine/hall-of-fame-policy.js`],{cwd:root,maxBuffer:20*1024*1024}).toString();
@@ -241,7 +241,7 @@ try{
             const button=buttons.find(el=>el.innerText.trim().startsWith('通常投球'))||rows[0]||buttons.find(el=>/配分を確定|配分完了|次へ|完了/.test(el.innerText))||buttons.find(el=>/NPBドラフト|プロ志望|オファーを受ける|契約を結|指名を受け|入団/.test(el.innerText))||buttons[0];
             if(!button)throw new Error('No actionable choice');
             button.click();return {state,done:false,pro,jerseyCounts};
-          },{labels:TRAIT_LABELS,texts:TRAIT_TEXT,copySource:variant==='candidate'&&projectNames?projectDisplayNameCopy.toString():null,copy01Source:variant==='candidate'&&copy01?projectCopy01Batch2.toString():null,copy02Source:variant==='candidate'&&copy02?projectCopy02Batch1.toString():null,badgeSource:variant==='candidate'&&eventBadge?removeEventBadges.toString():null,jerseySource:variant==='candidate'&&jersey?removeJerseyDisplay.toString():null,amateurSource:variant==='candidate'&&amateur235?formatAmateurResultLine.toString():null});
+          },{labels:TRAIT_LABELS,texts:TRAIT_TEXT,copySource:variant==='candidate'&&projectNames?projectDisplayNameCopy.toString():null,copy01Source:variant==='candidate'&&copy01?projectCopy01Batch2.toString():null,copy02Source:variant==='candidate'?copy02:null,badgeSource:variant==='candidate'&&eventBadge?removeEventBadges.toString():null,jerseySource:variant==='candidate'&&jersey?removeJerseyDisplay.toString():null,amateurSource:variant==='candidate'&&amateur235?formatAmateurResultLine.toString():null});
           if(result.skip){jerseyTotals.skips++;continue;}
           if(result.pro)jerseyTotals.pro++;if(result.jerseyCounts){jerseyTotals.table+=result.jerseyCounts.table;jerseyTotals.season+=result.jerseyCounts.season;}
           records.push(result.state);

@@ -55,7 +55,7 @@ try{
     window.__traitDisplay.acquire('franchise','この球団での実績により取得。');window.__traitDisplay.acquire('mrteam','同じ球団での実績により取得。');
    },{pos,theme});
    const names=await p.evaluate(()=>window.__traitDisplay.labels());
-   assert.equal(names.type,'発展途上型');assert.match(names.position,pos==='P'?/^スイングマン\(/:/^ユーティリティープレーヤー\(/);
+   assert.equal(names.type,'発展途上型');assert.match(names.position,pos==='P'?/^スイングマン（[^（）]+）$/:/^ユーティリティープレーヤー（[^（）]+）$/);
    assert.equal(names.traits.mrteam,'ミスターストライプス');assert.equal(names.traits.franchise,'フランチャイズプレーヤー');
    for(const key of ['franchise','mrteam'])assert.equal(await p.locator('[data-trait-result="'+key+'"]').getAttribute('data-trait-name'),names.traits[key]);
    const before=await h.get(p),model=await p.evaluate(()=>window.__traitDisplay.model());

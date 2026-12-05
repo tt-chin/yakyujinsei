@@ -11,7 +11,7 @@ import {removeJerseyDisplay} from './support/dom-snapshot.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
-import {revertCopy02Batch1Source,projectCopy02Batch1} from './support/copy-02-comparison.mjs';
+import {revertCopy02Batch1Source,projectCopy02Batch1,revertCopy02Batch2Source,projectCopy02Batch2} from './support/copy-02-comparison.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(v=>v.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='ce5f73257fd4b0be6d3770fa943bb633baaad8c5',npb234=baselinePredatesNpbRegistration(baseline),out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-review'));await mkdir(out,{recursive:true});
 const hook=`\nwindow.__reviewDraws=[];careerRng.onDraw=value=>window.__reviewDraws.push({state:S.rngState,value});window.__phase3Pending=()=>choiceViews.get(S);window.__reviewTest={get:()=>({state:JSON.parse(JSON.stringify(S)),rng:window.__reviewDraws.slice()}),set:v=>Object.assign(S,v),season:()=>{board(2);},refresh:()=>gameView.careerReview?.render(S.done),retire:()=>endGame('規定の年齢に達し、現役生活を終えた。'),postResult:()=>card('info','季末後の結果','結果を読めます。'),results:()=>['シーズン成績','シーズン成績（シーズン途中の移籍）','シーズン終了','独立リーグ年間報酬','社会人給与'].forEach((title,i)=>{card('info',title,'既存結果の検証');[...document.querySelectorAll('#log .card')].at(-1).dataset.disclosureFixture=i;}),nextChoice:()=>choose('次の選択',[{t:'次のゲーム選択',f:()=>card('info','次の結果','結果')}]),farewell:()=>card('gold','引退の日','本拠地最終戦。最後の打席を前に観客は3分間の総立ち拍手。打席後に交代すると、全員がダッグアウトから出た。'),settle:()=>browserSave.settled()};window.__projectReview=${projectDecisionPresentation.toString()};`;
@@ -37,7 +37,7 @@ const withoutPly01=(file,text)=>{
  return [...(PLY01_CORE[file]||[]),...(INT01_CORE[file]||[]),...(YEAR_HISTORY_CORE[file]||[]),...(DICE_ALLOC_CORE[file]||[])].reduce((t,x)=>{assert.equal(t.split(x).length,2,file+' approved presentation insertion once');return t.replace(x,'');},text);};
 let failure;
 try{
- for(const file of ['src/engine/career-retirement.js','src/engine/season-settlement.js','src/engine/professional-season.js','src/engine/season-payment-policy.js','src/engine/player-ability.js'])assert.equal(withoutPly01(file,revertCopy02Batch1Source(file,(await readFile(path.join(root,'docs',file),'utf8')).replace(/\r\n/g,'\n'))),execFileSync('git',['show',baseline+':docs/'+file],{maxBuffer:30e6}).toString().replace(/\r\n/g,'\n'),file+' core unchanged');
+ for(const file of ['src/engine/career-retirement.js','src/engine/season-settlement.js','src/engine/professional-season.js','src/engine/season-payment-policy.js','src/engine/player-ability.js'])assert.equal(withoutPly01(file,revertCopy02Batch1Source(file,revertCopy02Batch2Source(file,(await readFile(path.join(root,'docs',file),'utf8')).replace(/\r\n/g,'\n')))),execFileSync('git',['show',baseline+':docs/'+file],{maxBuffer:30e6}).toString().replace(/\r\n/g,'\n'),file+' core unchanged');
  for(const stage of ['PRO','IND','CORP']){
   const p=await open('P');await p.evaluate(stage=>{window.__reviewTest.set({stage});window.__reviewTest.results();},stage);
   const cards=p.locator('[data-disclosure-fixture]'),details=cards.locator(':scope > details[data-reader-details]');
@@ -75,7 +75,7 @@ try{
     const birth=[...(firstYear?.children??[])].filter(node=>node.querySelector('h4')?.textContent==='選手誕生');
     if(birth.length!==1)throw Error('YEAR_HISTORY_BIRTH_CARD');
     log.prepend(birth[0]);
-    return log.outerHTML;},jersey?removeJerseyDisplay.toString():null);assert.equal(projectCopy02Batch1(await original(p,true)),await original(old,false),'every original retirement node/text preserved (COPY-02 batch 1 wording mapped back)');
+    return log.outerHTML;},jersey?removeJerseyDisplay.toString():null);assert.equal(projectCopy02Batch1(projectCopy02Batch2(await original(p,true))),await original(old,false),'every original retirement node/text preserved (COPY-02 batch 1/2 wording mapped back)');
   const review=p.locator('[data-career-review="retirement"]');assert.equal(await review.count(),1);assert.match(await review.textContent(),/2026年｜野球人生の始まり/);assert.match(await review.textContent(),/2029年｜プロでの最初の記録/);assert.match(await review.textContent(),/2031年｜キャリアハイ/);assert.match(await review.textContent(),/2050年/);
   const totalLines=await review.locator('h3').filter({hasText:'主な通算成績'}).evaluate(h=>[...h.nextElementSibling.children].map(n=>n.textContent));
   assert.equal(totalLines.length,14);for(const label of ['NPB一軍','NPB二軍','NPB育成','KBO一軍','KBOフューチャース','台湾プロ野球一軍','台湾プロ野球二軍','MLB','MiLB｜3A','MiLB｜2A','MiLB｜1A','MiLB｜ルーキーリーグ','独立リーグ','社会人野球'])assert.equal(totalLines.filter(line=>line.startsWith(label+'｜')).length,1,label);
