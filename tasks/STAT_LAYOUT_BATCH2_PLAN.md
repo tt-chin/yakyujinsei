@@ -47,6 +47,23 @@
 | E8 | 數值計算的位置 | endGame和共有画像都改用`stat-columns.js`的`formatStat`，刪除兩處重複的就地計算，並把下列差異列為許可差異。<br>**讀碼結果（2026-12-05）**：①每季年表（引退畫面、共有画像）的ERA／WHIP（打者的打率也一樣）現在都從計數重算（`ER*9/IP`），`formatStat`則優先使用`st.era`／`st.WHIP`／`st.avg`的模擬值（也就是第一批年度別和賽季卡片顯示的值）。`st.ER`是由`st.era`四捨五入回推的，兩者可能不同（例：era=3.456、IP=100，現行顯示3.42，formatStat顯示3.46）。也就是說，目前同一年在年度別和引退年表可能顯示不同的ERA。改用formatStat後三處一致。通算表和国際大会表沒有存比率，結果相同。②分母為0時的符號：現行是ASCII「-」，formatStat是「—」（引退畫面和共有画像共6處）。③`formatStat`沒有`Yrs`／`yr`欄（會拋錯），須在`stat-columns.js`加`yr`計數欄（年数）。另外，国際大会的資料沒有`BB`，不可套用`whip`（現行也沒有顯示）。 |
 | E9 | 新增欄名的校對 | 「年数」、国際大会表的日文欄名、層級通算列標籤，併入G1校對表一起校對。 |
 
+### 3.1 實作中追加的決定（2026-12-05）
+
+| # | 事項 | 決定 |
+|---|---|---|
+| F1 | 引退年表沿用第一批年度別檢視（E1）帶來的顯示差異 | 使用者同意：全休年改顯示該年成績文字（同D8），不再顯示整列0與「-」；球団欄改為年度別的「球団（年齢）」加背號標示，不再顯示打者守備位置。共有画像的年表則保留原本的「球団·位置」。 |
+| F2 | 受傷年度的紅色粗體列 | 使用者選(b)：在共用的`yearly-stats-view`加`ui-yearly-injured`（依`S.log[].inj`），引退年表與キャリア→年度別都顯示；模型列新增`injured`欄位（`dom-snapshot.mjs`以`!!S.log[i].inj`驗證後移除）。 |
+| F3 | 層級與聯盟的對應 | `ShareImage`沒有`LV`，為不改`game.js`，在`ui/retirement-stats-view.js`以靜態表`BUCKET_LEVELS`定義（只含MLB／NPB／KBO／CPBL／MINOR），由`retirement-stats-view.test`確認與`league-catalog`的`statBucket`一致。網頁與共有画像共用`leagueTotalRows()`。 |
+
+### 3.2 實作進度（分支`feat/stat-layout-batch2`，本機，未push）
+
+- 第0步 `fd29c50`、`6d62ea1`：計畫檔與BACKLOG。
+- 第1步 `018330e`：`tests/stat-layout-retirement-e2e.mjs`（舊`career-retirement.js`@`1e7d62d`對新版的完整S／RNG比對；負向控制2個皆FAIL）。
+- 第2步 `1665c4a`：`totalColumns`／`intlColumns`／`yr`欄，`yearly-stats-view`改為依slot追蹤；本機Quick 135 PASS。
+- 第3步 `de8bb12`、`171b552`：`ui/retirement-stats-view.js`、引退畫面三處表格替換、受傷列（F2）。
+- 第4步 `9b6638c`：共有画像改用共用欄名與層級列，比率欄前加分隔線。
+- 待辦：第5步更新已核准的測試期待值（已知Quick FAIL：`ui-redesign-review-e2e`、`season-summary-e2e`、`design-tokens-06.test`、`career-movement-policy`；另預期`design-tokens-03-e2e`與Full專用的`game-view-dom-e2e`、`replay-share-theme-e2e`、`trait-display-e2e`等），第6步升2.7.0與開PR。
+
 ## 4. 預定新增或變更的欄名（G1對象）
 
 | 位置 | 現行 | 預定 |
