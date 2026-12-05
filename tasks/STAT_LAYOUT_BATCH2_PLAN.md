@@ -65,7 +65,8 @@
 - 第3步 `de8bb12`、`171b552`：`ui/retirement-stats-view.js`、引退畫面三處表格替換、受傷列（F2）。
 - 第4步 `9b6638c`：共有画像改用共用欄名與層級列，比率欄前加分隔線。
 - 第5步（Quick部分）`05f6cb0`：新增`tests/support/stat-layout-comparison.mjs`（`career-retirement.js`三處修改還原為1e7d62d原文供凍結比對；引退三種成績表在新舊兩側換成同一token），更新`ui-redesign-review-e2e`、`season-summary-e2e`、`design-tokens-03-e2e`／`-06`／`-07`、`career-movement-policy`，以及F5的`share-image.js`高度估算。本機Quick 136/136 PASS（reviewer修正前；修正後重跑相關3項PASS）。負向控制：改動表格以外的文字、頁尾位置、外框線寬，以及只有表格區段不同的圖，各自對應的測試都FAIL。国際大会表的投影pattern沒有fixture覆蓋。
-- 待辦：第5步Full專用測試（`game-view-dom-e2e`與`dom-snapshot.mjs`、`replay-share-theme-e2e`、`trait-display-e2e`、`design-tokens-07-e2e`、`hof-retirement-policy-e2e`、`smallschool-c-e2e`、`international-personal-stats-e2e`等，見§6）的期待值確認與更新；第6步升2.7.0與開PR。
+- 第5步（Full專用，本機逐項直接執行，未經runner Full）`e10ce68`：`design-tokens-07-e2e`、`trait-display-e2e`、`home-year-history-e2e`、`hof-retirement-policy-e2e`未修改即PASS。`game-view-dom-e2e`：`dom-snapshot.mjs`在新舊兩側把引退年表／通算表換成註解，国際大会表保留`table.st`、只清空內容（国際大会出場履歴的契約需要它）；PASS（8 careers vs 4f39a73）。`replay-share-theme-e2e --ui-only`：共有画像裁切範圍改為排除核准的成績表區段（通算成績、プロ年表，各從標題頂端+8px起），其餘文字與像素須一致；国際大会標題依COPY-01對應，該路徑沒有fixture覆蓋；PASS（2個區段，裁切3060列）。`design-tokens-03-e2e`的區段起點也改為+8px。負向控制（聯盟行、国際大会標題、外框線寬）皆FAIL。Quick 136/136 PASS（`e10ce68`的最後修正之前；之後重跑相關4項PASS）。其餘Full專用入口未在本機執行，由GitHub手動Full確認。
+- 待辦：第6步升2.7.0（config.js、CHANGELOG、RELEASE_NOTES與產生檔、CURRENT_SPEC），push、開PR、GitHub手動Full、Preview確認。
 
 ## 4. 預定新增或變更的欄名（G1對象）
 
