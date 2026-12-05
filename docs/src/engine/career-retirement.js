@@ -62,7 +62,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     return '';
   }
   /* UI-STAT-LAYOUT-01 batch 2 (E3/E4/E5): per-level totals, read-only in ui/retirement-stats-view.js. */
-  function statTable(bucket){ return leagueTotalsHTML(getState(),bucket,{LV,LG_N}); }
+  function statTable(bucket){ return leagueTotalsHTML(getState(),bucket,LG_N); }
   const FAN={
    0:['{n}引退とか無理…俺の青春も終わった','いつか子どもを球場へ連れてきて、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。','海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。','日本野球を世界へ連れていってくれてありがとう','このクラスは一世代に一人出るかどうかだろ','引退試合のチケット即完売。転売価格5倍で草'],
    1:['{n}引退確定でTLがお通夜状態','オールスター常連がついに引退か…寂しくなるな','通算成績、改めて見るとガチで立派。最高の花道だわ','いつも全力プレーをありがとう。本当にお疲れさまでした','子どもの頃、部屋に貼ってたポスターが{n}だった。俺も年取ったな'],

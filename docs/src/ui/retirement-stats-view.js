@@ -8,24 +8,28 @@ import {yearlyColumns} from './stat-columns.js';
 import {yearlyJerseyLabel} from '../engine/jersey-policy.js';
 import {renderYearlyStats} from './yearly-stats-view.js';
 
-// Top level first within each league (the statsByLevel key order).
-const LEVELS=['NPB1','NPB2','NPB_DEV','KBO1','KBO2','CPBL1','CPBL2','MLB','A3','A2','A1','R'];
+// Levels of each stat bucket, top level first (statsByLevel key order). Pinned to league-catalog LV[*].statBucket
+// by tests/retirement-stats-view.test.mjs; the share image has no LV, so the mapping lives here.
+export const BUCKET_LEVELS=Object.freeze({MLB:['MLB'],NPB:['NPB1','NPB2','NPB_DEV'],KBO:['KBO1','KBO2'],CPBL:['CPBL1','CPBL2'],MINOR:['A3','A2','A1','R']});
 const played=st=>!!st&&typeof st==='object'&&Number(st.yr)>0;
+
+// 通算成績 rows of one league (E3): its played levels from statsByLevel; a league with no level totals (old saves)
+// gives its league total labelled 「{league}通算」, never as a first-team record (§8-2). [] when the league was never played.
+export function leagueTotalRows(S,bucket,LG_N){
+  const league=S.stats?.[bucket];if(!league)return [];
+  const levels=(BUCKET_LEVELS[bucket]||[]).filter(lv=>played(S.statsByLevel?.[lv]));
+  return levels.length?levels.map(lv=>({label:levelLabel(lv),st:S.statsByLevel[lv]})):[{label:LG_N[bucket]+'通算',st:league}];
+}
 
 const headHTML=cols=>`<tr><th class="cell-left"></th>${cols.map(({key,label,rate})=>`<th${rate?' class="ui-stat-rate"':''} data-stat="${key}">${label}</th>`).join('')}</tr>`;
 const rowHTML=(label,cols,st)=>`<tr><th class="cell-left" scope="row">${label}</th>${cols.map(({key,rate})=>`<td${rate?' class="ui-stat-rate"':''} data-stat="${key}">${formatStat(key,st)}</td>`).join('')}</tr>`;
 const scrollTable=(cls,inner)=>`<div class="career-table-scroll"><table class="fin career-table ${cls}">${inner}</table></div>`;
 
-// 通算成績 (E3/E4/E5), one league per call in endGame's league order: its played levels from statsByLevel (年数 + yearly
-// columns). A league with no level totals (old saves) shows its league total labelled 「{league}通算」, never as a
-// first-team record (§8-2). The league line with オールスター選出 stays as before.
-export function leagueTotalsHTML(S,bucket,{LV,LG_N}){
-  const league=S.stats?.[bucket];if(!league)return '';
-  const cols=totalColumns(S.pos==='P');
-  const levels=LEVELS.filter(lv=>LV[lv]?.statBucket===bucket&&played(S.statsByLevel?.[lv]));
-  const rows=levels.length?levels.map(lv=>rowHTML(levelLabel(lv),cols,S.statsByLevel[lv])).join(''):rowHTML(LG_N[bucket]+'通算',cols,league);
-  const asN=league.AS||0;
-  return `<p class="retire-league"><b>${LG_N[bucket]}</b>${asN?` · オールスター ${asN}回選出`:''}</p>`+scrollTable('ui-retire-totals',headHTML(cols)+rows);
+// 通算成績 (E3/E4/E5), one league per call in endGame's league order; the league line with オールスター選出 stays.
+export function leagueTotalsHTML(S,bucket,LG_N){
+  const rows=leagueTotalRows(S,bucket,LG_N);if(!rows.length)return '';
+  const cols=totalColumns(S.pos==='P'),asN=S.stats[bucket].AS||0;
+  return `<p class="retire-league"><b>${LG_N[bucket]}</b>${asN?` · オールスター ${asN}回選出`:''}</p>`+scrollTable('ui-retire-totals',headHTML(cols)+rows.map(r=>rowHTML(r.label,cols,r.st)).join(''));
 }
 
 // 国際大会通算 (E6): keeps the heading and table.st; Japanese column names, rates last.

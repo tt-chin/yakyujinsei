@@ -3,6 +3,7 @@
 // Fixtures reach the RNG sites: HOF ballot (P, retireScene), 第二の人生 (IF, S.age<25) and the fan board (both).
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {writeFile} from 'node:fs/promises';
 import {harness} from './support/stage6-browser.mjs';
 import {injectOverlayHook} from './support/overlay-hook.mjs';
 import {totalColumns,intlColumns,yearlyColumns,formatStat} from '../docs/src/ui/stat-columns.js';
@@ -49,6 +50,12 @@ const hook=`window.__statLayoutRetire={
  },
  get:()=>{const {state,rng}=window.__stage6.get();return {state,rng};},
  retire:()=>endGame('引退成績の表示確認'),
+ image:async()=>{
+  const proto=CanvasRenderingContext2D.prototype,fill=proto.fillText,drawn=[];
+  proto.fillText=function(t,...args){drawn.push(String(t));return fill.call(this,t,...args);};
+  const out=document.createElement('div');document.body.append(out);
+  try{await shareImage([],out);return {drawn,src:out.querySelector('img')?.src||null};}finally{proto.fillText=fill;out.remove();}
+ },
 };`;
 
 const routes=(old)=>async page=>{
@@ -77,9 +84,12 @@ async function run(h,width,pos,old){
      injured:yearly?[...yearly.querySelectorAll('tbody>tr,.ui-yearly-card')].map(n=>n.classList.contains('ui-yearly-injured')):[],
      injuredColor:(()=>{const n=yearly?.querySelector('.ui-yearly-injured');return n?getComputedStyle(n).color+'|'+getComputedStyle(n).fontWeight:null;})(),
      bad:getComputedStyle(document.documentElement).getPropertyValue('--bad').trim()};});
+  const image=old?null:await p.evaluate(()=>window.__statLayoutRetire.image());
+  if(image?.src&&width===1280)await writeFile(`${h.output}/share-${pos}.png`,Buffer.from(image.src.split(',')[1],'base64'));
+  const afterImage=old?null:await p.evaluate(()=>window.__statLayoutRetire.get());
   if(view)for(const [title,tag] of [['通算成績','totals'],['キャリア年表（プロ成績）','yearly']])
    await p.locator('#log .card').filter({has:p.locator(':scope>h4',{hasText:title})}).last().screenshot({path:`${h.output}/retire-${pos}-${width}-${tag}.png`});
-  return {loaded,retired,cards,view};
+  return {loaded,retired,cards,view,image,afterImage};
  }finally{await p.close();}
 }
 
@@ -109,6 +119,13 @@ try{
   if(S.intlCount>0)assert.deepEqual(v.intl,[intlColumns(isP).map(c=>c.label),intlColumns(isP).map(c=>formatStat(c.key,S.intlStat))]);
   assert.equal(v.layout,width>=1100?'table':'cards','chronology layout follows the width');
   assert.equal(v.seasons,S.log.filter(r=>r.st).length,'one chronology row/card per professional season');
+  // Share image (E7): same column names and values as the web tables; generating it leaves S/RNG unchanged.
+  assert.ok(now.image.src?.startsWith('data:image/png'),'share PNG generated');
+  assert.deepEqual(now.afterImage,now.retired,'share image leaves complete S and every RNG value unchanged');
+  const drawn=new Set(now.image.drawn);
+  for(const t of v.tables)for(const r of t.rows)if(t.league.split(' · ')[0]!=='マイナー／二軍')for(const text of r)assert.ok(drawn.has(text),'share totals draw '+text);
+  for(const c of [...cols,...yearlyColumns(isP)])assert.ok(drawn.has(c.label),'share draws column '+c.label);
+  if(S.intlCount>0)for(const c of intlColumns(isP))assert.ok(drawn.has(c.label)&&drawn.has(formatStat(c.key,S.intlStat)),'share intl '+c.label);
   // User decision (b): injured seasons keep the red bold row of the former chronology.
   assert.deepEqual(v.injured,S.log.filter(r=>r.st).map(r=>!!r.inj),'injured rows marked');
   if(v.injured.includes(true))assert.match(v.injuredColor,/\|700$/,'injured row is bold');
