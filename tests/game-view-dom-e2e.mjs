@@ -1,7 +1,7 @@
 import {TEAM_NICKNAMES} from '../docs/src/data/team-nicknames.js';
 import {projectDisplayNameCopy} from './support/display-name-comparison.mjs';
 import {baselineNeedsCopy01Batch2,projectCopy01Batch2} from './support/copy-01-comparison.mjs';
-import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
+import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,baselineNeedsCopy02Batch4,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
 import {projectVerifiedNpbRegistrationSelfContained} from './support/npb-registration-comparison.mjs';
 import {sourceText} from './support/source-text.mjs';
 // No project dependency: pass --playwright=<installed package directory> when needed.
@@ -33,7 +33,7 @@ const projectNames=!execFileSync('git',['show',`${baselineRef}:docs/src/engine/a
 // COPY-01 batch 2 (2.2.1): baselines without the new wording get the approved copy projection on the candidate side only.
 const copy01=baselineNeedsCopy01Batch2(baselineRef,root);
 // COPY-02 batch 1 (2.3.2): same rule for the approved narrative wording.
-const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root));// batch 1 (2.3.2) and batch 2 (2.4.1)
+const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root),baselineNeedsCopy02Batch4(baselineRef,root));// batch 1 (2.3.2), batch 2 (2.4.1) and batch 4 (2.7.2)
 // 1.14.1 added the credits menu button; older baselines lack it (see dom-snapshot.mjs).
 const credits1141=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="board-credits"');
 const menu1163=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="board-bug-report"');

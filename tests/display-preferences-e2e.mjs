@@ -5,7 +5,7 @@ import {allocationComparisonHook} from './support/allocation-comparison.mjs';
 import {TEAM_NICKNAMES} from '../docs/src/data/team-nicknames.js';
 import {projectDisplayNameCopy} from './support/display-name-comparison.mjs';
 import {baselineNeedsCopy01Batch2,projectCopy01Batch2} from './support/copy-01-comparison.mjs';
-import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
+import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,baselineNeedsCopy02Batch4,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
 import {sourceText} from './support/source-text.mjs';
 import {projectHofLog,removeEventBadges,removeJerseyDisplay,tokenizeRetireTables} from './support/dom-snapshot.mjs';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
@@ -37,7 +37,7 @@ const championmaker=baselineNeedsChampionmakerProjection(baselineRef,root);
 const projectNames=!execFileSync('git',['show',`${baselineRef}:docs/src/engine/ability-evaluation-policy.js`],{cwd:root}).toString().includes('発展途上型');
 // COPY-01 batch 2 (2.2.1): baselines without the new wording get the approved copy projection on the candidate side only.
 const copy01=baselineNeedsCopy01Batch2(baselineRef,root);
-const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root));// COPY-02 batch 1 (2.3.2) and batch 2 (2.4.1), same rule
+const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root),baselineNeedsCopy02Batch4(baselineRef,root));// COPY-02 batch 1 (2.3.2), batch 2 (2.4.1) and batch 4 (2.7.2), same rule
 // Only pre-1.16 HOF baselines need the historical display projection.
 // Modern baselines keep all retirement markup strict and load no old oracle.
 const baselineHof=execFileSync('git',['show',`${baselineRef}:docs/src/engine/hall-of-fame-policy.js`],{cwd:root,maxBuffer:20*1024*1024}).toString();
