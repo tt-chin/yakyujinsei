@@ -58,6 +58,7 @@ const browserProfiles = {
   'npb-return-rng-e2e': {args:['--rng-only'], seconds:10},
   'replay-share-theme-e2e': {args:['--ui-only'], seconds:30},
   'share-image-intl-e2e': {seconds:40,reason:'UI-STAT-LAYOUT-01 batch 2 (PR #165 review): share-image 国際大会通算 table for P/IF, ordinary and 20-digit totals at 1280/390: intlColumns header/order, formatStat values, no overlap, inside margins, right-aligned, 9..13px (extreme totals step down), rule before rates; texts outside the band and image size identical to 5c5f281.'},
+  'salary-detail-posting-fee-e2e': {seconds:30,reason:'COPY-02 batch 3 #18 (2.7.1): 年俸の内訳 posting fee row at 320/390/1280px x medium/large font, ordinary and 11-digit fees: exact label and value+note, value on a full-width row below a one-line label, every contract label one line without overflow, value not clipped and above the next label, inside the dialog content box, no dialog/page horizontal overflow; no row without a fee.'},
   'salary-history-e2e': {args:['--ui-only'], seconds:20},
   'trait-system-e2e': {args:['--ui-only'], seconds:30},
   'championship-intl-e2e': {args:['--ui-only'], seconds:30},

@@ -3,8 +3,9 @@
 // (dd.salary-detail-full-row). With the note in the auto-sized value column, every label of the contract list was squeezed
 // to one character per line at 320/390px. At 320/390/1280px x medium/large font, with an ordinary and an 11-digit fee:
 // the label and the value text are exact, the label is one line, the value sits below it across the list's width, every
-// label of the contract list is one line without overflow, nothing overlaps or leaves the panel, and the page has no
-// horizontal overflow. A contract without a posting fee shows no row. No console or page errors.
+// label of the contract list is one line without overflow, the value is not clipped and ends above the next label, label
+// and value stay inside the dialog's content box (.salary-detail-dialog, the scroll container; #salary-detail-panel is the
+// full-screen backdrop), and neither the dialog nor the page scrolls horizontally. A contract without a posting fee shows no row. No console or page errors.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -45,10 +46,13 @@ try{
     const m=await page.evaluate(label=>{
       const box=e=>{const b=e.getBoundingClientRect();return {l:b.left,r:b.right,t:b.top,b:b.bottom};};
       const lines=e=>{const range=document.createRange();range.selectNodeContents(e);return new Set([...range.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top))).size;};
-      const dt=[...document.querySelectorAll('#salary-detail-body dt')].find(d=>d.textContent.startsWith(label)),dd=dt.nextElementSibling,dl=dt.parentElement,panel=document.getElementById('salary-detail-panel');
-      return {dtText:dt.textContent,ddText:dd.textContent,ddTag:dd.tagName,ddClass:dd.className,dt:box(dt),dd:box(dd),dl:box(dl),panel:box(panel),dtLines:lines(dt),
+      const dt=[...document.querySelectorAll('#salary-detail-body dt')].find(d=>d.textContent.startsWith(label)),dd=dt.nextElementSibling,dl=dt.parentElement,next=dd.nextElementSibling;
+      const dialog=document.querySelector('.salary-detail-dialog'),cs=getComputedStyle(dialog),db=dialog.getBoundingClientRect();
+      return {dtText:dt.textContent,ddText:dd.textContent,ddTag:dd.tagName,ddClass:dd.className,dt:box(dt),dd:box(dd),dl:box(dl),dtLines:lines(dt),
+        content:{l:db.left+parseFloat(cs.borderLeftWidth)+parseFloat(cs.paddingLeft),r:db.right-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingRight)},
+        nextTag:next?.tagName||null,next:next?box(next):null,ddOverflow:dd.scrollWidth>dd.clientWidth,
         labels:[...dl.querySelectorAll(':scope>dt')].map(d=>({text:d.textContent,lines:lines(d),overflow:d.scrollWidth>d.clientWidth})),
-        panelOverflowX:panel.scrollWidth>panel.clientWidth,docOverflowX:document.documentElement.scrollWidth>innerWidth,vw:innerWidth};
+        dialogOverflowX:dialog.scrollWidth>dialog.clientWidth,docOverflowX:document.documentElement.scrollWidth>innerWidth,vw:innerWidth};
     },LABEL);
     assert.equal(m.dtText,LABEL,where+': label');
     assert.equal(m.ddTag,'DD',where+': value element');assert.equal(m.ddText,money+NOTE,where+': value and note');assert.equal(m.ddClass,'salary-detail-full-row',where+': full-row value');
@@ -56,8 +60,10 @@ try{
     assert.ok(m.dd.t>=m.dt.b-0.5,where+': value below the label');
     assert.ok(Math.abs(m.dd.l-m.dl.l)<=0.5&&Math.abs(m.dd.r-m.dl.r)<=0.5,where+': value spans the list width '+JSON.stringify([m.dd,m.dl]));
     for(const label of m.labels)assert.ok(label.lines===1&&!label.overflow,where+': contract label one line without overflow '+JSON.stringify(label));
-    for(const b of [m.dt,m.dd])assert.ok(b.l>=m.panel.l-0.5&&b.r<=m.panel.r+0.5&&b.l>=0&&b.r<=m.vw+0.5,where+': inside the panel '+JSON.stringify([b,m.panel]));
-    assert.equal(m.panelOverflowX,false,where+': panel horizontal overflow');assert.equal(m.docOverflowX,false,where+': page horizontal overflow');
+    assert.equal(m.ddOverflow,false,where+': value not clipped');
+    assert.equal(m.nextTag,'DT',where+': a label follows the value');assert.ok(m.dd.b<=m.next.t+0.5,where+': value ends above the next label '+JSON.stringify([m.dd,m.next]));
+    for(const b of [m.dt,m.dd])assert.ok(b.l>=m.content.l-0.5&&b.r<=m.content.r+0.5&&b.l>=0&&b.r<=m.vw+0.5,where+': inside the dialog content box '+JSON.stringify([b,m.content]));
+    assert.equal(m.dialogOverflowX,false,where+': dialog horizontal overflow');assert.equal(m.docOverflowX,false,where+': page horizontal overflow');
     checks++;await context.close();
   }
   const {page,context}=await open(390,'medium',0);
