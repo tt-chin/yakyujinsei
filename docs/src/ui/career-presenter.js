@@ -1,5 +1,6 @@
 import {formatAmateurResultLine} from './amateur-result-format.js';
-import {reviewStatLine,careerRecordModel} from './career-record.js';
+import {reviewStatLine,careerRecordModel,levelLabel} from './career-record.js';
+import {summaryColumns,yearlyColumns,keyColumns,formatStat} from './stat-columns.js';
 import {incomeSummary} from './income-summary.js';
 import {formatRehabStatus} from './condition-view-model.js';
 import {tjGaugeCap,tjGaugeText} from './condition-view-model.js';
@@ -16,6 +17,21 @@ import {injuryRiskCondition,injuryRiskHeader} from './injury-risk-view-model.js'
 // The career state is read on every call through getState, so a new career (S reassigned) is seen at once.
 // Method bodies are the former game.js build*ViewModel and boardModel bodies; game.js helpers and labels are injected.
 // statLine is the former game.js statLine body (OOP plan §2rr); slgOf comes from stat-format.js.
+// UI-STAT-LAYOUT-01 C1 summary: latest season row with stats and the current level's total (statsByLevel[S.lv]).
+// null outside PRO: HS/U/CORP/IND seasons run amateurSeason and never add to statsByLevel. A PRO level without a total
+// (e.g. just promoted) shows — in every cell (§8-4).
+// UI-STAT-LAYOUT-01 年度別: per-season stat cells for PRO rows that played (st with G>0); amateur and full-rest rows keep their line (D8).
+const yearlyStats=(row,isPitcher)=>row.st&&typeof row.st==='object'&&row.st.G>0?Object.freeze({cells:summaryCells(yearlyColumns(isPitcher),row.st),keyCells:summaryCells(keyColumns(isPitcher),row.st)}):null;
+const summaryCells=(cols,st)=>Object.freeze(cols.map(({key,label})=>Object.freeze({key,label,value:st?formatStat(key,st):'—'})));
+function statSummaryModel(S){
+  const level=S.stage==='PRO'?levelLabel(S.lv):null;if(!level)return null;
+  const isPitcher=S.pos==='P',cols=summaryColumns(isPitcher);
+  const row=(Array.isArray(S.log)?S.log:[]).findLast(entry=>entry?.st&&typeof entry.st==='object');
+  const latest=row?Object.freeze({label:`${row.y}年 ${row.tm}`,fullRest:row.st.G>0?null:(row.line||''),cells:summaryCells(cols,row.st)}):null;
+  const total=S.statsByLevel?.[S.lv];
+  return Object.freeze({isPitcher,latest,total:Object.freeze({label:level+'通算',cells:summaryCells(cols,total&&typeof total==='object'?total:null)})});
+}
+
 export class CareerPresenter {
   #getState;#deps;
   constructor({getState,labels:{ABL,POS_AB,POSN,DPN},TEAM_COLOR,fmtMoney,fmtIP,displayTrait,teamNick,roleN,playerType,ovr,tjCap=()=>tjGaugeCap(getState())}){
@@ -61,6 +77,7 @@ export class CareerPresenter {
     const ops=st.AB>0?(obpN+slgN).toFixed(3).replace(/^0/,''):'-';
     return `出場 ${st.G}｜打席 ${st.PA}｜打率 ${st.avg.toFixed(3).replace(/^0/,'')}｜出塁率 ${obp}｜長打率 ${slg}｜OPS ${ops}｜安打 ${st.H}｜本塁打 ${st.HR}｜打点 ${st.RBI}｜四球 ${st.BB}｜盗塁 ${st.SB}${st.DEF!==undefined?`｜守備 ${st.DEF>0?'+':''}${st.DEF}`:''}`;
   }
-  player(){return Object.freeze({ability:this.ability(),traits:this.traits()});}
-  career(){const S=this.#getState(),{fmtMoney}=this.#deps;const yearly=(S.log||[]).map(row=>Object.freeze({year:row.y,age:row.age,team:row.tm+yearlyJerseyLabel(row,S.jerseyHistory),summary:row.st?(row.line||''):formatAmateurResultLine(row.line)}));const ct=S.ct||null,contractDescription=ct?`${ct.startYear||S.year}～${ct.endYear||S.year}年　${contractTypeLabel(ct.contractType)}`:'契約なし';const schedule=Array.isArray(ct?.annualSchedule)&&ct.annualSchedule.length?ct.annualSchedule.map(row=>`${row.year}年 ${fmtMoney(row.amount||0)}${row.paid?'（支払済み）':''}`):['—'];const history=(S.salaryDecisionHistory||[]).map(row=>`${row.salaryYear||row.decisionYear||'—'}年 ${fmtMoney(row.finalSalary||0)}`);return Object.freeze({stats:this.record(),achievements:[...(S.honors||[])],contract:Object.freeze({description:contractDescription,remainingYears:ct?`${ct.remainingYears||0}年`:'—',guaranteedTotal:ct?fmtMoney(ct.guaranteedTotal||0):'—',schedule,currentSalary:fmtMoney(S.currentSalary||0),signingBonus:fmtMoney(S.careerSigningBonus||0),developmentStipend:fmtMoney(S.careerDevelopmentStipend||0),postingFee:ct?.postingFee>0?fmtMoney(ct.postingFee)+'（球団への支払い・生涯収入対象外）':undefined,outsideIncome:fmtMoney(S.careerOutsideIncome||0),yearOutsideIncome:fmtMoney(S.yearOutsideIncome||0),corpIncome:fmtMoney(S.corpIncome||0),incomeLedger:(S.incomeLedger||[]).map(row=>row.year+'年 '+fmtMoney(row.amountYen)),careerEarnings:fmtMoney(S.careerEarnings||0),incomeRows:Object.freeze(incomeSummary(S).map(row=>Object.freeze({key:row.key,label:row.label,value:fmtMoney(row.amount)}))),history}),yearly,events:buildEventHistory(S,yearly,{events:EVENT_CATALOG.events,abilityLabels:this.#deps.ABL,fmtMoney}),international:buildInternationalHistory(S)});}
+  player(){return Object.freeze({ability:this.ability(),traits:this.traits(),statSummary:this.statSummary()});}
+  statSummary(){return statSummaryModel(this.#getState());}
+  career(){const S=this.#getState(),{fmtMoney}=this.#deps,isPitcher=S.pos==='P';const yearly=(S.log||[]).map(row=>Object.freeze({year:row.y,age:row.age,team:row.tm+yearlyJerseyLabel(row,S.jerseyHistory),summary:row.st?(row.line||''):formatAmateurResultLine(row.line),stats:yearlyStats(row,isPitcher)}));const ct=S.ct||null,contractDescription=ct?`${ct.startYear||S.year}～${ct.endYear||S.year}年　${contractTypeLabel(ct.contractType)}`:'契約なし';const schedule=Array.isArray(ct?.annualSchedule)&&ct.annualSchedule.length?ct.annualSchedule.map(row=>`${row.year}年 ${fmtMoney(row.amount||0)}${row.paid?'（支払済み）':''}`):['—'];const history=(S.salaryDecisionHistory||[]).map(row=>`${row.salaryYear||row.decisionYear||'—'}年 ${fmtMoney(row.finalSalary||0)}`);return Object.freeze({stats:this.record(),achievements:[...(S.honors||[])],contract:Object.freeze({description:contractDescription,remainingYears:ct?`${ct.remainingYears||0}年`:'—',guaranteedTotal:ct?fmtMoney(ct.guaranteedTotal||0):'—',schedule,currentSalary:fmtMoney(S.currentSalary||0),signingBonus:fmtMoney(S.careerSigningBonus||0),developmentStipend:fmtMoney(S.careerDevelopmentStipend||0),postingFee:ct?.postingFee>0?fmtMoney(ct.postingFee)+'（球団への支払い・生涯収入対象外）':undefined,outsideIncome:fmtMoney(S.careerOutsideIncome||0),yearOutsideIncome:fmtMoney(S.yearOutsideIncome||0),corpIncome:fmtMoney(S.corpIncome||0),incomeLedger:(S.incomeLedger||[]).map(row=>row.year+'年 '+fmtMoney(row.amountYen)),careerEarnings:fmtMoney(S.careerEarnings||0),incomeRows:Object.freeze(incomeSummary(S).map(row=>Object.freeze({key:row.key,label:row.label,value:fmtMoney(row.amount)}))),history}),yearly,yearlyColumns:yearlyColumns(isPitcher),events:buildEventHistory(S,yearly,{events:EVENT_CATALOG.events,abilityLabels:this.#deps.ABL,fmtMoney}),international:buildInternationalHistory(S)});}
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {CareerPresenter} from '../docs/src/ui/career-presenter.js';
+import {yearlyColumns} from '../docs/src/ui/stat-columns.js';
 import {formatRehabStatus} from '../docs/src/ui/condition-view-model.js';
 import {contractTypeLabel} from '../docs/src/ui/contract-labels.js';
 import {removedTraitLabel} from '../docs/src/engine/trait-policy.js';
@@ -67,6 +68,11 @@ for(const [name,state] of Object.entries(fixtures))test(name+': presenter equals
     if(model===expected.ability)expected.ability=replacement;
     else expected.player=Object.freeze({...expected.player,ability:replacement});
   }
+  // UI-STAT-LAYOUT-01: player() adds statSummary; these fixtures have no S.lv, so it is null (content in stat-summary.test).
+  expected.player=Object.freeze({...expected.player,statSummary:null});
+  // UI-STAT-LAYOUT-01 年度別: yearly rows add stats (null: these fixture rows have no st) and career() adds the column table.
+  const pitcherFixture={'P minimal':true,'P full':true,'IF contract without schedule':false,'OF rehab season':false}[name];
+  expected.career=Object.freeze({...expected.career,yearly:expected.career.yearly.map(row=>Object.freeze({...row,stats:null})),yearlyColumns:yearlyColumns(pitcherFixture)});
   for(const method of ['player','career','ability','traits','record'])assert.deepEqual(shape(presenter[method]()),shape(expected[method]),method);
 });
 // EVT-01 E3 (1.16.12): career().events uses the injected ABL labels and fmtMoney (wiring check; content in career-event-history.test).

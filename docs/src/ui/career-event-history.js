@@ -47,15 +47,20 @@ function eventsRow(items, label, columns) {
   const td=document.createElement('td');td.colSpan=columns;
   const details=document.createElement('details');
   const summary=document.createElement('summary');summary.textContent=`${label?label+' ':''}イベント（${items.length}件）`;details.appendChild(summary);
-  const ul=document.createElement('ul');ul.className='ui-yearly-events-body';
+  details.appendChild(eventsList(items));td.appendChild(details);tr.appendChild(td);return tr;
+}
+
+// The event list body, shared by the yearly table row above and the C2 season cards (yearly-stats-view.js).
+export function eventsList(items, doc=document) {
+  const ul=doc.createElement('ul');ul.className='ui-yearly-events-body';
   items.forEach(item=>{
-    const li=document.createElement('li');li.dataset.eventOccurrenceId=item.occurrenceID;
-    if(item.category){const badge=document.createElement('span');badge.className=`event-badge event-badge-${item.category}`;badge.textContent=EVENT_CATEGORY_LABEL[item.category];li.appendChild(badge);}
-    const name=document.createElement('strong');name.textContent=item.title;li.appendChild(name);
-    const p=document.createElement('p');p.textContent=[item.outcome,...item.effects].join('｜');li.appendChild(p);
+    const li=doc.createElement('li');li.dataset.eventOccurrenceId=item.occurrenceID;
+    if(item.category){const badge=doc.createElement('span');badge.className=`event-badge event-badge-${item.category}`;badge.textContent=EVENT_CATEGORY_LABEL[item.category];li.appendChild(badge);}
+    const name=doc.createElement('strong');name.textContent=item.title;li.appendChild(name);
+    const p=doc.createElement('p');p.textContent=[item.outcome,...item.effects].join('｜');li.appendChild(p);
     ul.appendChild(li);
   });
-  details.appendChild(ul);td.appendChild(details);tr.appendChild(td);return tr;
+  return ul;
 }
 
 // Appends the event row for yearly row `at` (a row index), or the trailing 今季（進行中） row when at==='current'.

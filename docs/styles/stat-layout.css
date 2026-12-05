@@ -1,0 +1,46 @@
+/* UI-STAT-LAYOUT-01 batch 1: 成績 summary (sidebar / 能力・コンディション) and キャリア → 年度別 table (≥1100px) and cards.
+   Colours, type and spacing come only from the shared theme tokens, so each theme (スコアボード included) styles it. */
+
+/* C1 summary: six value columns sized to their content; labels on their own full-width rows. */
+.ui-stat-summary-table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+/* Inline padding only between columns (left side, none on the first): six values keep a gap and fit 260px panels
+   even with veteran totals at the large font. */
+.ui-stat-summary-table th,.ui-stat-summary-table td{padding:var(--space-4xs) 0 var(--space-4xs) var(--space-4xs);text-align:center;overflow-wrap:normal}
+.ui-stat-summary-table :is(th,td):first-child{padding-left:0}
+.ui-stat-summary-table thead th{color:var(--dim);font-size:var(--fs-xs);font-weight:inherit}
+.ui-stat-summary-table th[scope="rowgroup"]{padding-top:var(--space-3xs);border-top:1px solid var(--edge);color:var(--dim);font-size:var(--fs-xs);font-weight:inherit;text-align:left}
+.ui-stat-summary-table td{color:var(--chalk);font-weight:700;white-space:nowrap}
+.ui-stat-summary-table td[data-stat="WL"]{white-space:normal;word-break:keep-all}
+.ui-stat-summary-table td.ui-stat-summary-rest{font-weight:inherit;text-align:left;white-space:normal}
+
+/* B table: year and team stay in the first column while the stat columns scroll. */
+.ui-yearly-table>tbody>tr:not(.ui-yearly-events)>th{font-family:inherit;font-size:inherit;font-weight:inherit}
+/* Wrap the first column only at spaces (team / level / #number), never inside a name or （19歳）. */
+.ui-yearly-stats .ui-yearly-who{position:sticky;left:0;z-index:1;width:12em;background:var(--panel);white-space:normal;word-break:keep-all;overflow-wrap:normal}
+.ui-yearly-stats [data-stat]{text-align:right;font-variant-numeric:tabular-nums}
+.ui-yearly-stats [data-stat="line"]{text-align:left}
+.ui-yearly-stats td[data-stat]:last-child{min-width:0;white-space:nowrap}
+.ui-stat-note{margin:var(--space-3xs) 0 0;color:var(--dim);font-size:var(--fs-xs)}
+
+/* C2 cards: one disclosure per season. */
+.ui-yearly-events-missing{color:var(--dim)}
+/* Same as the yearly table: no mobile text autosizing, so a card's result line keeps the row's type size. */
+.ui-yearly-cards{margin:0;padding:0;list-style:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.ui-yearly-card{border-bottom:1px solid var(--edge)}
+.ui-yearly-card-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4xs) var(--space-xs);min-height:44px;padding:var(--space-3xs) 0;box-sizing:border-box}
+.ui-yearly-card-head::before{content:'';flex:0 0 1em}
+summary.ui-yearly-card-head{cursor:pointer}
+summary.ui-yearly-card-head::-webkit-details-marker{display:none}
+summary.ui-yearly-card-head::before{content:'▸';color:var(--dim)}
+details[open]>summary.ui-yearly-card-head::before{content:'▾'}
+.ui-yearly-card-head .ui-yearly-who,.ui-yearly-card-head .ui-yearly-line{flex:1 1 12em;min-width:0}
+.ui-yearly-card-head .ui-yearly-line{color:var(--dim)}
+.ui-yearly-keys{display:flex;flex-wrap:wrap;gap:var(--space-xs);font-variant-numeric:tabular-nums}
+.ui-yearly-key-label{margin-right:var(--space-4xs);color:var(--dim);font-size:var(--fs-xs)}
+.ui-yearly-key-value{font-weight:700}
+.ui-yearly-card-body{padding:0 0 var(--space-xs) 1em}
+/* Labels take the flexible track and may wrap; values keep their width on one line (320px, large font). */
+.ui-yearly-card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr) max-content);gap:var(--space-4xs) var(--space-xs);margin:0;font-variant-numeric:tabular-nums}
+.ui-yearly-card-stats dt{color:var(--dim)}
+.ui-yearly-card-stats dd{margin:0;font-weight:700;text-align:right;white-space:nowrap}
+.ui-yearly-card-events h3{margin:var(--space-xs) 0 0;font-size:var(--fs-sm)}
