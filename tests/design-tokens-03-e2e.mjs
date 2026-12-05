@@ -75,7 +75,8 @@ const different=(a,b,label)=>assert.ok(a!==b,label+'; SHA256='+pngHash(a));
 // UI-STAT-LAYOUT-01 batch 2 (E7, G1 column names): the pitcher totals header, old → new, mapped exactly once.
 const OLD_TOTALS_HEAD=['League','Yrs','G','IP','W','L','SV','HLD','SO','BB','ERA','WHIP'],NEW_TOTALS_HEAD=['','年数','登板','勝利','敗戦','セーブ','ホールド','投球回','奪三振','与四球','防御率','WHIP'];
 const approvedTotalsHead=list=>{const at=list.map((_,i)=>i).filter(i=>OLD_TOTALS_HEAD.every((v,k)=>list[i+k]===v));assert.equal(at.length,1,'one original totals header');return [...list.slice(0,at[0]),...NEW_TOTALS_HEAD,...list.slice(at[0]+OLD_TOTALS_HEAD.length)];};
-// The 通算成績 band runs from below its section title to above the next section's rule (hr() draws 12px above that title).
+// textBaseline is 'top': the 通算成績 band runs from 8px below its title's top (the table's rate rule starts 9px below it) to
+// 14px above the next section title (hr() draws its rule 12px above that title).
 // Texts outside it keep text/x/font and y (shifted by the band's height change after it); pixels outside it are identical.
 const SHARE_SCALE=2;
 const totalsBand=list=>{const at=list.map((v,i)=>v.text==='通算成績'?i:-1).filter(i=>i>=0);assert.equal(at.length,1,'one 通算成績 title');
@@ -84,7 +85,7 @@ const totalsBand=list=>{const at=list.map((v,i)=>v.text==='通算成績'?i:-1).f
 // Counts differing pixel bytes outside the band; both regions must align and be non-empty.
 const outsideTotalsPixels=async(oldPng,newPng,oldTexts,newTexts,label)=>{
   const a=totalsBand(oldTexts),b=totalsBand(newTexts);assert.equal(b.top,a.top,label+': title row');
-  const top=(a.top+4)*SHARE_SCALE,bottoms=[(a.next-14)*SHARE_SCALE,(b.next-14)*SHARE_SCALE];
+  const top=(a.top+8)*SHARE_SCALE,bottoms=[(a.next-14)*SHARE_SCALE,(b.next-14)*SHARE_SCALE];
   const probe=await browser.newPage();
   const result=await probe.evaluate(async({images,top,bottoms})=>{const imgs=await Promise.all(images.map(src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;})));
     const data=imgs.map(i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,i.width,i.height).data;});
