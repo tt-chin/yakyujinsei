@@ -64,6 +64,7 @@
 - **既有檔案的最小改動**：`desktop-overview.js`（插入摘要區）、`navigation.js:18`（能力分頁前插入摘要）、`player-detail.js`年度別分支（改呼叫新view）、`career-presenter.js` `career()`的yearly列加唯讀的`st`參照（或由新view直接讀state，實作時擇一並說明）。
 - **CSS**：新增`docs/styles/stat-layout.css`，只用現有主題token；「スコアボード」主題配色依§8-10(a)由該主題的token決定。
 - 不新增存檔欄位，不改`S.log`內容，不改`row.line`字串。
+- 實作與上述的差異（PR #164審查，2026-12-05）：C1模型改由`CareerPresenter.statSummary()`（`career-presenter.js`）唯讀產生，`stat-summary-view.js`只負責繪製；另把`levelLabel`／`LEVEL_DEFINITIONS`抽到`career-record.js`、`eventsList`抽到`career-event-history.js`共用。兩處抽出不改行為（`award-identity-policy`、`career-event-history.test`通過）。
 
 ## 6. 受影響測試與驗證
 
