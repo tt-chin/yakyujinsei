@@ -69,7 +69,8 @@
 - 第6步 `545499a`：升版2.7.0（`config.js`、CHANGELOG、RELEASE_NOTES與`docs/src/data/release-notes.js`、CURRENT_SPEC新增2.7.0一節並更新共有画像字級說明、BACKLOG第二批改為`IMPLEMENTED / PR_REVIEW`）。本機Quick 136/136 PASS（2.7.0）。分支已push，開[PR #165](https://github.com/tt-chin/yakyujinsei/pull/165)（dev ← `feat/stat-layout-batch2`，head `545499ab69d0299b39056a2a7c4204564f6d0976`）。
 - GitHub手動Full第1次：run 47498465560（`70362fb`）167/168，唯一FAIL為Full專用的`display-preferences-e2e`：引退步驟的`#log`文字與main（`489430d`）只在核准的引退年表／通算表處不同。修正`b1934bb`：`dom-snapshot.mjs`的成績表token化抽成export的`tokenizeRetireTables`（經`GAME_VIEW_HOOK`注入），`display-preferences-e2e`在新舊兩側套用；本機同參數PASS、負向控制FAIL，reviewer無指摘。
 - GitHub手動Full第2次：run 47502390079（`b1934bb49c945b9974d53ac97f2a0a922c720239`）PASS，`{"status":"PASS","expected":168,"acceptedPass":168}`。之後僅有文件變更，不影響測試。
-- 待辦：合併到dev（code owner審查）、Preview確認（PC與390／320px引退畫面、四主題共有画像）、G1日文欄名校對（PR #164留言第32～36項）。
+- PR #165 code owner留言（2026-12-05）：共有画像的国際大会通算表仍為固定欄寬`rowIntl`，與CURRENT_SPEC:11／:836及CHANGELOG 2.7.0不一致，並要求補有國際大會成績的共有画像測試。使用者選A（與其他成績表一致）：国際大会表改用`drawStatTable`（`headStep`24／`rowStep`28，高度與後續區段不變）；reviewer指出`drawStatTable`的比率欄分隔線範圍在`textBaseline='top'`下偏上（從表頭上方1字高到最後一列上緣附近），使用者選(a)一併修正為表頭上緣至最後一列文字下緣（三張表共用）。新增`tests/share-image-intl-e2e.mjs`（Full／Audit；P／IF×一般／20位數×1280／390px，欄名欄序、數值、不重疊、邊界內、右對齊、9～13px與極端值縮小、分隔線位置與範圍，區段外文字與圖片尺寸與`5c5f281`一致）；`design-tokens-07.test`字型設定計數17→16、mono 4→3。本機：新測試8例PASS、負向控制6個皆FAIL；Quick 136/136 PASS；Full專用`design-tokens-07-e2e`、`replay-share-theme-e2e --ui-only`、`income-display-e2e`、`hof-first-ballot-e2e`個別PASS。最終SHA的GitHub手動Full未執行。
+- 待辦：最終SHA的GitHub手動Full（使用者）、合併到dev（code owner審查）、Preview確認（PC與390／320px引退畫面、四主題共有画像）、G1日文欄名校對（PR #164留言第32～36項）。
 
 ## 4. 預定新增或變更的欄名（G1對象）
 

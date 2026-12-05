@@ -275,6 +275,7 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   // UI-STAT-LAYOUT-01 batch 2 (E7): column widths follow the measured text and the font steps down until the table fits
   // the image; spare width goes to the flexible column (team, truncated) or is spread over the columns. Numbers are
   // right-aligned; a vertical rule separates the counts from the rates. A span row draws its line over the stat columns.
+  // textBaseline is 'top': the rule runs from the header's top to the bottom of the last row's glyphs (PR #165 review).
   function drawStatTable(head,rows,{size,numericFrom,rateFrom=-1,flex=-1,headStep,rowStep,colorOf=()=>imageColor.text,spanOf=()=>null}){
     const room=W-PAD*2;let px=size,gap,widths;
     for(;;px--){gap=Math.round(px*0.7);c.font='bold '+px+'px '+mono;widths=head.map(h=>c.measureText(h).width);c.font=px+'px '+mono;
@@ -284,12 +285,12 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
     const xs=[];let x=PAD;widths.forEach((w,i)=>{if(i===rateFrom)x+=gap;xs.push(x);x+=w+gap;});
     const fit=(t,max)=>{let s=String(t);while(c.measureText(s).width>max&&s.length>1)s=s.slice(0,-1);return s;};
     const cell=(t,i)=>{const s=i===flex?fit(t,widths[i]):String(t);c.fillText(s,i>=numericFrom?xs[i]+widths[i]-c.measureText(s).width:xs[i],y);};
-    const top=y-px;c.font='bold '+px+'px '+mono;c.fillStyle=imageColor.dim;head.forEach(cell);y+=headStep;
+    const top=y;c.font='bold '+px+'px '+mono;c.fillStyle=imageColor.dim;head.forEach(cell);y+=headStep;
     rows.forEach((r,ri)=>{const span=spanOf(ri);c.font=px+'px '+mono;c.fillStyle=colorOf(ri);
       r.forEach((v,i)=>{if(!(span!==null&&i>=numericFrom))cell(v,i);});
       if(span!==null)c.fillText(fit(span,W-PAD-xs[numericFrom]),xs[numericFrom],y);
       y+=rowStep;});
-    if(rateFrom>0){const rx=Math.round(xs[rateFrom]-gap)+0.5;c.strokeStyle=imageColor.edge;c.lineWidth=1;c.beginPath();c.moveTo(rx,top);c.lineTo(rx,y-rowStep+Math.round(px*0.4));c.stroke();}
+    if(rateFrom>0){const rx=Math.round(xs[rateFrom]-gap)+0.5;c.strokeStyle=imageColor.edge;c.lineWidth=1;c.beginPath();c.moveTo(rx,top);c.lineTo(rx,y-rowStep+px);c.stroke();}
   }
 
   // 評価。
@@ -307,12 +308,11 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   // 国際大会通算成績。
   if(S.intlCount>0){ const IS=S.intlStat;
     hr(); sectionTitle('国際大会通算（日本代表・'+S.intlCount+'大会）');
-    const rowIntl=(cells,head)=>{ let x=PAD; c.font=(head?'bold ':'')+'13px '+mono; c.fillStyle=head?imageColor.dim:imageColor.text;
-      cells.forEach(function(cell,i){ c.fillText(String(cell),x,y); x+=ic[i][1]; }); y+=head?24:28; };
-    /* UI-STAT-LAYOUT-01 batch 2 (E6/E7): the web's column names and values, rates last; the former column widths. */
-    const icols=intlColumns(isP),ic=[['',110],...icols.map(col=>[col.label,isP?{G:80,IP:86,W:60,SV:72,SO:80,era:80}[col.key]:{G:76,PA:76,H:72,HR:60,RBI:72,avg:76}[col.key]])];
-    rowIntl(ic.map(col=>col[0]),true);
-    rowIntl(['',...icols.map(col=>formatStat(col.key,IS))],false);
+    /* UI-STAT-LAYOUT-01 batch 2 (E6/E7): the web's column names and values, rates last, drawn like the other tables
+       (measured widths, 1px steps down to 9px, rule before the rates). The former 24/28px steps keep the height. */
+    const icols=intlColumns(isP);
+    drawStatTable(['',...icols.map(col=>col.label)],[['',...icols.map(col=>formatStat(col.key,IS))]],
+      {size:13,numericFrom:1,rateFrom:1+icols.findIndex(col=>col.rate),headStep:24,rowStep:28});
     y+=6;
   }
 
