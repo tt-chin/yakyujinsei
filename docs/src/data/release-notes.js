@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.7.2｜2026/12/05",
+    "lines": [
+      "- 恋愛・結婚イベントの文章を、より自然な日本語に見直しました。"
+    ]
+  },
+  {
     "title": "2.7.1｜2026/12/05",
     "lines": [
       "- 「年俸の内訳」のポスティング譲渡金の項目名を短くし、生涯収入に含まれないことを金額の後に表示するようにしました。"

@@ -100,9 +100,61 @@ export function projectCopy02Batch2(text,file){
 }
 export const revertCopy02Batch2Source=(file,text)=>projectCopy02Batch2(text,file);
 
-// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 2
-// first, then batch 1), for E2Es that inject it into the page; null when the baseline has both.
-export function copy02ProjectionSource(batch1,batch2){
-  if(!batch1&&!batch2)return null;
-  return '(text=>('+(batch1?projectCopy02Batch1.toString():'t=>t')+')(('+(batch2?projectCopy02Batch2.toString():'t=>t')+')(text)))';
+// COPY-02 batch 4 (2.7.2): approved romance-event narrative (player-romance.js) only. Same contract as
+// batch 1. Rendered mode also handles text without tags (each pair falls back to its tag-stripped form when
+// the HTML form is absent), the removed space before a name, and the sentence whose change sits between
+// template values. Old wording is left unchanged.
+export const COPY_02_BATCH4_MARKER='その目に浮かんだものには、気づかないふりをした。';
+
+export function baselineNeedsCopy02Batch4(ref,root){
+  try{execFileSync('git',['grep','-q','-F',COPY_02_BATCH4_MARKER,ref,'--','docs/src'],{cwd:root,stdio:'ignore'});return false;}
+  catch(error){if(error.status===1)return true;throw error;}
+}
+
+export function projectCopy02Batch4(text,file){
+  if(typeof text!=='string')throw Error('COPY_02_STRING_REQUIRED');
+  const pairs4=[
+    ['は最後に「もう待てない」と言い残し、背を向けた。しばらくは抜け殻のような日々が続いた――','は最後に『もう待てない』と言い残し、背を向けた。オフシーズン中ずっと抜け殻のように過ごした――'],
+    ['を映すと、グラウンドから手を振って応えた。中継にはすかさずハートの演出が入り、翌日には「尊すぎる」がトレンド入り――','を映すと、あなたはグラウンド越しに合図。中継には即ハート演出が入り、翌日は尊すぎるとトレンド入り――'],
+    ['結婚記念日。練習を早めに切り上げ、','結婚記念日は自主トレを切り上げ、'],
+    ['「来年もまた来ようね」と彼女が笑う――','「来年もまた来ようね」と彼女が笑う。'],
+    ['二度目の浮気現場を押さえられ、ファンからの評価は完全に固まった――<b class="dn">浮気・不倫がバレるたびに全能力−5</b>','二度目の浮気現場を押さえられ、ファンからの評価は完全に固まった――<b class="dn">浮気がバレるたびに全能力−5</b>'],
+    ['大型ビジョンには「Marry Me」の文字。','大型ビジョンには「Marry Me」。'],
+    ['オフに挙げた式では、バージンロードに本物のベースが並んだ――','オフに結婚し、レッドカーペットにはベースが並んだ――'],
+    ['その目に浮かんだものには、気づかないふりをした。','その目に浮かんだものを、あなたは見なかったことにした。'],
+    ['二度目の浮気がバレ、ファンからの評価は完全に固まった――<b class="dn">浮気・不倫がバレるたびに全能力−5</b>','２度目の現行犯で捕まりました。これからファンの心の中にあるあなたのイメージが決定されていくのですが——<b class="dn">浮気・不倫がバレる度に全能力が－5</b>'],
+    ['ドライブレコーダーの映像が流出し、日時まできっちり裏付けられてしまった。','ドライブレコーダーの画面が流出し、タイムラインも綺麗に揃っていました。'],
+  ];
+  if(file===undefined){
+    const plain=v=>v.replace(/<[^>]*>/g,'');
+    for(const [current,old] of pairs4){
+      if(text.includes(current))text=text.split(current).join(old);
+      else if(plain(current)!==current)text=text.split(plain(current)).join(plain(old));
+    }
+    text=text.replace(/カメラがスタンドの(?! )/g,'カメラがスタンドの ');// the removed half-width space, HTML or text
+    text=text.split('何度目でも、わが子を抱く瞬間は格別だ――').join('何度経験しても父親になった男の目は、以前とは違う――');
+    text=text.replace(/人気([^<。、]{1,20}?)の<b class="hl">([^<]+)<\/b>と球場の外で/g,'あなたと人気$1の <b class="hl">$2</b>が球場外で');
+    text=text.replace(/人気([^<。、 ]{1,20}?)の([^<。、 ]{1,20}?)と球場の外で/g,'あなたと人気$1の $2が球場外で');
+    return text;
+  }
+  if(String(file).split('/').pop()!=='player-romance.js')return text;
+  const source=[...pairs4,
+    ['カメラがスタンドの<b class="hl">','カメラがスタンドの <b class="hl">'],
+    ["${L.kids>1?'何度目でも、わが子を抱く瞬間は格別だ':'父親になった男の目は、以前とは違う'}","${L.kids>1?'何度経験しても':''}父親になった男の目は、以前とは違う"],
+    ['`人気${partnerJob(p)}の<b class="hl">${p}</b>と球場の外で','`あなたと人気${partnerJob(p)}の <b class="hl">${p}</b>が球場外で'],
+  ];
+  for(const [current,old] of source){
+    if(text.split(current).length!==2)throw Error('COPY_02_SOURCE_PAIR_NOT_ONCE '+file+': '+current.slice(0,20));
+    text=text.replace(current,()=>old);
+  }
+  return text;
+}
+export const revertCopy02Batch4Source=(file,text)=>projectCopy02Batch4(text,file);
+
+// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 4
+// first, then batch 2, then batch 1), for E2Es that inject it into the page; null when the baseline has all.
+export function copy02ProjectionSource(batch1,batch2,batch4=false){
+  if(!batch1&&!batch2&&!batch4)return null;
+  const fn=(on,f)=>on?f.toString():'t=>t';
+  return '(text=>('+fn(batch1,projectCopy02Batch1)+')(('+fn(batch2,projectCopy02Batch2)+')(('+fn(batch4,projectCopy02Batch4)+')(text))))';
 }

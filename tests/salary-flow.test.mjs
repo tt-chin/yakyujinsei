@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { revertCopy02Batch4Source } from './support/copy-02-comparison.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const game = await readFile(path.join(root, 'docs/src/engine/game.js'), 'utf8');
@@ -137,6 +139,9 @@ assert.deepEqual(['R','ri','chance','pick'].map(f=>(internationalTournament.matc
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(playerInjury.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[0,7,6,2],'PlayerInjury draw sites moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(playerAbility.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[1,0,0,0],'PlayerAbility draw site moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(playerRomance.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[2,0,9,10],'PlayerRomance draw sites moved verbatim');
+// COPY-02 batch 4 (2.7.2): player-romance.js differs from the pre-2.7.2 dev text only by the approved wording, each pair once.
+const romanceBase=execFileSync('git',['show','a3c613839f7f5accb01a5455a9e2d1d6ec3c7a08:docs/src/engine/player-romance.js'],{cwd:root,encoding:'utf8'});
+assert.equal(revertCopy02Batch4Source('player-romance.js',playerRomance),romanceBase,'PlayerRomance = a3c6138 plus the COPY-02 batch 4 wording');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(seasonEvents.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[0,0,0,1],'SeasonEvents draw site moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(seasonAwards.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[1,0,0,0],'SeasonAwards draw site moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(careerRetirement.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[4,2,0,0],'CareerRetirement draw sites moved verbatim');
