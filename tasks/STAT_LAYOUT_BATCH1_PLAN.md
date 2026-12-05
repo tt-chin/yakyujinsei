@@ -77,6 +77,9 @@
 | 來源文字 | `ui-foundation.test`、`information-architecture.test`、`japanese-copy-contract-ui.test`、`award-identity-policy.test`（舊檔核准編輯清單） | Quick |
 | presenter模型 | `career-presenter.test`（`yearly`列，比對歷史ref） | Quick |
 | 讀`#player-content`／`#career-content`的Full專用E2E | `championship-intl-e2e`、`contract-salary-e2e`、`hof-first-ballot-e2e`、`income-display-e2e`、`jersey-e2e`、`trait-display-e2e`等 | Full專用 |
+| 年度別職業列改顯示數值（D8核准） | `amateur-result-review-e2e`（`'プロ成績（能力点+99）'`斷言，fixture職業列有`st`） | Quick |
+| 檢視模型快照 | `game-view-dom-e2e`＋`tests/support/dom-snapshot.mjs`：新增`player.statSummary`、`career.yearlyColumns`、`career.yearly[].stats`的projection（先與`S`驗證一致再delete，比照`incomeRows`／`events`／`international`；使用者已核准，2026-12-05） | Full專用 |
+| 年度與背番號同一行 | `jersey-e2e`（`innerText`逐行找「年度＋背番号」）：`.ui-yearly-year`／`.ui-yearly-team`不可設為block | Full專用 |
 
 - 新增E2E（新檔或併入`event-history-e2e`）：投手／打者固定seed；1280、390、320×標準／大きめ；4主題；全休年、交易年、業餘列、無現層級成績（「—」）、打數0；`matchMedia`跨1100px重繪；C2展開與イベント並存；鍵盤操作與`aria-expanded`；`S`與RNG狀態在開關分頁前後不變。
 - 每項新斷言做負向控制（變異後須FAIL）。
@@ -88,3 +91,5 @@
 - `design-tokens-06.test`：新CSS的字級／間距使用處依`67fc8bd`處理`bug-report.css`的方式，逐項嚴格斷言並從總數排除（使用者已同意）。
 - `S.log`投手列的`p`（`S.dpos`）內容未確認，本批不使用。
 - C2的長球團名換行（§8-5允許兩行）在320px的列高尚未實測。
+- 既有CSS `ui-navigation.css` 的 `.ui-yearly-table td:last-child{white-space:normal;min-width:180px}` 會套到B表格最後的數值欄；`stat-layout.css` 須限定為 `.ui-yearly-line`。`tbody th`（第一欄）不在既有inherit規則內。
+- 已知限制（使用者接受，2026-12-05）：寬度跨過1100px（含瀏覽器縮放）重繪時，已展開的`details`收起、焦點回到`body`。B表格的`details`是イベント列、C2是年度卡片，兩者無對應，不還原。
