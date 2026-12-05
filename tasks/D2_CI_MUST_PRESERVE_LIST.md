@@ -37,7 +37,7 @@
 2. **B 超過 64 MiB。** 最大單檔約 237.88 MiB（`full-power-pitching` 生涯 JSON，保存缺口 :89），48 檔超過 64 MiB（:88）。這些數字來自 Windows 1.12.0 B Full，已過期；Linux CI 實測見 §4-2。失敗時需另定：分段、另一儲存通道，或提高上限（上限不可由 CLI 調高，:44）。
 3. **入口→目錄對照的來源。** 附錄由程式碼掃描得出，若要讓 collector 依此縮小保存範圍，對照應改由 manifest 宣告（例如各入口的輸出目錄欄位），並以測試確認每個入口實際寫入的位置與宣告一致。這是測試基盤變更，需另行核准。
 4. **§1-3 (b)、(c) 的位置。** (b) 的 5 個目錄與 (c) 的 `test-results/<name>` 不在 CI 上傳範圍。若 B 需要它們，應先決定改輸出位置（測試變更）或擴大 glob（workflow 變更，需核准）。Linux CI 失敗 run 中，失敗入口的原件因此未上傳，見 §4-3。
-5. **Linux 實測。** 已以既有 CI artifact 離線量測 PRIVATE_PATH、容量與下載／還原（§4）；collector 在真實 CI 上執行仍為 NOT_RUN，接入前需在 CI 確認。
+5. **Linux 實測。** 已以既有 CI artifact 離線量測 PRIVATE_PATH、容量與下載／還原（§4）；collector 已接入 Full（PR-4），成功路徑於 [Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251) 實測通過（§5-6）；CI 上的失敗路徑仍為 NOT_RUN。
 
 ## 4. Linux CI 既有 artifact 實測（2026-11-28）
 
@@ -66,7 +66,7 @@
 
 ## 5. §3-3／§3-4 實作計畫（2026-11-28，方向已由使用者核准）
 
-**狀態：PR-1 已實作（分支 `ci/d2-failure-tmp-upload`，本機驗證見 §5-3 末）；PR-2 已實作（分支 `ci/d2-runner-tmp-outputs`，本機驗證見 §5-4 末）；PR-3 已實作（分支 `ci/d2-collector-narrow-tmp`，見 §5-5）；PR-4 已實作（分支 `ci/d2-collector-wiring`，見 §5-6）。** 本節記錄已核准的方向與實作前提，供後續分支依此進行；各 PR 的程式變更仍依 AGENTS 第6章分類、驗證。基準 `dev` `a56ea9c`。
+**狀態：PR-1 已實作（分支 `ci/d2-failure-tmp-upload`，本機驗證見 §5-3 末）；PR-2 已實作（分支 `ci/d2-runner-tmp-outputs`，本機驗證見 §5-4 末）；PR-3 已實作（分支 `ci/d2-collector-narrow-tmp`，見 §5-5）；PR-4 已由 PR #167 併入 dev（`5c2b18c`），CI 成功路徑已驗收（見 §5-6）。** 本節記錄已核准的方向與實作前提，供後續分支依此進行；各 PR 的程式變更仍依 AGENTS 第6章分類、驗證。基準 `dev` `a56ea9c`。
 
 ### 5-1. 已決定事項
 
@@ -153,7 +153,11 @@
   - collector 遇到 symlink、socket 等非一般檔案會在寫出任何檔案前丟出 `UNSUPPORTED_FILESYSTEM_ENTRY`（`collect-ci-evidence.mjs:50`）。batch 的 `tmp/` 是 runner 的 TMPDIR，瀏覽器被強制結束時可能留下 `playwright*` profile 內的 `SingletonLock`／`SingletonSocket`，此時失敗的 batch 沒有 bundle，只剩 stderr 與上傳警告。依使用者決定（A），PR-4 不改 collector；日後若在 CI 發生，另案把非一般檔案改記為 index 的 problem（結果仍為 `EVIDENCE_BLOCKED`）。
   - collector 在寫出部分檔案後丟錯時，上傳的 `-evidence-N` 可能缺 `index.json` 或含未通過驗證的 index。**取用者必須先以 `--verify` 確認，才能信任該 artifact。**
 - **本機驗證（2026-12-05，macOS＋Brave，非 CI，基準 dev `1e7d62d`）**：`check-workflow` PASS；collector 測試 66 PASS／0 FAIL。workflow 負向控制 11 個皆以 `ERR_ASSERTION` 失敗（拿掉 `continue-on-error`、拿掉任一步驟逾時、多加 `working-directory`／`env`、拿掉 `--narrow-tmp`、`if: failure()`、名稱落入 batch pattern、保留天數、刪除 collector、在 tests job 另接 collector）；collector 測試的負向控制 3 個（多一處引用、拿掉 `--narrow-tmp`、刪除 collector）以 detached commit 執行皆 FAIL，CRLF 版本為正向對照 PASS。真實 runner 輸出：`quick --only=syntax,ability-allocation.test`（PASS）的 `tmpAttribution` 為 `NOT_APPLICABLE_NO_FAILURE`；`quick --only=choice-action.test --self-test-failure --self-test-tmp-outputs` 為 `NARROWED`、故意失敗後寫出的 tmp 檔保留為必須。兩者唯一的 problem 為本機 summary 的 `PRIVATE_PATH`（`/Users/…`，CI 不適用）。Quick 134/134 PASS：`0649d6a`（步驟逾時與整物件鎖定加入之前）與 `df4a6b1`（加入之後）各一次。
-- **待確認（GitHub 手動 Full，使用者執行）**：8 個 `-evidence-N` artifact 是否產生；下載後 `--verify`／`--restore` 是否通過；容器內是否出現 `PRIVATE_PATH`、`FILE_LIMIT`、`UNREVIEWED_BINARY`；collector 的耗時。結果為 `EVIDENCE_BLOCKED` 時照實記錄，不視為 PASS。
+- **CI 驗收（2026-12-05，GitHub 手動 Full [Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251)，run 47510709251，`ci/d2-collector-wiring` `88d646550a010fd51fe910e6519c7e98103c06a1`）**：
+  - Full：full-aggregate `{"status":"PASS","expected":166,"acceptedPass":166,"issues":[]}`。
+  - 8 個 batch 的「Collect bounded evidence」「Save bounded evidence」皆 success，各 0～2 秒（同 batch 的「Run Full batch」387～849 秒）。8 個 `tests-full-47510709251-1-evidence-N` artifact 皆產生（42～80 KB）。
+  - 下載後以 `collect-ci-evidence.mjs` 在本機（macOS）逐一 `--verify`、`--restore`：8 個皆 `DECLARED_EVIDENCE_COMPLETE`／integrity PASS、`RESTORED_DECLARED_EVIDENCE`，結束碼 0；必須檔案全數保留（batch 1～8：24／34／23／29／29／25／26／27），`problemCounts` 為空，未出現 `PRIVATE_PATH`、`FILE_LIMIT`、`UNREVIEWED_BINARY`、`EVIDENCE_BLOCKED`；`tmpAttribution` 皆為 `NOT_APPLICABLE_NO_FAILURE`。
+  - 未驗證：本次 Full 全數通過，CI 上的失敗路徑（`NARROWED`、tmp 原件、非一般檔案時無 bundle）仍為 NOT_RUN，等自然發生的失敗時再確認。
 - 分類 R2（共通測試基盤＋workflow），不升版本。
 
 ## 附錄：入口 → 輸出位置 → 內容

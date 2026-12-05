@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.7.1｜2026/12/05",
+    "lines": [
+      "- 「年俸の内訳」のポスティング譲渡金の項目名を短くし、生涯収入に含まれないことを金額の後に表示するようにしました。"
+    ]
+  },
+  {
     "title": "2.7.0｜2026/12/05",
     "lines": [
       "- 引退画面の年表と通算成績を、年度別成績と同じ日本語の項目名と並びにしました。通算成績は一軍・二軍などの階級別に表示します。",
