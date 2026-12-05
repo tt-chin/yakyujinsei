@@ -105,7 +105,7 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.deepEqual(reportSpacing.filter(n=>!(n in rootTokens)),[],'undefined bug report spacing token');
   const guide=styles['guide.css'];
   const guideSpacing=[...guide.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]);
-  assert.deepEqual(guideSpacing,['--space-lg','--space-xl','--space-3xl','--space-sm','--space-sm','--space-sm','--space-sm','--space-lg','--space-lg','--space-lg','--space-xs','--space-lg'],'guide spacing uses the shared tokens');
+  assert.deepEqual(guideSpacing,['--space-lg','--space-xs','--space-xl','--space-3xl','--space-sm','--space-md','--space-sm','--space-sm','--space-sm','--space-sm','--space-lg','--space-lg','--space-xs','--space-lg'],'guide spacing uses the shared tokens');
   const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
   const used=[...original.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.doesNotMatch(styles['decision-presentation.css'],/#decision-summary|#decision-question/,'approved removal of summary placeholder styles');

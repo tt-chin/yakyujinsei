@@ -82,6 +82,19 @@ try{
       assert.equal(await p.locator('.guide-features .guide-card').count(),6);
       assert.equal(await p.locator('#rules details').count(),8);
       assert.equal(await p.locator('#faq details').count(),5);
+      assert.equal(await p.locator('#credits .guide-card').count(),2);
+      const cards=await p.locator('.guide-features > .guide-card').evaluateAll(nodes=>nodes.map(node=>{
+        const {x,y,bottom}=node.getBoundingClientRect();
+        const style=getComputedStyle(node);
+        return {x,y,bottom,border:parseFloat(style.borderInlineStartWidth),background:style.backgroundColor};
+      }));
+      assert.ok(cards.every(card=>card.border>=3&&card.background!=='rgba(0, 0, 0, 0)'), 'each feature has its own bordered surface');
+      if(width<760)assert.ok(cards.slice(1).every((card,i)=>card.x===cards[i].x&&card.y>cards[i].bottom),'mobile feature cards stack with visible separation');
+      if(width>=760)assert.ok(cards[0].y===cards[1].y&&cards[0].x<cards[1].x,'desktop features use two columns');
+      if(width===390&&height===844){
+        await p.locator('#features').scrollIntoViewIfNeeded();
+        await p.screenshot({path:path.join(output,'guide-cards-mobile.png')});
+      }
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(width===390&&height===844){
         for(const testWidth of [320,390,768,1280]){

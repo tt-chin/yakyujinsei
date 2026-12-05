@@ -11,8 +11,13 @@
 }
 .guide :is(h1,h2,h3,summary) { line-height: 1.4; }
 .guide h1 { font-size: 1.65em; }
-.guide h2 { font-size: 1.3em; }
-.guide h3 { font-size: 1.1em; }
+.guide > :is(section,footer) > h2 {
+  color: var(--amber);
+  font-size: 1.3em;
+  padding-block-end: var(--space-xs);
+  border-block-end: 1px solid var(--control-edge);
+}
+.guide h3 { color: var(--amber); font-size: 1.1em; }
 .guide a, .guide-skip { color: var(--chalk); text-decoration: underline; }
 .guide a:focus-visible, .guide summary:focus-visible, .guide-skip:focus-visible {
   outline: 2px solid var(--amber);
@@ -27,6 +32,7 @@
   background-position: center 66%;
   color: #fff;
 }
+.guide-hero strong { font-size: 1.15em; }
 .guide-hero a { color: inherit; }
 .guide :is(.guide-hero,.guide-card,details) {
   border: 1px solid var(--control-edge);
@@ -37,13 +43,24 @@
 .guide :is(p,ul,.guide-cards,.guide-actions,details) { margin-block-start: var(--space-sm); }
 .guide :is(p,ul) { max-inline-size: 40em; }
 .guide ul { padding-inline-start: 1.3em; }
-.guide-cards, .guide-actions { display: grid; gap: var(--space-sm); }
+.guide-cards { display: grid; gap: var(--space-md); }
 .guide ol { list-style: none; counter-reset: guide-step; }
 .guide ol > li { counter-increment: guide-step; }
 .guide ol h3::before { content: counter(guide-step) "．"; }
-.guide :is(.guide-card,details) { background: var(--panel); }
+.guide :is(.guide-card, details) {
+  background: var(--panel2);
+  border-inline-start: 3px solid var(--amber);
+  min-inline-size: 0;
+}
+.guide-features .guide-card { display: flex; flex-direction: column; align-items: flex-start; }
+.guide-features .guide-card p { flex: 1; }
+.guide-features .guide-card a {
+  margin-block-start: var(--space-sm);
+  color: var(--amber);
+  font-weight: 700;
+}
 .guide .guide-cards > section { margin: 0; }
-.guide-actions { display: flex; flex-wrap: wrap; }
+.guide-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .guide :is(a,summary) { min-block-size: 44px; }
 .guide a { display: inline-flex; align-items: center; }
 .guide-actions a {
@@ -51,14 +68,20 @@
   border: 1px solid currentColor;
   border-radius: var(--radius-md);
 }
-.guide-actions .guide-primary { background: var(--panel); color: var(--chalk); font-weight: 700; }
-.guide summary { padding: var(--space-sm) var(--space-lg); cursor: pointer; }
-.guide-detail { padding: 0 var(--space-lg) var(--space-lg); }
+.guide-actions .guide-primary {
+  background: var(--primary);
+  color: var(--primary-button-text);
+  border-color: var(--primary-button-edge);
+  font-weight: 700;
+}
+.guide summary { padding: var(--space-sm) var(--space-lg); cursor: pointer; font-weight: 700; }
+.guide details[open] > summary { border-block-end: 1px solid var(--control-edge); }
+.guide-detail { padding: var(--space-lg); }
 .guide-detail > :first-child { margin-block-start: 0; }
 .guide-dialog.information-dialog { width: min(60rem, calc(var(--information-viewport-width,100vw) - 24px)); }
 .guide-dialog.information-dialog[open] { grid-template-rows: auto minmax(0,1fr); }
 .guide-dialog .information-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); flex-wrap: wrap; }
-.guide-dialog .information-content { padding: 0; padding-inline-end: var(--space-lg); }
+.guide-dialog .information-content { padding: 0; padding-inline-end: var(--space-lg); background: var(--bg); }
 @media (min-width: 47.5rem) {
   .guide-features { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .guide-hero { background-image: linear-gradient(180deg,#10151be8,#10151bce),url('../assets/escon-background/escon-desktop.webp'); }
