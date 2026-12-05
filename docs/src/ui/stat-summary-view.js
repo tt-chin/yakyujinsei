@@ -9,7 +9,11 @@ function rowGroup(doc,className,label,columnCount,cells,fullRest){
   labelCell.scope='rowgroup';labelCell.colSpan=columnCount;labelCell.textContent=label;labelRow.appendChild(labelCell);
   const valueRow=doc.createElement('tr');
   if(fullRest){const cell=doc.createElement('td');cell.colSpan=columnCount;cell.className='ui-stat-summary-rest';cell.textContent=fullRest;valueRow.appendChild(cell);}
-  else for(const {key,value} of cells){const cell=doc.createElement('td');cell.dataset.stat=key;cell.textContent=value;valueRow.appendChild(cell);}
+  else for(const {key,value} of cells){const cell=doc.createElement('td');cell.dataset.stat=key;
+    // A long 勝敗 (e.g. 186勝153敗) may break only after 勝 when the panel is narrow (320px, large font, veteran totals).
+    const win=key==='WL'?value.indexOf('勝')+1:0;
+    if(win>0&&win<value.length)cell.append(value.slice(0,win),doc.createElement('wbr'),value.slice(win));else cell.textContent=value;
+    valueRow.appendChild(cell);}
   body.append(labelRow,valueRow);return body;
 }
 

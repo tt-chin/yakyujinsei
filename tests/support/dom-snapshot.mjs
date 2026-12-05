@@ -155,6 +155,23 @@ export async function captureGameView(full){
       if(!r||x.year!==r.year||x.rank!==String(r.rank??'')||typeof x.name!=='string'||!x.name||JSON.stringify(x.personalStats)!==JSON.stringify(r.personalStats??null)||(i&&x.year<intlRows[i-1].year))throw Error('INTL_HISTORY_VIEW_CONTRACT');});
     delete views.career.international;
   }
+  // Approved UI-STAT-LAYOUT-01 delta (2.5.0): player().statSummary, career().yearlyColumns and career().yearly[].stats.
+  // Check each against S with the shared column table and formatter (rules pinned by stat-columns.test), then drop them.
+  if(window.__expectStatLayout&&(views.player.statSummary===undefined||views.career.yearlyColumns===undefined||!views.career.yearly.every(r=>'stats' in r)))throw Error('STAT_LAYOUT_VIEW_MISSING');
+  if(views.player.statSummary!==undefined||views.career.yearlyColumns!==undefined||views.career.yearly.some(r=>'stats' in r)){
+    const base=document.baseURI,{yearlyColumns,summaryColumns,keyColumns,formatStat}=await import(new URL('src/ui/stat-columns.js',base)),{levelLabel}=await import(new URL('src/ui/career-record.js',base));
+    const isP=rawState.pos==='P',seasons=Array.isArray(rawState.log)?rawState.log:[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    const cellsOf=(cols,st)=>cols.map(({key,label})=>({key,label,value:st?formatStat(key,st):'—'}));
+    const level=rawState.stage==='PRO'?levelLabel(rawState.lv):null;let summary=null;
+    if(level){const cols=summaryColumns(isP),row=[...seasons].reverse().find(r=>r?.st&&typeof r.st==='object'),total=rawState.statsByLevel?.[rawState.lv];
+      summary={isPitcher:isP,latest:row?{label:`${row.y}年 ${row.tm}`,fullRest:row.st.G>0?null:(row.line||''),cells:cellsOf(cols,row.st)}:null,total:{label:level+'通算',cells:cellsOf(cols,total&&typeof total==='object'?total:null)}};}
+    if(!same(views.player.statSummary,summary))throw Error('STAT_SUMMARY_VIEW_CONTRACT');
+    if(!same(views.career.yearlyColumns,yearlyColumns(isP)))throw Error('YEARLY_COLUMNS_VIEW_CONTRACT');
+    if(views.career.yearly.length!==seasons.length)throw Error('YEARLY_STATS_VIEW_ROWS');
+    views.career.yearly.forEach((row,i)=>{const st=seasons[i].st,want=st&&typeof st==='object'&&st.G>0?{cells:cellsOf(yearlyColumns(isP),st),keyCells:cellsOf(keyColumns(isP),st)}:null;
+      if(!same(row.stats,want))throw Error('YEARLY_STATS_VIEW_CONTRACT');delete row.stats;});
+    delete views.player.statSummary;delete views.career.yearlyColumns;
+  }
   let log=document.getElementById('log')?.cloneNode(true);
   if(window.__projectDecisionPresentation){const template=document.createElement('template');template.innerHTML=dom.log;log=template.content.firstElementChild;}
   const jerseyHistory=rawState.jerseyHistory,jerseyNumbers=new Set(),jerseyCounts=window.__jerseyCounts=window.__jerseyCounts||{board:0,season:0,table:0,yearly:0,pro:0};
