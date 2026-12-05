@@ -2,6 +2,10 @@
 
 本檔只管理未實作、未確認、待決策的工作及完成條件。現行行為見 [CURRENT_SPEC](CURRENT_SPEC.md)，版本變更見 [CHANGELOG](CHANGELOG.md)，玩家摘要見 [RELEASE_NOTES](RELEASE_NOTES.md)，開發與交付規則見 [AGENTS](AGENTS.md)。
 
+## 遊び方リニューアル（2.5.0）
+
+- [ ] Previewと実機iPhone Safariで独立ページ、章リンク、ゲーム内ダイアログ、文字拡大とスクロール復元を確認する。
+
 ## ゲーム内不具合報告（2.4.0）
 
 - 画像アップロードを削除した2.4.0のローカル検証はAPI 11グループ、ブラウザー90断言PASS。2.4.0はdevへpush済み（8f4f187）。Previewでの実送信は未確認。

@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.5.0｜2026/12/05",
+    "lines": [
+      "- 「遊び方」を刷新し、選手の作り方、育成、セーブなどの説明を章ごとに読めるようにしました。"
+    ]
+  },
+  {
     "title": "2.4.1｜2026/12/05",
     "lines": [
       "- 「サイコロ」「来季」など、ゲーム内の言葉づかいと括弧の表記をそろえました。",

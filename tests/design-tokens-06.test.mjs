@@ -41,7 +41,9 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.ok(metadata,'bug report metadata rule');
   assert.match(metadata[1],/(?:^|;)font-size:var\(--fs-sm\)(?:;|$)/,'bug report version and seed use the shared small font');
   assert.deepEqual([...report.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm'],'one shared bug report font site');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
+  const guide=styles['guide.css'];
+  assert.deepEqual([...guide.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-2xl'],'guide uses one shared body font token');
+  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
   const header='#bd-grid[data-pitcher="true"] :is(#bd-sal,#bd-tj-gauge){font-size:clamp(10px,2.8vw,var(--fs-lg))}';
   assert.equal(styles['game-shell.css'].split(header).length,2,'one approved responsive four-column font rule');
   const used=[...original.replace(header,header.replace('var(--fs-lg)','')).matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]);
@@ -101,7 +103,10 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   const reportSpacing=[...report.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm','--space-xs','--space-md','--space-lg','--space-lg','--space-xs'],'bug report uses ten shared spacing sites');
   assert.deepEqual(reportSpacing.filter(n=>!(n in rootTokens)),[],'undefined bug report spacing token');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
+  const guide=styles['guide.css'];
+  const guideSpacing=[...guide.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]);
+  assert.deepEqual(guideSpacing,['--space-lg','--space-xl','--space-3xl','--space-sm','--space-sm','--space-sm','--space-sm','--space-lg','--space-lg','--space-lg','--space-xs','--space-lg'],'guide spacing uses the shared tokens');
+  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
   const used=[...original.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.doesNotMatch(styles['decision-presentation.css'],/#decision-summary|#decision-question/,'approved removal of summary placeholder styles');
   assert.match(styles['decision-presentation.css'],/#decision-jump\{[^}]*font-size:calc\(var\(--fs-6xl\) \* \.8\)/,'80% arrow uses the shared size token');
