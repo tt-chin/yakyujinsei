@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.6.0｜2026/12/05",
+    "lines": [
+      "- 選手情報に今季と通算の主な成績を表示するようにしました。",
+      "- 年度別成績を、PCでは表、スマートフォンでは年度ごとに開けるカードで見られるようにしました。"
+    ]
+  },
+  {
     "title": "2.5.1｜2026/12/05",
     "lines": [
       "- 「遊び方」の説明をカードごとに区切り、スマートフォンでも読みやすくしました。"
