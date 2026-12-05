@@ -49,7 +49,7 @@ try{
    assert.deepEqual(loaded.state.log.slice(0,2).map(x=>x.line),raw,'old save retains its original point annotations');
    await p.locator('[data-main-view="career"]').click();await p.locator('[data-career-tab="yearly"]').click();
    const yearly=await p.locator('#career-content').textContent();for(const line of clean)assert.ok(yearly.includes(line));assert.ok(!yearly.includes('プロ成績（能力点+99）'),'professional season is not shown as its line');
-   // UI-STAT-LAYOUT-01 (2.5.0, plan D8): the professional season (st with G>0) shows its stat cells, table at 1280 and card key value at 390.
+   // UI-STAT-LAYOUT-01 (2.6.0, plan D8): the professional season (st with G>0) shows its stat cells, table at 1280 and card key value at 390.
    const key=pos==='P'?'era':'avg',shown=await p.locator('#career-content').evaluate((root,key)=>[...root.querySelectorAll(`td[data-stat="${key}"],.ui-yearly-key[data-stat="${key}"] .ui-yearly-key-value`)].map(n=>n.textContent),key);
    assert.deepEqual(shown,[pos==='P'?'3.00':'.100'],'professional season shows its stored rate');
    assert.deepEqual(await get(),loaded,'yearly projection leaves complete S/RNG unchanged');

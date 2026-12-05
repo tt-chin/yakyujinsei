@@ -2,7 +2,7 @@
 // events, and a trailing 今季（進行中） row for events of the season not yet in S.log. Each row lists every occurrence
 // (no dedup by cardID) with the category saved in S.processedEventIDs. Checked at 1280 and 390 px (collapsed / expanded,
 // no horizontal page overflow) and in all 4 themes. Screenshots go to the OS temp dir for review.
-// UI-STAT-LAYOUT-01 (2.5.0, plan D4/D5): at 390 px the same rows are season cards; a season's events sit inside its card.
+// UI-STAT-LAYOUT-01 (2.6.0, plan D4/D5): at 390 px the same rows are season cards; a season's events sit inside its card.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';

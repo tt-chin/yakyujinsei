@@ -155,7 +155,7 @@ export async function captureGameView(full){
       if(!r||x.year!==r.year||x.rank!==String(r.rank??'')||typeof x.name!=='string'||!x.name||JSON.stringify(x.personalStats)!==JSON.stringify(r.personalStats??null)||(i&&x.year<intlRows[i-1].year))throw Error('INTL_HISTORY_VIEW_CONTRACT');});
     delete views.career.international;
   }
-  // Approved UI-STAT-LAYOUT-01 delta (2.5.0): player().statSummary, career().yearlyColumns and career().yearly[].stats.
+  // Approved UI-STAT-LAYOUT-01 delta (2.6.0): player().statSummary, career().yearlyColumns and career().yearly[].stats.
   // Check each against S with the shared column table and formatter (rules pinned by stat-columns.test), then drop them.
   if(window.__expectStatLayout&&(views.player.statSummary===undefined||views.career.yearlyColumns===undefined||!views.career.yearly.every(r=>'stats' in r)))throw Error('STAT_LAYOUT_VIEW_MISSING');
   if(views.player.statSummary!==undefined||views.career.yearlyColumns!==undefined||views.career.yearly.some(r=>'stats' in r)){
