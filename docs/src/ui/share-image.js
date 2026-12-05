@@ -217,7 +217,7 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   let H=150; // header
   H+=30+tiers.length*24+14; // 評価。
   if(traitTags.length)H+=tagRows*26+4;
-  H+=34+24+totalRows.length*26+16; // 通算成績表。
+  H+=34+(totalRows.length+1)*26+16; // 通算成績表（表頭の実描画は24px。既存の高さを保つため従来式のまま）。
   if(S.intlCount>0)H+=30+24+28+12; // 国際大会欄。
   H+=30+honorsTotalHeight+16; // 栄誉(二欄改行後的高さ)。
 

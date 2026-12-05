@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
 import {currentUiBaselineVersion} from './support/ui-version-comparison.mjs';
 import {projectCopy02Batch1,projectCopy02Batch2} from './support/copy-02-comparison.mjs';
+import {projectRetirementStatTables} from './support/stat-layout-comparison.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='cf88d1a9d621c354d64a2de5c427cd437a8094bf',output=path.resolve(arg('output')||path.join(os.tmpdir(),'season-summary'));await mkdir(output,{recursive:true});
 const hook=`
@@ -127,7 +128,7 @@ async function scrollChecks(p,old,both){
 }
 let failure;
 try{
- const p=await open(false),old=await open(true),project=q=>q.evaluate(()=>window.__summaryProjection(document.getElementById('log').outerHTML,'log',window.__summaryTest.get().state)),both=async(fn,arg)=>{await p.evaluate(fn,arg);await old.evaluate(fn,arg);const actual=await get(p),expected=withApprovedUsPromotion(await get(old));assert.deepEqual({...actual,state:projectVerifiedNpbRegistration(actual.state,expected.state)},expected,'complete state/RNG with independently verified NPB schema and exact approved promotion org fields');assert.equal(projectCopy02Batch1(projectCopy02Batch2(await project(p))),await project(old),'every original card survives the explicitly validated display integration (COPY-02 batch 1/2 wording mapped back)');};
+ const p=await open(false),old=await open(true),project=q=>q.evaluate(()=>window.__summaryProjection(document.getElementById('log').outerHTML,'log',window.__summaryTest.get().state)),both=async(fn,arg)=>{await p.evaluate(fn,arg);await old.evaluate(fn,arg);const actual=await get(p),expected=withApprovedUsPromotion(await get(old));assert.deepEqual({...actual,state:projectVerifiedNpbRegistration(actual.state,expected.state)},expected,'complete state/RNG with independently verified NPB schema and exact approved promotion org fields');const current=projectRetirementStatTables(projectCopy02Batch1(projectCopy02Batch2(await project(p))),'current'),original=projectRetirementStatTables(await project(old),'baseline');assert.deepEqual(current.counts,original.counts,'UI-STAT-LAYOUT-01 batch 2: one approved table per original retirement stat table');assert.equal(current.html,original.html,'every original card survives the explicitly validated display integration (COPY-02 batch 1/2 wording mapped back, batch-2 retirement stat tables tokenized)');};
  for(const pos of ['P','IF'])for(const kind of ['continuation','promotion','demotion','expired-demotion','renewal','transfer','missing','retirement']){
   await both(v=>window.__summaryTest.setup(v.pos,v.kind),{pos,kind});
   await both(()=>window.__summaryTest.pay());const paid=await get(p);assert.equal(paid.state.careerBaseSalary,40_000_000);assert.equal(paid.state.yearlyIncentivePaid['2030'].amount,200_000);

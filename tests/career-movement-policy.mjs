@@ -100,14 +100,14 @@ for (const route of [
   "pushPro('MiLB','A3'", "pushPro('MiLB','A2'", "pushPro('MiLB','A1'", "pushPro('MiLB','R'",
 ]) assert.ok(careerMovement.includes(route), route);
 
-// 長い球団名はチーム列だけ最大2行とし、成績列は横スクロール内で改行させない。
-const careerRetirement = readSourceText(path.join(root, 'docs/src/engine/career-retirement.js'));
-assert.match(careerRetirement, /class="career-table-scroll"/);
-assert.match(careerRetirement, /class="fin career-table"/);
-assert.match(careerRetirement, /class="career-team"><span>/);
+// 引退画面の通算成績表は横スクロール内で成績列を改行させない。
+// UI-STAT-LAYOUT-01 batch 2: the retirement tables are built in ui/retirement-stats-view.js. The totals tables keep the scroll
+// wrapper and nowrap cells (E5); the career chronology moved to the shared yearly view (E1/F1), so no career-team cell is produced.
+const retirementStatsView = readSourceText(path.join(root, 'docs/src/ui/retirement-stats-view.js'));
+assert.match(retirementStatsView, /class="career-table-scroll"/);
+assert.match(retirementStatsView, /class="fin career-table[ "]/);
 assert.match(baseCss, /\.career-table-scroll\{[^}]*overflow-x:auto/);
 assert.match(baseCss, /table\.fin\.career-table th,table\.fin\.career-table td\{white-space:nowrap\}/);
-assert.match(baseCss, /\.career-team\{[^}]*max-width:220px[^}]*white-space:normal/);
 assert.match(baseCss, /-webkit-line-clamp:2/);
 
 console.log('Career movement policy checks passed.');

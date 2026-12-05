@@ -2,11 +2,15 @@ import {createHash} from 'node:crypto';
 // UI-DESIGN-TOKENS-03 (tasks/DESIGN_SYSTEM_PLAN.md §10 T4): the share image reads its colors from the CSS
 // theme tokens. UI-DESIGN-TOKENS-05 (§13 T5) derives those tokens with color-mix(): the probe-read colors equal
 // tests/support/theme-colors.mjs (±1/255) and are read without a canvas. With the 629addc share colors written
-// into documentElement.style, standard and classic stay byte-identical to the pre-change tree (9956ca3), which
-// proves layout and drawing are unchanged; with the derived colors every theme's PNG differs from it.
+// into documentElement.style, standard and classic stay identical to the pre-change tree (9956ca3) outside the approved
+// 通算成績 table band (see below), which proves layout and drawing are otherwise unchanged; with the derived colors every
+// theme's PNG differs from it outside that band.
 // Since 1.16.6 (UI-DESIGN-TOKENS-07) the legacy and new runs write the generic fonts sans-serif/monospace, so fonts never
 // cause or hide a difference. Exact approved NAME-07/08 copy is checked separately, then shared by both runs. The VERSION footer text is skipped on both sides (the release bump changes it). --shots=<dir> writes the
 // before/after PNGs of every theme and viewport.
+// UI-STAT-LAYOUT-01 batch 2 (E7/F4, approved 2026-12-05) redraws the 通算成績 table (Japanese columns, measured widths, size
+// steps). Its exact header mapping is checked as text; the legacy-color PNG must equal the baseline pixel for pixel outside
+// that table band (everything above it at the same rows, everything from the next section's rule on at the shifted rows).
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -44,7 +48,7 @@ const local=`http://127.0.0.1:${server.address().port}`;
 const colors=themeColors(await readFile(path.join(root,'docs/styles/themes.css'),'utf8'));
 const legacyCss=execFileSync('git',['show',`${legacyTree}:docs/styles/themes.css`],{cwd:root,encoding:'utf8'});
 const tokenNames=SHARE_TOKEN_NAMES;
-// true: compare with the legacy colors written (byte-identical to the baseline); every theme differs without them.
+// true: compare with the legacy colors written (identical to the baseline outside the 通算成績 band); every theme differs without them.
 const legacyIdentical={standard:true,classic:true,night:false,scoreboard:false};
 // Reads the share colors and counts canvases created meanwhile (all computed formats must be converted without one).
 const readShare=(p,names)=>p.evaluate(async names=>{const make=document.createElement;let canvases=0;
@@ -68,11 +72,48 @@ let checks=0,copyChecks=0,negativeChecks=0,failure,cleanupWarning;const copyEvid
 const pngHash=png=>createHash('sha256').update(Buffer.from(png.split(',')[1],'base64')).digest('hex');
 const identical=(a,b,label)=>assert.ok(a===b,label+'; actual SHA256='+pngHash(a)+' expected SHA256='+pngHash(b));
 const different=(a,b,label)=>assert.ok(a!==b,label+'; SHA256='+pngHash(a));
+// UI-STAT-LAYOUT-01 batch 2 (E7, G1 column names): the pitcher totals header, old → new, mapped exactly once.
+const OLD_TOTALS_HEAD=['League','Yrs','G','IP','W','L','SV','HLD','SO','BB','ERA','WHIP'],NEW_TOTALS_HEAD=['','年数','登板','勝利','敗戦','セーブ','ホールド','投球回','奪三振','与四球','防御率','WHIP'];
+const approvedTotalsHead=list=>{const at=list.map((_,i)=>i).filter(i=>OLD_TOTALS_HEAD.every((v,k)=>list[i+k]===v));assert.equal(at.length,1,'one original totals header');return [...list.slice(0,at[0]),...NEW_TOTALS_HEAD,...list.slice(at[0]+OLD_TOTALS_HEAD.length)];};
+// The 通算成績 band runs from below its section title to above the next section's rule (hr() draws 12px above that title).
+// Texts outside it keep text/x/font and y (shifted by the band's height change after it); pixels outside it are identical.
+const SHARE_SCALE=2;
+const totalsBand=list=>{const at=list.map((v,i)=>v.text==='通算成績'?i:-1).filter(i=>i>=0);assert.equal(at.length,1,'one 通算成績 title');
+  const title=list[at[0]],next=list.findIndex((v,i)=>i>at[0]&&v.font===title.font&&v.x===title.x);assert.ok(next>at[0],'a section title after 通算成績');
+  return {index:at[0],top:title.y,nextIndex:next,next:list[next].y};};
+// Counts differing pixel bytes outside the band; both regions must align and be non-empty.
+const outsideTotalsPixels=async(oldPng,newPng,oldTexts,newTexts,label)=>{
+  const a=totalsBand(oldTexts),b=totalsBand(newTexts);assert.equal(b.top,a.top,label+': title row');
+  const top=(a.top+4)*SHARE_SCALE,bottoms=[(a.next-14)*SHARE_SCALE,(b.next-14)*SHARE_SCALE];
+  const probe=await browser.newPage();
+  const result=await probe.evaluate(async({images,top,bottoms})=>{const imgs=await Promise.all(images.map(src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;})));
+    const data=imgs.map(i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,i.width,i.height).data;});
+    const [A,B]=imgs,W=A.width,tail=A.height-bottoms[0];
+    if(B.width!==W||B.height-bottoms[1]!==tail)return {sizes:imgs.map(i=>[i.width,i.height]),tail:[tail,B.height-bottoms[1]]};
+    let head=0,rest=0;for(let i=0;i<top*W*4;i++)if(data[0][i]!==data[1][i])head++;
+    for(let i=0;i<tail*W*4;i++)if(data[0][bottoms[0]*W*4+i]!==data[1][bottoms[1]*W*4+i])rest++;
+    return {head,rest,rows:[top,tail]};},{images:[oldPng,newPng],top,bottoms});
+  await probe.close();
+  assert.ok(result.rows&&result.rows[0]>0&&result.rows[1]>0,label+': compared regions '+JSON.stringify(result));
+  return result;};
+const outsideTotalsIdentical=async(oldPng,newPng,oldTexts,newTexts,label)=>{
+  const a=totalsBand(oldTexts),b=totalsBand(newTexts),dy=b.next-a.next;
+  const outside=(list,band,shift)=>[...list.slice(0,band.index+1),...list.slice(band.nextIndex).map(v=>({...v,y:v.y-shift}))];
+  const now=outside(newTexts,b,dy),before=outside(oldTexts,a,0),first=now.findIndex((v,i)=>JSON.stringify(v)!==JSON.stringify(before[i]));
+  assert.deepEqual(now,before,label+': texts outside the table, first difference '+JSON.stringify({index:first,dy,band:[a,b],now:now[first],before:before[first]}));
+  const result=await outsideTotalsPixels(oldPng,newPng,oldTexts,newTexts,label);
+  assert.deepEqual({head:result.head,rest:result.rest},{head:0,rest:0},label+': '+JSON.stringify(result));
+  return result;};
+// The table band always differs from the baseline after batch 2, so "must differ" checks only count pixels outside it.
+const outsideTotalsDifferent=async(oldPng,newPng,oldTexts,newTexts,label)=>{
+  const result=await outsideTotalsPixels(oldPng,newPng,oldTexts,newTexts,label);
+  assert.ok(result.head+result.rest>0,label+' outside the 通算成績 table: '+JSON.stringify(result));
+  return result;};
 const draw=p=>p.evaluate(async()=>{const proto=CanvasRenderingContext2D.prototype,fill=proto.fillText,texts=[];proto.fillText=function(t,...r){if(/^\d+\.\d+\.\d+$/.test(String(t)))return;texts.push({text:String(t),x:r[0],y:r[1],font:this.font});return fill.call(this,t,...r);};try{return {png:await window.__shareColorTest.image(),texts};}finally{proto.fillText=fill;}});
 try{
   for(const width of [1280,390]){
     for(const [theme,legacyCompare] of Object.entries(legacyIdentical)){
-      const pngs={},raws={},copies={},legacy=legacyShareColors(legacyCss,theme);
+      const pngs={},raws={},copies={},texts={},legacy=legacyShareColors(legacyCss,theme);
       for(const run of ['old',...(legacyCompare?['legacy']:[]),'new']){
         const old=run==='old';
         const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500}),p=await ctx.newPage();
@@ -98,7 +139,7 @@ try{
         copies[run]=copy;raws[run]=await draw(p);
         assert.equal(raws[run].texts.filter(v=>v.text.includes('｜'+copy.type+'｜')).length,1,'one complete native subtitle is rendered');
         await p.evaluate(()=>window.__shareColorTest.setApprovedCopy('ミスターシーホークス'));
-        const rendered=await draw(p),png=rendered.png;pngs[run]=png;
+        const rendered=await draw(p),png=rendered.png;pngs[run]=png;texts[run]=rendered.texts;
         assert.deepEqual(await p.evaluate(()=>window.__shareColorTest.state()),before,'copy fixture and both renders keep complete S/RNG');
         copyEvidence.push({width,theme,run,native:copy,rawSha256:pngHash(raws[run].png),controlledSha256:pngHash(png)});copyChecks++;
         if(theme==='standard'&&width===1280&&run==='legacy'){
@@ -111,7 +152,7 @@ try{
           assert.deepEqual(await p.evaluate(()=>window.__shareColorTest.state()),before,'negative controls do not modify career state');
         }
         if(run!=='old'){
-          assert.deepEqual(rendered.texts.map(v=>v.text),raws.old.texts.map(v=>v.text==='UKミスター'?'ミスターシーホークス':v.text.replace('｜期待の若手｜','｜発展途上型｜')),'only the explicitly approved NAME-07/08 copy changes');
+          assert.deepEqual(rendered.texts.map(v=>v.text),approvedTotalsHead(raws.old.texts.map(v=>v.text)).map(v=>v==='UKミスター'?'ミスターシーホークス':v.replace('｜期待の若手｜','｜発展途上型｜')),'only the explicitly approved NAME-07/08 copy changes');
           assert.equal(copy.type,copies.old.type==='期待の若手'?'発展途上型':copies.old.type);assert.equal(copy.position,copies.old.position);
         }
         if(arg('shots')){await mkdir(arg('shots'),{recursive:true});for(const [kind,value] of [['controlled',png],['raw',raws[run].png]])await writeFile(path.join(arg('shots'),`design-tokens-03-${theme}-${width}-${run}-${kind}.png`),Buffer.from(value.split(',')[1],'base64'));}
@@ -139,20 +180,20 @@ try{
         await ctx.close();
       }
       assert.ok(Object.values(pngs).every(s=>s.startsWith('data:image/png;base64,')&&s.length>10_000),'PNG drawn');
-      different(pngs.new,pngs.old,`${width} ${theme} share PNG must follow the derived theme tokens`);checks++;
+      await outsideTotalsDifferent(pngs.old,pngs.new,texts.old,texts.new,`${width} ${theme} share PNG must follow the derived theme tokens`);checks++;
       if(legacyCompare){
-        different(raws.legacy.png,raws.old.png,'raw pre-control PNG reproduces native NAME-07/08 copy mismatch');
-        identical(pngs.legacy,pngs.old,`${width} ${theme} complete PNG with exact approved NAME-07/08 copy and shared fonts and ${legacyTree} colors byte-identical to ${baseline}`);checks++;
+        const rawOutside=await outsideTotalsDifferent(raws.old.png,raws.legacy.png,raws.old.texts,raws.legacy.texts,'raw pre-control PNG reproduces native NAME-07/08 copy mismatch');
+        await outsideTotalsIdentical(pngs.old,pngs.legacy,texts.old,texts.legacy,`${width} ${theme} PNG with exact approved NAME-07/08 copy and shared fonts and ${legacyTree} colors identical to ${baseline} outside the approved 通算成績 table`);checks++;
         rawEvidence.push({width,theme,before:pngHash(raws.old.png),after:pngHash(raws.legacy.png),controlled:pngHash(pngs.legacy),copyBefore:copies.old.mrteam,copyAfter:copies.legacy.mrteam,typeBefore:copies.old.type,typeAfter:copies.legacy.type});
         if(theme==='standard'&&width===1280){
-          const probe=await browser.newPage();const diff=await probe.evaluate(async images=>{const imgs=await Promise.all(images.map(src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;})));const W=Math.max(...imgs.map(i=>i.width)),H=Math.max(...imgs.map(i=>i.height)),data=imgs.map(i=>{const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,W,H).data;});let count=0,x0=W,y0=H,x1=-1,y1=-1;for(let i=0;i<data[0].length;i+=4)if([0,1,2,3].some(k=>data[0][i+k]!==data[1][i+k])){const x=i/4%W,y=Math.floor(i/4/W);count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}return {sizes:imgs.map(i=>[i.width,i.height]),pixels:count,bounds:count?{x0,y0,x1,y1}:null};},[raws.old.png,raws.legacy.png]);await probe.close();assert.ok(diff.pixels>0);rawEvidence.at(-1).pixelDiff=diff;
+          const probe=await browser.newPage();const diff=await probe.evaluate(async images=>{const imgs=await Promise.all(images.map(src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;})));const W=Math.max(...imgs.map(i=>i.width)),H=Math.max(...imgs.map(i=>i.height)),data=imgs.map(i=>{const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,W,H).data;});let count=0,x0=W,y0=H,x1=-1,y1=-1;for(let i=0;i<data[0].length;i+=4)if([0,1,2,3].some(k=>data[0][i+k]!==data[1][i+k])){const x=i/4%W,y=Math.floor(i/4/W);count++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}return {sizes:imgs.map(i=>[i.width,i.height]),pixels:count,bounds:count?{x0,y0,x1,y1}:null};},[raws.old.png,raws.legacy.png]);await probe.close();diff.outsideTotals=rawOutside;assert.ok(rawOutside.head+rawOutside.rest>0);rawEvidence.at(-1).pixelDiff=diff;
         }
       }
     }
   }
   assert.deepEqual(errors,[]);
   assert.equal(checks,2*(4*2+2));assert.equal(mixChecks,1);assert.equal(copyChecks,20);assert.equal(negativeChecks,3);
-  console.log(`design-tokens-03-e2e: ${checks} checks PASS (2 viewports x 4 themes: probe colors vs theme-colors without canvas, derived PNG differs from ${baseline}; standard/classic with ${legacyTree} colors byte-identical to ${baseline}); color-mix srgb/oklab read-back and invalid-token rejection PASS.`);
+  console.log(`design-tokens-03-e2e: ${checks} checks PASS (2 viewports x 4 themes: probe colors vs theme-colors without canvas, derived PNG differs from ${baseline}; standard/classic with ${legacyTree} colors identical to ${baseline} outside the approved 通算成績 table); color-mix srgb/oklab read-back and invalid-token rejection PASS.`);
 }catch(e){failure=e;}
 finally{
   server.closeAllConnections();server.close();let timer;
