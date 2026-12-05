@@ -49,6 +49,7 @@ const browserProfiles = {
   'injury-risk-e2e': {quick:[],seconds:20,reason:'INJ-UI-01: 選手 → 能力 and the desktop sidebar show 健康診断時の故障リスク (forecast, 判定済み, year start before phasePre, rehab) with a collapsed breakdown; a real season checks the shown value equals the judged 故障率; S unchanged; 1280/390 px, 4 themes.'},
   'event-history-e2e': {quick:[],seconds:40,reason:'EVT-01 E3: real-career キャリア → 年度別 event rows (every occurrence, saved category, 今季 row), collapsed/expanded inside the scroll box, 1280/390 px, 4 themes.'},
   'stat-layout-e2e': {quick:[],seconds:60,reason:'UI-STAT-LAYOUT-01: real-career P/IF 成績 summary (sidebar and 選手 → 能力) and キャリア → 年度別 table (≥1100px) / season cards equal the saved stats; fixtures for full-rest, traded, AB 0, no level total, amateur; 1280/390/320 px, 2 fonts, 4 themes; width crossing, keyboard, S/RNG unchanged.'},
+  'stat-layout-retirement-e2e': {quick:[],seconds:15,reason:'UI-STAT-LAYOUT-01 batch 2: endGame on P (HOF ballot, not first-ballot) / IF (第二の人生) fixtures at 390/1280 leaves complete S and every RNG value equal to pre-change career-retirement.js (baseline 1e7d62d).'},
   'global-contract-market-e2e': {args:['--quick'], seconds:30},
   'hof-first-ballot-e2e': {seconds:50},
   'jersey-e2e': {seconds:20,reason:'PLY-01 jersey numbers: natural P/C/IF/OF entries, dialog/menu/B1, J2 resume, new career over a save, D4 legacy saves from 5910421 and 75ab10b, B6 tamper, fixture transfers; full R/rngState vs baseline. No Quick profile.'},
