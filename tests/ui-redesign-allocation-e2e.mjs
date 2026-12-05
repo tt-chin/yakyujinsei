@@ -1,3 +1,5 @@
+import {useRepresentativeCases} from './support/representative-test-args.mjs';
+import {closeTestBrowser} from './support/browser-cleanup.mjs';
 import {assertUi20VersionStamps,currentUiBaselineVersion} from './support/ui-version-comparison.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -12,6 +14,7 @@ import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 import {assertSameCareer} from './support/first-difference.mjs';
 import {allocationComparisonHook} from './support/allocation-comparison.mjs';
 import {revertCopy02Batch2Source} from './support/copy-02-comparison.mjs';
+const representative=useRepresentativeCases({values:['--output']});
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='eddc464d27087263d57665ade818930db8f58f25';
 const out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-allocation'));await mkdir(out,{recursive:true});
@@ -41,7 +44,7 @@ try{
   await p.emulateMedia({reducedMotion:'reduce'});await raised(p);assert.equal(await p.locator('.die.active').evaluate(e=>getComputedStyle(e).transitionDuration),'0s','reduced motion retains the static cue without animation');await p.emulateMedia({reducedMotion:'no-preference'});
   for(const q of [p,reference.p]){await q.bringToFront();await q.locator('#act .abrow').first().focus();await frames(q);assert.equal(await q.locator('#act .abrow').first().evaluate(e=>e===document.activeElement),true,'native keyboard input targets the focused ability');await q.keyboard.press('Enter');assert.equal(await q.locator('#dice .die.used').count(),1,'native Enter consumes exactly one die');}await equal(p,reference.p,'native keyboard allocation');const before=await get(p);
   await p.evaluate(()=>{window.__allocationNodes=[...document.querySelectorAll('#act .abrow,#act button')];window.__allocationMarkup=document.getElementById('act').innerHTML;});
-  for(const [width,height] of [[320,568],[375,667],[390,844],[844,390],[1024,600],[768,1024],[1280,720],[1440,900]])for(const theme of THEME_IDS)for(const font of ['medium','large']){
+  for(const [width,height] of representative?[[390,844],[1280,720]]:[[320,568],[375,667],[390,844],[844,390],[1024,600],[768,1024],[1280,720],[1440,900]])for(const theme of representative?['standard']:THEME_IDS)for(const font of representative?['large']:['medium','large']){
    await p.setViewportSize({width,height});await p.evaluate(({theme,font})=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.fontSize=font;},{theme,font});await frames(p);
    const g=await p.evaluate(()=>{const act=document.getElementById('act'),rows=[...act.querySelectorAll('.abrow')],footer=document.getElementById('al-btm');const box=e=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,width:b.width,height:b.height};};return{overflow:document.documentElement.scrollWidth>innerWidth,logVisible:getComputedStyle(document.getElementById('log')).display!=='none',rows:rows.map(r=>({...box(r),overflow:r.scrollWidth>r.clientWidth+1})),footer:getComputedStyle(footer).position,home:getComputedStyle(document.getElementById('view-home')).overflowY,confirmDisabled:act.querySelector('[data-allocation-confirm-placeholder]')?.disabled};});
    const compact=await p.locator('[data-allocation-action]').first().evaluate(e=>({height:e.getBoundingClientRect().height,line:Number.parseFloat(getComputedStyle(e).lineHeight),font:getComputedStyle(e).fontSize,previewFont:getComputedStyle(e.previousElementSibling).fontSize}));
@@ -67,14 +70,14 @@ try{
   // Normal navigation restores the dedicated pane's nonzero scroll position.
   await p.evaluate(()=>{document.getElementById('view-home').scrollTop=100;});const saved=await p.locator('#view-home').evaluate(e=>e.scrollTop);assert.ok(saved>0);await p.locator('[data-main-view="player"]').click();await p.locator('[data-main-view="home"]').click();await frames(p);assert.equal(await p.locator('#view-home').evaluate(e=>e.scrollTop),saved);
   await p.locator('[data-allocation-guide] summary').click();assert.equal(await p.locator('[data-allocation-guide]').getAttribute('open'),null);
-  for(const [width,height] of [[320,568],[390,844],[844,390],[1280,720],[1440,900]]){await p.setViewportSize({width,height});await p.evaluate(()=>{document.getElementById('view-home').scrollTop=0;window.scrollTo(0,0);});await p.screenshot({path:path.join(out,`${pos}-${width}.png`),fullPage:false,animations:'disabled'});}
+  for(const [width,height] of representative?[]:[[320,568],[390,844],[844,390],[1280,720],[1440,900]]){await p.setViewportSize({width,height});await p.evaluate(()=>{document.getElementById('view-home').scrollTop=0;window.scrollTo(0,0);});await p.screenshot({path:path.join(out,`${pos}-${width}.png`),fullPage:false,animations:'disabled'});}
   await action(p,reference.p,'undo');await action(p,reference.p,'spend');await action(p,reference.p,'reset');
   // Real engine fixtures: rising costs, over potential, carry, caps and empty resources.
   const keys=pos==='P'?['vel','ctl','brk','sta']:['sta','con','pow','eye','spd','rng','fld','arm','cat'];
   const fixture=(value,potential,carry=0)=>({ab:Object.fromEntries(keys.map(k=>[k,value])),pot:Object.fromEntries(keys.map(k=>[k,potential])),carry:Object.fromEntries(keys.map(k=>[k,carry])),traits:{},age:20,stage:'HS'});
   // User regression: the last input reveals the native confirmation and retains native focus,
   // including after undo; presentation must keep the exact historical S/RNG.
-  for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]])for(const mode of [{dice:[1,2]},{pool:2}]){
+  for(const [width,height] of representative?[[390,844]]:[[320,568],[390,844],[844,390],[1440,900]])for(const mode of [{dice:[1,2]},{pool:2}]){
    await p.setViewportSize({width,height});
    for(const q of [p,reference.p])await q.evaluate(v=>window.__allocationProbe.fixture(v.state,v.mode),{state:fixture(40,62),mode});
    await action(p,reference.p,'spend');await frames(p);
@@ -129,12 +132,18 @@ try{
    checks.push({pos,width,height,mode:mode.dice?'dice':'points',completionScroll:'PASS',undoAndCompleteAgain:'PASS'});
   }
   const variants=[{name:'dice-cost-potential',state:fixture(pos==='P'?66:72,60),mode:{dice:[1,6,2]}},{name:'point-cost-potential',state:fixture(pos==='P'?66:72,60),mode:{pool:5}},{name:'carry-cap-discard',state:{...fixture(80,80),ab:{...fixture(80,80).ab,[keys[0]]:79},carry:{[keys[0]]:pos==='P'?6:2}},mode:{pool:4}},{name:'all-cap-dice',state:fixture(80,80),mode:{dice:[6,2]}},{name:'empty-dice',state:{...fixture(40,62),carry:null},mode:{dice:[]}},{name:'empty-points',state:fixture(40,62),mode:{pool:0}}];
-  for(const v of variants){for(const q of [p,reference.p])await q.evaluate(v=>window.__allocationProbe.fixture(v.state,v.mode),v);await equal(p,reference.p,v.name+' initial');
+  for(const v of representative?variants.slice(0,2):variants){for(const q of [p,reference.p])await q.evaluate(v=>window.__allocationProbe.fixture(v.state,v.mode),v);await equal(p,reference.p,v.name+' initial');
    assert.equal(await p.locator('#view-home').getAttribute('data-allocation-open'),'');
    if(!v.name.startsWith('empty')&&!v.name.startsWith('all-cap')){await action(p,reference.p,'spend');await action(p,reference.p,'undo');await action(p,reference.p,'spend');await action(p,reference.p,'reset');}
    for(let i=0;i<10;i++){if(await p.locator('#al-btm .main:not(:disabled)').count())break;await action(p,reference.p,'spend');if(i===9)throw Error('not confirmable');}
    const beforeConfirm=await get(p);for(const q of [p,reference.p])await q.evaluate(()=>{const button=document.querySelector('#al-btm .main:not(:disabled)');button.click();button.click();});await equal(p,reference.p,v.name+' stale duplicate confirmation');assert.equal((await get(p)).done,beforeConfirm.done+1);assert.equal(await p.locator('#view-home').getAttribute('data-allocation-open'),null);assert.equal(await p.locator('#log').isVisible(),true);
    checks.push({pos,fixture:v.name,status:'PASS'});
+  }
+  if(representative){
+   await c.close();
+   await reference.c.close();
+   console.log('PASS '+pos+': representative layouts and exact dice/point allocation, undo/reset and once-only confirmation');
+   continue;
   }
   // UI-DICE-ALLOC-01: pips, markers from data-allocated-dice, the hover/focus preview, fly-in, labels and the announcer.
   await p.setViewportSize({width:1280,height:720});await p.evaluate(()=>{document.documentElement.dataset.theme='standard';document.documentElement.dataset.fontSize='medium';});await p.emulateMedia({reducedMotion:'no-preference'});await p.mouse.move(1,1);
@@ -221,5 +230,10 @@ try{
   await reference.c.close();await c.close();console.log('PASS '+pos+': 64 layouts, exact natural and six native fixture S/RNG, undo/reset, retained nodes, return/scroll, once-only confirmation and dice visuals');
  }
  assert.deepEqual(errors,[]);
-}catch(e){failure=e;console.error(e.stack);}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));await writeFile(path.join(out,'summary.json'),JSON.stringify({status:failure?'FAIL':'PASS',baseline,cases,checks,errors,failure:failure?.stack},null,2));}
+}catch(e){failure=e;console.error(e.stack);}finally{
+ server.closeAllConnections();
+ await new Promise(r=>server.close(r));
+ try{await closeTestBrowser(browser);}catch(error){failure??=error;console.error(error.stack);}
+ await writeFile(path.join(out,'summary.json'),JSON.stringify({status:failure?'FAIL':'PASS',baseline,cases,checks,errors,failure:failure?.stack},null,2));
+}
 if(failure)throw failure;

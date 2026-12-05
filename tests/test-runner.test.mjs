@@ -8,6 +8,17 @@ const entries=inventory(new URL('../',import.meta.url));
 assert.equal(new Set(entries.map(e=>e.id)).size,entries.length,'no duplicate test entries');
 for(const e of entries.filter(e=>e.modes.includes('quick')))assert.ok(e.modes.includes('full')&&e.modes.includes('audit'));
 for(const e of entries.filter(e=>e.modes.includes('full')))assert.ok(e.modes.includes('audit'));
+for(const id of ['bug-act-01-02-e2e','draft-income-e2e','kbo-renewal-e2e','ui-redesign-allocation-e2e']){
+  const entry=entries.find(e=>e.id===id);
+  assert.deepEqual(entry.modes,['quick','full','audit'],id+' stays in all three profiles');
+  assert.deepEqual(entry.quick,['--quick-representative'],id+' uses the representative cases in Quick');
+  assert.deepEqual(entry.args??[],[],id+' retains the unfiltered default cases in Full and Audit');
+  for(const arg of ['--quick-representativ','--quick-representative=false']){
+    const result=spawnSync(process.execPath,[entry.file,arg],{encoding:'utf8',timeout:5000});
+    assert.equal(result.status,1,id+' rejects '+arg);
+    assert.match(result.stderr,/Invalid or duplicate test argument/);
+  }
+}
 assert.deepEqual(entries.find(e=>e.id==='retirement-hof-test-support').modes,[]);
 const integration=entries.find(e=>e.id==='event-integration.test');
 assert.deepEqual(nodeArgsFor(integration,'darwin-arm64'),['--no-sparkplug'],'macOS arm64 runs event-integration without Sparkplug');

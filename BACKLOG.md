@@ -5,6 +5,7 @@
 ## 遊び方リニューアル（2.5.0）
 
 - [ ] Previewと実機iPhone Safariで独立ページ、章リンク、ゲーム内ダイアログ、文字拡大とスクロール復元を確認する。
+- [ ] Tests #357の修正後、GitHub Quickのテスト本体・job全体の時間を同じRunner設定で比較し、最終SHAの手動Fullで全ケースを確認する。[検証範囲](scripts/TESTING.md#tests-357-の修正と-quick-の代表ケース)
 
 ## ゲーム内不具合報告（2.4.0）
 
