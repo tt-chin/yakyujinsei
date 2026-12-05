@@ -10,6 +10,8 @@ const watchers=new WeakMap();
 
 const el=(doc,tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 const yearText=row=>`${row.year}年`;
+// Year and team stay in one inline run (one innerText line, wrapping only for width; proposal §8-5).
+const whoParts=(doc,row,team)=>[el(doc,'span','ui-yearly-year',yearText(row)),doc.createTextNode(' '),el(doc,'span','ui-yearly-team',team)];
 const hasEstimate=columns=>columns.some(({key})=>key==='slg'||key==='ops');
 
 function tableView(doc,model,columns){
@@ -24,7 +26,7 @@ function tableView(doc,model,columns){
   const tbody=el(doc,'tbody');
   model.yearly.forEach((row,i)=>{
     const tr=el(doc,'tr'),who=el(doc,'th','ui-yearly-who');who.scope='row';
-    who.append(el(doc,'span','ui-yearly-year',yearText(row)),el(doc,'span','ui-yearly-team',`${row.team}（${row.age}歳）`));
+    who.append(...whoParts(doc,row,`${row.team}（${row.age}歳）`));
     tr.appendChild(who);
     if(row.stats)for(const {key,value} of row.stats.cells){const td=el(doc,'td','',value);td.dataset.stat=key;tr.appendChild(td);}
     else{const td=el(doc,'td','ui-yearly-line',String(row.summary??''));td.colSpan=span;tr.appendChild(td);}
@@ -37,7 +39,7 @@ function tableView(doc,model,columns){
 
 function cardHead(doc,tag,row){
   const head=el(doc,tag,'ui-yearly-card-head');
-  head.append(el(doc,'span','ui-yearly-year',yearText(row)),el(doc,'span','ui-yearly-team',`${row.team}・${row.age}歳`));
+  const who=el(doc,'span','ui-yearly-who');who.append(...whoParts(doc,row,`${row.team}・${row.age}歳`));head.appendChild(who);
   if(row.stats){
     const keys=el(doc,'span','ui-yearly-keys');
     for(const {key,label,value} of row.stats.keyCells){

@@ -37,7 +37,8 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.deepEqual([...styles['fa-market.css'].matchAll(/font-size:var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-md','--fs-md'],'FA comparison reuses three font sites after removing the sort select');
   assert.match(styles['fa-market.css'],/\.fa-sort-button\{[^}]*font:inherit;/,'header buttons inherit the shared table font');
   assert.deepEqual([...styles['bug-report.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm'],'2.4.0 bug report form reuses one shared font token');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(styles['bug-report.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
+  assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-xs','--fs-xs','--fs-xs','--fs-xs','--fs-sm'],'2.5.0 stat layout: summary table, its header and row labels, estimate note, C2 key label, C2 event heading');
+  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(styles['bug-report.css'],'').replace(styles['stat-layout.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
   const header='#bd-grid[data-pitcher="true"] :is(#bd-sal,#bd-tj-gauge){font-size:clamp(10px,2.8vw,var(--fs-lg))}';
   assert.equal(styles['game-shell.css'].split(header).length,2,'one approved responsive four-column font rule');
   const used=[...original.replace(header,header.replace('var(--fs-lg)','')).matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]);
@@ -94,7 +95,8 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   const review=styles['career-review.css'];const added=[...review.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);assert.equal(added.length,16,'season disclosures and salary-detail control add five approved spacing-token sites');assert.deepEqual(added.filter(n=>!(n in rootTokens)),[],'undefined phase-5 spacing token');
   assert.equal([...ply01Rules.join('\n').matchAll(/var\((--space-[\w-]+)\)/g)].map(x=>x[1]).filter(isSpace).length,5,'PLY-01 spacing sites');
   assert.deepEqual([...styles['bug-report.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-lg','--space-lg','--space-md','--space-md','--space-md','--space-sm','--space-sm','--space-xs','--space-xs','--space-xs'],'2.4.0 bug report form uses ten shared spacing-token sites');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(styles['bug-report.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
+  assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs'],'2.5.0 stat layout uses twelve shared spacing-token sites');
+  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(styles['bug-report.css'],'').replace(styles['stat-layout.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
   const used=[...original.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.doesNotMatch(styles['decision-presentation.css'],/#decision-summary|#decision-question/,'approved removal of summary placeholder styles');
   assert.match(styles['decision-presentation.css'],/#decision-jump\{[^}]*font-size:calc\(var\(--fs-6xl\) \* \.8\)/,'80% arrow uses the shared size token');
