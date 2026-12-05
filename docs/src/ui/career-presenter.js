@@ -21,7 +21,7 @@ import {injuryRiskCondition,injuryRiskHeader} from './injury-risk-view-model.js'
 // null outside PRO: HS/U/CORP/IND seasons run amateurSeason and never add to statsByLevel. A PRO level without a total
 // (e.g. just promoted) shows — in every cell (§8-4).
 // UI-STAT-LAYOUT-01 年度別: per-season stat cells for PRO rows that played (st with G>0); amateur and full-rest rows keep their line (D8).
-const yearlyStats=(row,isPitcher)=>row.st&&typeof row.st==='object'&&row.st.G>0?Object.freeze({cells:summaryCells(yearlyColumns(isPitcher),row.st),keyCells:summaryCells(keyColumns(isPitcher),row.st)}):null;
+export const yearlyStats=(row,isPitcher)=>row.st&&typeof row.st==='object'&&row.st.G>0?Object.freeze({cells:summaryCells(yearlyColumns(isPitcher),row.st),keyCells:summaryCells(keyColumns(isPitcher),row.st)}):null;
 const summaryCells=(cols,st)=>Object.freeze(cols.map(({key,label})=>Object.freeze({key,label,value:st?formatStat(key,st):'—'})));
 function statSummaryModel(S){
   const level=S.stage==='PRO'?levelLabel(S.lv):null;if(!level)return null;

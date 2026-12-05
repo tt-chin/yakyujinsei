@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {harness} from './support/stage6-browser.mjs';
 import {injectOverlayHook} from './support/overlay-hook.mjs';
+import {totalColumns,intlColumns,yearlyColumns,formatStat} from '../docs/src/ui/stat-columns.js';
+import {levelLabel} from '../docs/src/ui/career-record.js';
 
 const baseline='1e7d62de8193e7996f0e97f12b762424d58fd278'; // dev before batch 2 (2.6.1)
 const oldRetirement=execFileSync('git',['show',baseline+':docs/src/engine/career-retirement.js'],{encoding:'utf8'});
@@ -22,7 +24,9 @@ const fixtures={
    {y:2041,age:33,tm:'東京→大阪',p:'先発',line:'10勝8敗',inj:false,st:pitcherSeason(180.3333333,2.875,{SV:2,HLD:5})},
    {y:2042,age:34,tm:'大阪',p:'先発',line:'全休（故障）',inj:true,st:stat({})},
   ],
-  stats:{NPB:stat({yr:17,G:560,IP:3750,W:263,L:142,SV:35,HLD:40,SO:3540,BB:810,H:3040,ER:1070,AS:10})},
+  stats:{NPB:stat({yr:17,G:560,IP:3750,W:263,L:142,SV:35,HLD:40,SO:3540,BB:810,H:3040,ER:1070,AS:10}),
+   // League total with no level totals (old saves): shown as 「{league}通算」, not as a first-team row (plan E3).
+   MLB:stat({yr:1,G:30,IP:60,W:3,L:4,SO:55,BB:20,H:58,ER:30})},
   // NPB1 career score 8035: HOF tier 0 but below first ballot (×1.12), so the ballot draws ri(2,6) and R().
   statsByLevel:{NPB1:stat({yr:16,G:540,IP:3700,W:260,L:140,SV:35,HLD:40,SO:3500,BB:800,H:3000,ER:1050,AS:10}),NPB2:stat({yr:1,G:20,IP:50,W:3,L:2,SO:40,BB:10,H:40,ER:20})}},
  IF:{age:23,year:2031,lv:'NPB2',intlCount:0,
@@ -61,7 +65,18 @@ async function run(h,width,pos,old){
   await p.evaluate(()=>window.__statLayoutRetire.retire());
   const retired=await p.evaluate(()=>window.__statLayoutRetire.get());
   const cards=await p.locator('#log .card h4').allTextContents();
-  return {loaded,retired,cards};
+  const view=old?null:await p.evaluate(()=>{const card=title=>[...document.querySelectorAll('#log .card')].find(c=>c.querySelector(':scope>h4')?.textContent===title);
+   const totalsCard=card('通算成績'),yearly=card('キャリア年表（プロ成績）')?.querySelector('[data-retire-yearly]');
+   const tables=[...totalsCard.querySelectorAll('table.ui-retire-totals')].map(t=>({league:t.closest('.career-table-scroll').previousElementSibling?.textContent,
+     head:[...t.rows[0].cells].map(c=>c.textContent),rows:[...t.rows].slice(1).map(r=>[...r.cells].map(c=>c.textContent)),
+     // Every number stays on one line (decision 8): one client rect per cell text.
+     wrapped:[...t.querySelectorAll('td')].filter(td=>{const range=document.createRange();range.selectNodeContents(td);return range.getClientRects().length>1;}).length}));
+   const intl=totalsCard.querySelector('table.st');
+   return {tables,intl:intl&&[...intl.rows].map(r=>[...r.cells].map(c=>c.textContent)),layout:yearly?.dataset.yearlyLayout,
+     seasons:yearly?(yearly.dataset.yearlyLayout==='table'?yearly.querySelectorAll('tbody>tr').length:yearly.querySelectorAll('.ui-yearly-card').length):0};});
+  if(view)for(const [title,tag] of [['通算成績','totals'],['キャリア年表（プロ成績）','yearly']])
+   await p.locator('#log .card').filter({has:p.locator(':scope>h4',{hasText:title})}).last().screenshot({path:`${h.output}/retire-${pos}-${width}-${tag}.png`});
+  return {loaded,retired,cards,view};
  }finally{await p.close();}
 }
 
@@ -77,5 +92,19 @@ try{
   else assert.ok(now.cards.includes('第二の人生'),'IF fixture reaches 第二の人生 (S.age<25)');
   assert.ok(now.cards.includes('キャリア年表（プロ成績）')&&now.cards.includes('通算成績'));
   assert.deepEqual(now.retired,before.retired,'endGame leaves complete S and every RNG value equal to the pre-change module');
+  // Batch 2 tables (plan E1-E6/E8), from the retired state.
+  const S=now.retired.state,isP=pos==='P',cols=totalColumns(isP),v=now.view;
+  const expected=Object.entries({MLB:['MLB'],NPB:['NPB1','NPB2','NPB_DEV'],MINOR:['A3','A2','A1','R']}).filter(([b])=>S.stats[b]).map(([b,levels])=>{
+   const played=levels.filter(lv=>S.statsByLevel[lv]?.yr>0);
+   return played.length?played.map(lv=>[levelLabel(lv),...cols.map(c=>formatStat(c.key,S.statsByLevel[lv]))]):[[null,...cols.map(c=>formatStat(c.key,S.stats[b]))]];});
+  assert.equal(v.tables.length,expected.length,'one totals table per league');
+  v.tables.forEach((t,i)=>{assert.deepEqual(t.head,['',...cols.map(c=>c.label)]);
+   const want=expected[i].map(r=>r[0]===null?[t.league.split(' · ')[0]+'通算',...r.slice(1)]:r);assert.deepEqual(t.rows,want,'level rows / league fallback row');
+   assert.equal(t.wrapped,0,`${width}px: no number splits across lines`);});
+  if(isP)assert.ok(v.tables.some(t=>t.rows.some(r=>r[0].endsWith('通算'))),'old-save league fallback row is shown');
+  else assert.ok(cols.some(c=>c.key==='AB')&&cols.some(c=>c.key==='BB'),'hitter totals include 打数/四球');
+  if(S.intlCount>0)assert.deepEqual(v.intl,[intlColumns(isP).map(c=>c.label),intlColumns(isP).map(c=>formatStat(c.key,S.intlStat))]);
+  assert.equal(v.layout,width>=1100?'table':'cards','chronology layout follows the width');
+  assert.equal(v.seasons,S.log.filter(r=>r.st).length,'one chronology row/card per professional season');
  });
 }finally{const result=await h.finish();if(result.fail||result.errors.length)process.exitCode=1;}

@@ -11,6 +11,7 @@ import { replayURL, shareReplayURL } from '../ui/seed-share.js';
 import { hasHistoricalDefenseAward } from './award-consumer-policy.js';
 import { smallSchoolEligibility } from './school-policy.js';
 import { removedTraitLabel, traitLabel } from './trait-policy.js';
+import { leagueTotalsHTML, intlTotalsHTML, retirementYearlyModel, RETIRE_YEARLY_MOUNT, mountRetirementYearly } from '../ui/retirement-stats-view.js';
 
 export class CareerRetirement {
   #rules;
@@ -60,28 +61,8 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     if(hasGlove&&share>=0.12)return `、攻撃的にも守備的にも優れた選手${posN}`;
     return '';
   }
-  function statTable(bucket){
-    const S=getState();
-    const st=S.stats[bucket]; if(!st)return '';
-    let rows;
-    if(S.pos==='P'){
-      const era=st.IP>0?(st.ER*9/st.IP).toFixed(2):'-';
-      const whip=st.IP>0?((st.H+st.BB)/st.IP).toFixed(2):'-';
-      rows=`<tr><th>Yrs</th><th>G</th><th>IP</th><th>W</th><th>L</th><th>SV</th><th>HLD</th><th>SO</th><th>BB</th><th>ERA</th><th>WHIP</th></tr>
-    <tr><td>${st.yr}</td><td>${st.G}</td><td>${fmtIP(st.IP)}</td><td>${st.W}</td><td>${st.L}</td><td>${st.SV||0}</td><td>${st.HLD||0}</td><td>${st.SO}</td><td>${st.BB||0}</td><td>${era}</td><td>${whip}</td></tr>`;
-    }else{
-      const obpN = st.PA>0 ? (st.H+st.BB)/st.PA : 0;
-      const slgN = slgOf(st);
-      const avg = st.AB>0 ? (st.H/st.AB).toFixed(3).replace(/^0/,'') : '-';
-      const obp = st.PA>0 ? obpN.toFixed(3).replace(/^0/,'') : '-';
-      const slg = st.AB>0 ? slgN.toFixed(3).replace(/^0/,'') : '-';
-      const ops = st.AB>0 ? (obpN+slgN).toFixed(3).replace(/^0/,'') : '-';
-      rows=`<tr><th>Yrs</th><th>G</th><th>PA</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th>H</th><th>HR</th><th>RBI</th><th>SB</th><th>DEF</th></tr>
-    <tr><td>${st.yr}</td><td>${st.G}</td><td>${st.PA}</td><td>${avg}</td><td>${obp}</td><td>${slg}</td><td>${ops}</td><td>${st.H}</td><td>${st.HR}</td><td>${st.RBI}</td><td>${st.SB}</td><td>${st.DEF>0?'+':''}${st.DEF||0}</td></tr>`;
-    }
-    const asN=st.AS||0;
-    return `<p class="retire-league"><b>${LG_N[bucket]}</b>${asN?` · オールスター ${asN}回選出`:''}</p><table class="fin">${rows}</table>`;
-  }
+  /* UI-STAT-LAYOUT-01 batch 2 (E3/E4/E5): per-level totals, read-only in ui/retirement-stats-view.js. */
+  function statTable(bucket){ return leagueTotalsHTML(getState(),bucket,{LV,LG_N}); }
   const FAN={
    0:['{n}引退とか無理…俺の青春も終わった','いつか子どもを球場へ連れてきて、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。','海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。','日本野球を世界へ連れていってくれてありがとう','このクラスは一世代に一人出るかどうかだろ','引退試合のチケット即完売。転売価格5倍で草'],
    1:['{n}引退確定でTLがお通夜状態','オールスター常連がついに引退か…寂しくなるな','通算成績、改めて見るとガチで立派。最高の花道だわ','いつも全力プレーをありがとう。本当にお疲れさまでした','子どもの頃、部屋に貼ってたポスターが{n}だった。俺も年取ったな'],
@@ -203,39 +184,11 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
         const amaRows = amaLogs.map(r=>`<tr><td class="cell-nowrap">${r.y}</td><td class="cell-nowrap">${r.age}</td><td class="cell-left cell-nowrap">${r.tm}</td><td class="ama-line"${r.inj?' style="color:var(--bad);font-weight:700;"':''}>${formatAmateurResultLine(r.line)}</td></tr>`).join('');
         card('','キャリア年表（アマチュア成績）',`<table class="fin"><tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th class="cell-left">成績</th></tr>${amaRows}</table>`);
       }
-      if(proLogs.length > 0){
-        const isP = S.pos === 'P';
-        const head = isP
-          ? `<tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th>G</th><th>IP</th><th>W</th><th>L</th><th>SV</th><th>HLD</th><th>SO</th><th>BB</th><th>ERA</th><th>WHIP</th></tr>`
-          : `<tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th>G</th><th>PA</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th>H</th><th>HR</th><th>RBI</th><th>SB</th><th>DEF</th></tr>`;
-        const rows = proLogs.map(r => {
-          const cS = r.inj ? 'color:var(--bad);font-weight:700;' : '';
-          const s = r.st || {G:0,PA:0,AB:0,H:0,HR:0,RBI:0,SB:0,BB:0,W:0,L:0,SV:0,HLD:0,IP:0,SO:0,ER:0,avg:0,era:0,WHIP:0,DEF:0};
-          if(isP){
-            const era = s.IP>0 ? (s.ER*9/s.IP).toFixed(2) : '-';
-            const whip = s.IP>0 ? ((s.H+s.BB)/s.IP).toFixed(2) : '-';
-            return `<tr style="${cS}"><td>${r.y}</td><td>${r.age}</td><td class="career-team"><span>${r.tm}</span></td><td>${s.G}</td><td>${fmtIP(s.IP)}</td><td>${s.W}</td><td>${s.L}</td><td>${s.SV||0}</td><td>${s.HLD||0}</td><td>${s.SO}</td><td>${s.BB||0}</td><td>${era}</td><td>${whip}</td></tr>`;
-          } else {
-            const obpN = s.PA>0 ? (s.H+s.BB)/s.PA : 0;
-            const slgN = slgOf(s);
-            const avg = s.AB>0 ? (s.H/s.AB).toFixed(3).replace(/^0/,'') : '-';
-            const obp = s.PA>0 ? obpN.toFixed(3).replace(/^0/,'') : '-';
-            const slg = s.AB>0 ? slgN.toFixed(3).replace(/^0/,'') : '-';
-            const ops = s.AB>0 ? (obpN+slgN).toFixed(3).replace(/^0/,'') : '-';
-            return `<tr style="${cS}"><td>${r.y}</td><td>${r.age}</td><td class="career-team"><span>${r.tm}${r.p?"·"+r.p:""}</span></td><td>${s.G}</td><td>${s.PA}</td><td>${avg}</td><td>${obp}</td><td>${slg}</td><td>${ops}</td><td>${s.H}</td><td>${s.HR}</td><td>${s.RBI}</td><td>${s.SB}</td><td>${s.DEF>0?'+':''}${s.DEF||0}</td></tr>`;
-          }
-        }).join('');
-        card('','キャリア年表（プロ成績）',`<div class="career-table-scroll"><table class="fin career-table">${head}${rows}</table></div>`);
-      }
+      /* UI-STAT-LAYOUT-01 batch 2 (E1/E2): the 年度別 view mounted read-only (table ≥1100px, cards below). */
+      if(proLogs.length > 0){ card('','キャリア年表（プロ成績）',RETIRE_YEARLY_MOUNT); mountRetirementYearly(document,retirementYearlyModel(S)); }
     }
-    let intlTable='';
-    if(S.intlCount>0){ const IS=S.intlStat;
-      if(S.pos==='P'){ const era=IS.IP>0?(IS.ER*9/IS.IP).toFixed(2):'-';
-        intlTable=`<h4 class="intl-heading">国際大会通算（日本代表・${S.intlCount}大会）</h4><table class="st"><tr><th>出場</th><th>投球回</th><th>勝利</th><th>セーブ</th><th>奪三振</th><th>ERA</th></tr><tr><td>${IS.G}</td><td>${fmtIP(IS.IP)}</td><td>${IS.W}</td><td>${IS.SV}</td><td>${IS.SO}</td><td>${era}</td></tr></table>`;
-      } else { const avg=IS.AB>0?(IS.H/IS.AB).toFixed(3).replace(/^0/,''):'-';
-        intlTable=`<h4 class="intl-heading">国際大会通算（日本代表・${S.intlCount}大会）</h4><table class="st"><tr><th>出場</th><th>打席</th><th>打率</th><th>安打</th><th>本塁打</th><th>打点</th></tr><tr><td>${IS.G}</td><td>${IS.PA}</td><td>${avg}</td><td>${IS.H}</td><td>${IS.HR}</td><td>${IS.RBI}</td></tr></table>`;
-      }
-    }
+    /* UI-STAT-LAYOUT-01 batch 2 (E6). */
+    const intlTable=intlTotalsHTML(S);
     card('','通算成績',jerseyTable(jerseyPeriods?.()||[])+(tables||'<p>（プロレベルの試合実績なし）</p>')+intlTable+(intlHistory?.()||''));
     if(evals.length)card('gold','通算評価',evals.join('<br>'));
     /* タイトルと主要大会成績（グループ化）。 */
