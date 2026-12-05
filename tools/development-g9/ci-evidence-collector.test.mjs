@@ -186,8 +186,9 @@ await test('workflow preserves trigger/test step/artifact fallback; collector wi
   const current=await fs.readFile(path.join(root,'.github/workflows/test.yml'),'utf8');const original=execFileSync('git',['show','HEAD:.github/workflows/test.yml'],{cwd:root,encoding:'utf8'});
   assert.equal(current.replaceAll('\r\n','\n'),original.replace('timeout-minutes: 60','timeout-minutes: 120').replaceAll('\r\n','\n'));
   // D2-CI-ARTIFACT-01 §5-6: wired once, in full-batch only, as a non-gating step (step shape checked by scripts/check-workflow.mjs).
-  assert.equal(current.split('collect-ci-evidence.mjs').length-1,1,'collector wired exactly once');
-  assert.ok(current.includes('        run: node scripts/collect-ci-evidence.mjs --input=test-results/ci-full/batch-${{ matrix.batch }} --output=test-results/ci-full/evidence-${{ matrix.batch }} --narrow-tmp\n'),'collector wired only as the approved full-batch step');
+  const lf=current.replaceAll('\r\n','\n');
+  assert.equal(lf.split('collect-ci-evidence.mjs').length-1,1,'collector wired exactly once');
+  assert.ok(lf.includes('        run: node scripts/collect-ci-evidence.mjs --input=test-results/ci-full/batch-${{ matrix.batch }} --output=test-results/ci-full/evidence-${{ matrix.batch }} --narrow-tmp\n'),'collector wired only as the approved full-batch step');
 });
 
 const report={suite:'G9_BOUNDED_COLLECTOR',PASS:rows.filter(r=>r.status==='PASS').length,FAIL:rows.filter(r=>r.status==='FAIL').length,seconds:(Date.now()-start)/1000,environment:{node:process.version,platform:process.platform},cases:rows,artifactDirectory:path.relative(root,base).replaceAll('\\','/')};
