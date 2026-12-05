@@ -114,8 +114,20 @@ const batchPrefix=aggJob.steps[aggBatches].with.pattern.replace(/\*$/,'');
 assert.deepEqual(batchJob.steps.filter(s=>s.with?.name?.startsWith(batchPrefix)).map(s=>s.name),[save.name],'only the batch evidence upload may match the full-aggregate download pattern');
 failureTmp(job.steps,'Run test profile','profile','tests-${{ github.event_name }}-${{ github.run_id }}-${{ github.run_attempt }}-failure-tmp','test-results/*');
 failureTmp(batchJob.steps,'Run Full batch','batch','tests-full-${{ github.run_id }}-${{ github.run_attempt }}-failure-tmp-${{ matrix.batch }}','test-results/ci-full/batch-${{ matrix.batch }}');
+// D2-CI-ARTIFACT-01 §5-6: the bounded evidence collector runs only in full-batch, after the failure tmp upload,
+// and never decides the batch result (it exits 2 on EVIDENCE_BLOCKED).
+const failureAt=batchJob.steps.findIndex(s=>s.with?.name==='tests-full-${{ github.run_id }}-${{ github.run_attempt }}-failure-tmp-${{ matrix.batch }}');
+const evidenceAt=batchJob.steps.findIndex(s=>s.name==='Collect bounded evidence'),evidence=batchJob.steps[evidenceAt],evidenceSave=batchJob.steps[evidenceAt+1];
+assert.ok(failureAt>run&&evidenceAt>failureAt,'full-batch: collector after the failure tmp upload');
+// Whole step objects: no extra step key (env, working-directory, shell, ...) may change what the collector reads or uploads.
+assert.deepEqual(evidence,{name:'Collect bounded evidence',id:'evidence',if:'always()','continue-on-error':true,'timeout-minutes':10,
+  run:'node scripts/collect-ci-evidence.mjs --input=test-results/ci-full/batch-${{ matrix.batch }} --output=test-results/ci-full/evidence-${{ matrix.batch }} --narrow-tmp'});
+assert.deepEqual(evidenceSave,{name:'Save bounded evidence',if:'always()','continue-on-error':true,'timeout-minutes':10,uses:save.uses,
+  with:{name:'tests-full-${{ github.run_id }}-${{ github.run_attempt }}-evidence-${{ matrix.batch }}','retention-days':14,'if-no-files-found':'warn','compression-level':1,path:'test-results/ci-full/evidence-${{ matrix.batch }}/'}});
+assert.deepEqual(allSteps.filter(s=>/collect-ci-evidence/.test(s.run||'')).map(s=>s.name),['Collect bounded evidence'],'collector runs only in full-batch');
 assert.ok(!allSteps.some(s=>/git push|rsync|DEPLOY_REPO_TOKEN/.test(s.run||'')));
 console.log('PASS workflow YAML parse: dev quick, main PR full, dispatch choices, pinned tools and Playwright image, full history, read-only permissions, artifacts, no deployment');
 console.log('PASS exact dev evidence allowlist and mixed-change checks; PR and dispatch remain unfiltered (GitHub event execution verified separately)');
 console.log('PASS parallel Full 8 batch jobs: shared attempt-scoped plan, unique batch uploads, fail-fast off, strict final aggregation after all batches; quick/audit unchanged');
 console.log('PASS failed/cancelled-only tmp uploads in tests and full-batch: after the always() upload, existing evidence excluded, outside the aggregate pattern');
+console.log('PASS bounded evidence collector only in full-batch: exact steps, always(), --narrow-tmp, continue-on-error, 10-minute step timeouts, own upload outside the aggregate pattern');
