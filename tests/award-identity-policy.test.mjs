@@ -209,9 +209,10 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
       expected=exactReplacement(expected,"document.getElementById('btn-start').disabled=false;",
         "document.getElementById('btn-start').disabled=false;\ninitializeBoardMenu();\ninitializeInformationDialogs();");
       expected=exactReplacement(expected,"await import('./engine/game.js');\ndocument.getElementById('btn-start').disabled=false;","const game=await import('./engine/game.js');\nawait game.initializeBrowserSave();");
-      // 2.4.0: the approved in-game bug report dialog import and its read-only context wiring.
-      expected=exactReplacement(expected,"import { initializeInformationDialogs } from './ui/information-dialog.js';","import { initializeInformationDialogs } from './ui/information-dialog.js';\nimport { initializeBugReportDialog } from './ui/bug-report.js';");
-      expected=exactReplacement(expected,'initializeInformationDialogs();','initializeInformationDialogs();\ninitializeBugReportDialog({getContext:game.bugReportContext});');
+      expected=exactReplacement(expected,"import { initializeInformationDialogs } from './ui/information-dialog.js';",
+        "import { initializeInformationDialogs } from './ui/information-dialog.js';\nimport { initializeBugReportDialog } from './ui/bug-report.js';");
+      expected=exactReplacement(expected,'initializeInformationDialogs();',
+        'initializeInformationDialogs();\ninitializeBugReportDialog({getContext:game.bugReportContext});');
       assert.equal(current,expected,'main: exact approved UI wiring, no other edits');
       assert.throws(()=>assert.equal(current+'\n// unexpected',expected));
     }else if(file==='docs/src/ui/navigation.js'){

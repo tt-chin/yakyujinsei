@@ -31,14 +31,14 @@ const watchers=p=>p.evaluate(()=>({resize:window.__liveResize.size,mutation:wind
 const geometry=(p,key)=>p.locator('#information-'+key).evaluate(d=>{
   const v=d.querySelector('.information-content'),t=d.querySelector('.information-scroll-track'),thumb=d.querySelector('.information-scroll-thumb');
   const rect=e=>{if(!e)return null;const r=e.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
-  return{dialog:rect(d),header:rect(d.querySelector('header')),footer:rect(d.querySelector('footer')),button:rect(d.querySelector('button')),content:rect(v),article:rect(d.querySelector('.information-article')),last:rect(d.querySelector('section:last-child')),track:rect(t),thumb:rect(thumb),hidden:t.hidden,scroll:v.scrollTop,max:v.scrollHeight-v.clientHeight,total:v.scrollHeight,dialogScroll:d.scrollTop,rootWidth:document.documentElement.scrollWidth,windowWidth:innerWidth,windowHeight:innerHeight,locked:document.body.style.position==='fixed'&&document.documentElement.style.overflow==='hidden',pointer:getComputedStyle(t).pointerEvents};
+  return{dialog:rect(d),header:rect(d.querySelector('header')),footer:rect(d.querySelector(':scope > footer')),button:rect(d.querySelector('button')),content:rect(v),article:rect(d.querySelector('.information-article')),last:rect(d.querySelector('.guide > footer')||d.querySelector('section:last-child')),track:rect(t),thumb:rect(thumb),hidden:t.hidden,scroll:v.scrollTop,max:v.scrollHeight-v.clientHeight,total:v.scrollHeight,dialogScroll:d.scrollTop,rootWidth:document.documentElement.scrollWidth,windowWidth:innerWidth,windowHeight:innerHeight,locked:document.body.style.position==='fixed'&&document.documentElement.style.overflow==='hidden',pointer:getComputedStyle(t).pointerEvents};
 });
 function check(g){
-  assert.ok(g.dialog.y>=11&&g.dialog.bottom<=g.windowHeight-11,'within visible height');
-  assert.ok(g.dialog.x>=11&&g.dialog.right<=g.windowWidth-11,'within visible width');
-  assert.ok(g.header.height>0&&g.footer.height>0&&g.content.height>0,'all three regions retain space');
-  assert.ok(g.button.y>=g.footer.y&&g.button.bottom<=g.dialog.bottom,'close visible');
-  assert.ok(g.content.y>=g.header.bottom-1&&g.content.bottom<=g.footer.y+1,'content cannot cover header/footer');
+  assert.ok(g.dialog.y>=(g.footer?11:-1)&&g.dialog.bottom<=g.windowHeight-(g.footer?11:-1),'within visible height');
+  assert.ok(g.dialog.x>=(g.footer?11:-1)&&g.dialog.right<=g.windowWidth-(g.footer?11:-1),'within visible width');
+  assert.ok(g.header.height>0&&(!g.footer||g.footer.height>0)&&g.content.height>0,'all three regions retain space');
+  assert.ok(g.button.y>=(g.footer||g.header).y&&g.button.bottom<=g.dialog.bottom,'close visible');
+  assert.ok(g.content.y>=g.header.bottom-1&&g.content.bottom<=(g.footer?.y??g.dialog.bottom)+1,'content cannot cover header/footer');
   assert.equal(g.dialogScroll,0);assert.ok(g.locked);assert.ok(g.rootWidth<=g.windowWidth);
   assert.equal(g.hidden,g.max<=1);assert.equal(g.pointer,'none');
   if(!g.hidden){
@@ -66,14 +66,69 @@ try{
     });
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     p.on('response',r=>{if(r.status()>=400&&/\.(js|css)(\?|$)/.test(r.url()))errors.push(r.status()+' '+r.url());});
-    await p.goto('http://127.0.0.1:'+server.address().port+'/?seed=dialog-layout');await p.waitForFunction(()=>document.querySelector('#btn-start')?.disabled===false);await p.locator('#btn-start').click();
+    const origin='http://127.0.0.1:'+server.address().port;
+    await p.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));
+    if(!updatesOnly){
+      await p.goto(origin+'/');
+      await p.evaluate(()=>localStorage.setItem('yakyujinsei.display.v1',JSON.stringify({schemaVersion:1,theme:'night',fontSize:'large',density:'standard'})));
+      await p.locator('.start-information a[href="./guide.html"]').click();
+      await p.waitForURL('**/guide.html');
+      await p.locator('.guide-hero a[href="#getting-started"]').click();
+      assert.equal(new URL(p.url()).hash,'#getting-started');
+      await p.goto(origin+'/guide.html#save');
+      await p.waitForFunction(()=>document.querySelector('#save').open);
+      assert.equal(await p.locator('html').getAttribute('data-theme'),'night');
+      assert.equal(await p.locator('html').getAttribute('data-font-size'),'large');
+      assert.equal(await p.locator('.guide-features .guide-card').count(),6);
+      assert.equal(await p.locator('#rules details').count(),8);
+      assert.equal(await p.locator('#faq details').count(),5);
+      assert.equal(await p.locator('#credits .guide-card').count(),2);
+      const cards=await p.locator('.guide-features > .guide-card').evaluateAll(nodes=>nodes.map(node=>{
+        const {x,y,bottom}=node.getBoundingClientRect();
+        const style=getComputedStyle(node);
+        return {x,y,bottom,border:parseFloat(style.borderInlineStartWidth),background:style.backgroundColor};
+      }));
+      assert.ok(cards.every(card=>card.border>=3&&card.background!=='rgba(0, 0, 0, 0)'), 'each feature has its own bordered surface');
+      if(width<760)assert.ok(cards.slice(1).every((card,i)=>card.x===cards[i].x&&card.y>cards[i].bottom),'mobile feature cards stack with visible separation');
+      if(width>=760)assert.ok(cards[0].y===cards[1].y&&cards[0].x<cards[1].x,'desktop features use two columns');
+      if(width===390&&height===844){
+        await p.locator('#features').scrollIntoViewIfNeeded();
+        await p.screenshot({path:path.join(output,'guide-cards-mobile.png')});
+      }
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(width===390&&height===844){
+        for(const testWidth of [320,390,768,1280]){
+          await p.setViewportSize({width:testWidth,height});
+          await p.evaluate(()=>document.documentElement.style.setProperty('--font-scale','2'));
+          for(const theme of ['standard','night','classic','scoreboard']){
+            await p.locator('html').evaluate((root,value)=>{root.dataset.theme=value;},theme);
+            assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' at 200% text and '+testWidth+'px');
+          }
+        }
+        await p.setViewportSize({width,height});
+      }
+      await p.locator('.guide-primary').click();
+      await p.waitForURL(origin+'/');
+    }
+    await p.goto(origin+'/?seed=dialog-layout');await p.waitForFunction(()=>document.querySelector('#btn-start')?.disabled===false);await p.locator('#btn-start').click();
     await p.evaluate(()=>{const filler=document.createElement('div');filler.style.height='2000px';document.getElementById('log').append(filler);window.scrollTo(0,180);});await settle(p);
     const state=await p.evaluate(()=>window.__dialogState()),initialWatchers=await watchers(p);
     // Direct opening separately proves restoration of a nonzero page offset.
     // A real click on the now non-sticky header first scrolls it into view.
     const directScroll=await p.evaluate(()=>[scrollX,scrollY]),directKey=updatesOnly?'updates':'help';
     if(width<1100&&height<700)assert.ok(directScroll[1]>0,'nonzero mobile scroll fixture');
+    if(!updatesOnly&&width===390&&height===844){
+      await p.route('**/guide.html',route=>route.fulfill({status:200,body:'<p>Unavailable</p>'}),{times:1});
+      await p.evaluate(()=>document.getElementById('board-help').click());
+      const fallback=p.locator('#information-help').getByRole('link',{name:'遊び方のページを開く'});
+      await fallback.waitFor();
+      assert.equal(await fallback.getAttribute('target'),'_blank');
+      assert.equal(await fallback.getAttribute('rel'),'noopener noreferrer');
+      await p.keyboard.press('Escape');
+      await settle(p);
+    }
     await p.evaluate(key=>document.getElementById('board-'+key).click(),directKey);await settle(p);
+    if(directKey==='help')await p.locator('#dialog-guide-save').waitFor();
     await p.locator('#information-'+directKey+' button').click();await settle(p);
     assert.deepEqual(await p.evaluate(()=>[scrollX,scrollY]),directScroll,'direct opening restores its actual nonzero origin');
     assert.deepEqual(await watchers(p),initialWatchers);
@@ -81,7 +136,7 @@ try{
     for(const key of updatesOnly?['updates']:['help','updates']){
       const original=await p.locator('#information-'+key+' .information-article').textContent();
       if(key==='help'){
-        for(const expected of ['元のセーブデータを残したまま選手作成を開きます','新しい人生の開始時に上書きを確認','キャンセルした場合は入力内容と元のセーブデータを保持','削除は詳細設定の「セーブデータを削除」'])assert.ok(original.includes(expected),'resume help: '+expected);
+        for(const expected of ['元のセーブを残したまま選手作成画面を開きます','新しい人生を開始するときに上書きの確認','キャンセルした場合は、入力内容と元のセーブが残ります','「詳細設定」から「セーブデータを削除」'])assert.ok(original.includes(expected),'resume help: '+expected);
         assert.ok(!original.includes('削除して選手作成へ進みます'),'help must not describe the superseded delete-first flow');
       }
       if(updatesOnly){
@@ -111,7 +166,15 @@ try{
       }
       await open(key);const d=p.locator('#information-'+key),v=d.locator('.information-content');
       await v.focus();await p.keyboard.press('End');await settleMotion(p,key);check(await geometry(p,key));await p.keyboard.press('Home');await settleMotion(p,key);
+      if(key==='help'){
+        await d.locator('a[href="#dialog-guide-save"]').click();
+        assert.equal(await d.locator('#dialog-guide-save').evaluate(e=>e.open),true);
+        assert.equal(await d.locator('#dialog-guide-save summary').evaluate(e=>e===document.activeElement),true);
+        assert.equal(await p.evaluate(()=>location.hash),'');
+        await d.locator('button').focus();
+      }else{
       await p.keyboard.press('Tab');assert.equal(await d.locator('button').evaluate(e=>e===document.activeElement),true,'keyboard reaches close');await p.keyboard.press('Shift+Tab');assert.equal(await v.evaluate(e=>e===document.activeElement),true);
+      }
       await p.keyboard.press('Escape');await settle(p);assert.equal(await d.isVisible(),false);assert.equal(await p.evaluate(()=>document.activeElement.id),'board-menu-toggle');
       // Synchronous close/reopen must survive the previous queued native close event.
       await open(key);await p.evaluate(key=>{const d=document.getElementById('information-'+key);d.querySelector('button').click();document.getElementById('board-'+key).click();},key);await settle(p);
@@ -129,7 +192,7 @@ try{
         }
       }
       await d.evaluate(e=>e.close());await settle(p);assert.deepEqual(await watchers(p),initialWatchers);
-      await open(key);const rect=await d.boundingBox();await p.mouse.click(rect.x+2,Math.max(1,rect.y-5));await settle(p);assert.equal(await d.isVisible(),false);assert.deepEqual(await watchers(p),initialWatchers);
+      await open(key);const rect=await d.boundingBox();if(rect.y>5)await p.mouse.click(rect.x+2,rect.y-5);else await p.keyboard.press('Escape');await settle(p);assert.equal(await d.isVisible(),false);assert.deepEqual(await watchers(p),initialWatchers);
       assert.equal(await p.locator('#information-'+key+' .information-article').textContent(),original,'article text preserved');
       results.push({key,width,height,status:'PASS'});
     }
