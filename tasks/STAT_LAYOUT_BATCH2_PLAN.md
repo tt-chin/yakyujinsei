@@ -67,7 +67,9 @@
 - 第5步（Quick部分）`05f6cb0`：新增`tests/support/stat-layout-comparison.mjs`（`career-retirement.js`三處修改還原為1e7d62d原文供凍結比對；引退三種成績表在新舊兩側換成同一token），更新`ui-redesign-review-e2e`、`season-summary-e2e`、`design-tokens-03-e2e`／`-06`／`-07`、`career-movement-policy`，以及F5的`share-image.js`高度估算。本機Quick 136/136 PASS（reviewer修正前；修正後重跑相關3項PASS）。負向控制：改動表格以外的文字、頁尾位置、外框線寬，以及只有表格區段不同的圖，各自對應的測試都FAIL。国際大会表的投影pattern沒有fixture覆蓋。
 - 第5步（Full專用，本機逐項直接執行，未經runner Full）`e10ce68`：`design-tokens-07-e2e`、`trait-display-e2e`、`home-year-history-e2e`、`hof-retirement-policy-e2e`未修改即PASS。`game-view-dom-e2e`：`dom-snapshot.mjs`在新舊兩側把引退年表／通算表換成註解，国際大会表保留`table.st`、只清空內容（国際大会出場履歴的契約需要它）；PASS（8 careers vs 4f39a73）。`replay-share-theme-e2e --ui-only`：共有画像裁切範圍改為排除核准的成績表區段（通算成績、プロ年表，各從標題頂端+8px起），其餘文字與像素須一致；国際大会標題依COPY-01對應，該路徑沒有fixture覆蓋；PASS（2個區段，裁切3060列）。`design-tokens-03-e2e`的區段起點也改為+8px。負向控制（聯盟行、国際大会標題、外框線寬）皆FAIL。Quick 136/136 PASS（`e10ce68`的最後修正之前；之後重跑相關4項PASS）。其餘Full專用入口未在本機執行，由GitHub手動Full確認。
 - 第6步 `545499a`：升版2.7.0（`config.js`、CHANGELOG、RELEASE_NOTES與`docs/src/data/release-notes.js`、CURRENT_SPEC新增2.7.0一節並更新共有画像字級說明、BACKLOG第二批改為`IMPLEMENTED / PR_REVIEW`）。本機Quick 136/136 PASS（2.7.0）。分支已push，開[PR #165](https://github.com/tt-chin/yakyujinsei/pull/165)（dev ← `feat/stat-layout-batch2`，head `545499ab69d0299b39056a2a7c4204564f6d0976`）。
-- 待辦：GitHub手動Full（使用者執行，未執行）、Preview確認（PC與390／320px引退畫面、四主題共有画像）、G1日文欄名校對（PR #164留言第32～36項）。
+- GitHub手動Full第1次：run 47498465560（`70362fb`）167/168，唯一FAIL為Full專用的`display-preferences-e2e`：引退步驟的`#log`文字與main（`489430d`）只在核准的引退年表／通算表處不同。修正`b1934bb`：`dom-snapshot.mjs`的成績表token化抽成export的`tokenizeRetireTables`（經`GAME_VIEW_HOOK`注入），`display-preferences-e2e`在新舊兩側套用；本機同參數PASS、負向控制FAIL，reviewer無指摘。
+- GitHub手動Full第2次：run 47502390079（`b1934bb49c945b9974d53ac97f2a0a922c720239`）PASS，`{"status":"PASS","expected":168,"acceptedPass":168}`。之後僅有文件變更，不影響測試。
+- 待辦：合併到dev（code owner審查）、Preview確認（PC與390／320px引退畫面、四主題共有画像）、G1日文欄名校對（PR #164留言第32～36項）。
 
 ## 4. 預定新增或變更的欄名（G1對象）
 
