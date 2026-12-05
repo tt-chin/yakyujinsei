@@ -87,7 +87,7 @@
 
 ### 2.6 版面改版（1項）
 
-- [ ] **UI-STAT-LAYOUT-01** — 第一批`IMPLEMENTED / IN_REVIEW`（2.6.0，2026-12-05，分支`feat/stat-layout-batch1`，PR #164審查中、未合併）；第二批`PLAN_APPROVED / NOT_IMPLEMENTED`（E1～E9依建議核准，使用者，2026-12-05；見[第二批計畫](tasks/STAT_LAYOUT_BATCH2_PLAN.md)；第一批合併到dev後開工）。
+- [ ] **UI-STAT-LAYOUT-01** — 第一批`MERGED_TO_DEV / PREVIEW_PENDING`（2.6.0，PR #164於2026-12-05由code owner合併，合併commit `ead4b75`；PR上沒有G1校對回覆的紀錄，結果待確認）；第二批`IN_PROGRESS`（E1～E9依建議核准，使用者，2026-12-05；見[第二批計畫](tasks/STAT_LAYOUT_BATCH2_PLAN.md)；分支`feat/stat-layout-batch2`）。
   - 第一批（2.6.0）：桌機左欄與手機「能力・コンディション」的成績摘要、キャリア→年度別（≥1100px表格／以下C2卡片）已實作。本機（Brave）：相關單元／E2E與Quick（134 PASS，合併dev並升2.6.0後）通過；Full專用入口`game-view-dom-e2e`於合併後、`jersey`／`design-tokens-09`／`championship-intl --ui-only`／`hof-first-ballot`／`income-display`／`trait-display`／`contract-salary`於`e793fbe`前個別執行通過（第一批不需GitHub手動Full）。待辦：日文欄名母語校對（G1，審查人為code owner（使用者，2026-12-05），校對表貼於PR #164留言，合併前完成）、PR審查、Preview以iPhone Safari確認390／320px。
   - 現況：成績表版面改版的提案與 POC 截圖（[提案](tasks/STAT_LAYOUT_PROPOSAL.md)，PR #159）。參考 MLB.com、CPBL 官網的欄位排列，以及愛爾達、緯來轉播字卡的排列方式，不使用其配色與標誌。code owner 決定（PR #159 留言，提案 §8）：採B＋C混用。桌機左欄與手機摘要用C1；手機的年度別與引退年表用C2（打序卡式，點開看完整成績）；桌機年表與共有画像用B（表格、不分頁）。C3暫緩，C2′不採用；不新增`lv`等存檔欄位；配色採(a)，保留主題機制；引退年表標題沿用COPY-02第2批（#158）的「キャリア年表（プロ成績）」。
   - 追加決定（PR #159留言，提案§8）：桌機左欄採C1，只在現有側欄加入成績摘要；C1′（整欄字卡化）超出成績表範圍，留作後續提案。本批不加故障リスク燈號，保留現有百分比。
