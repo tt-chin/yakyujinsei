@@ -1,6 +1,14 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.7.0｜2026/12/05",
+    "lines": [
+      "- 引退画面の年表と通算成績を、年度別成績と同じ日本語の項目名と並びにしました。通算成績は一軍・二軍などの階級別に表示します。",
+      "- 引退画面の年表はスマートフォンでは年度ごとのカードで表示し、狭い画面でも成績表の数字が改行されないようにしました。",
+      "- 共有画像の成績表も同じ項目名と並びにそろえました。"
+    ]
+  },
+  {
     "title": "2.6.1｜2026/12/05",
     "lines": [
       "- 「遊び方」の育成、移籍、共有やセーブの説明と、引退の章へのリンクを見直しました。",

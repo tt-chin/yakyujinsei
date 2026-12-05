@@ -128,7 +128,9 @@ test('index.html keeps only display:none toggles inline',()=>{
 });
 test('career-retirement.js keeps only runtime inline styles',()=>{
   const src=read('docs/src/engine/career-retirement.js');
-  assert.deepEqual([...src.matchAll(/style="([^"]*)"/g)].map(m=>m[1]),['color:var(--bad);font-weight:700;','${cS}','${cS}',"--team-color:'+(TEAM_COLOR[S.mrTeamName]||'#a71930')+'"]);
+  // UI-STAT-LAYOUT-01 batch 2 (E1/F2): the two ${cS} injured-row styles left with the old career table; the shared yearly view marks
+  // injured seasons with the ui-yearly-injured class instead.
+  assert.deepEqual([...src.matchAll(/style="([^"]*)"/g)].map(m=>m[1]),['color:var(--bad);font-weight:700;',"--team-color:'+(TEAM_COLOR[S.mrTeamName]||'#a71930')+'"]);
   assert.doesNotMatch(src,/\.style\.|cssText|style=\\/);
   assert.match(src,/input\.className='replay-url-input'/);
 });

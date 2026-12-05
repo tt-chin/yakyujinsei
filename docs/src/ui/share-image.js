@@ -5,6 +5,9 @@ import { shareTagPalette } from './share-theme.js';
 import {removedTraitLabel} from '../engine/trait-policy.js';
 import {firstTeamStats} from '../engine/hof-evaluation-policy.js';
 import {formatAmateurResultLine} from './amateur-result-format.js';
+import {totalColumns,intlColumns,yearlyColumns,formatStat} from './stat-columns.js';
+import {leagueTotalRows} from './retirement-stats-view.js';
+import {yearlyStats} from './career-presenter.js';
 
 // Share image colors come from the current theme's CSS tokens (UI-DESIGN-TOKENS-03, DESIGN_SYSTEM_PLAN §10 D1).
 // A hidden probe resolves var(--token). An opaque rgb() (every hex token) is parsed exactly, without a canvas,
@@ -135,6 +138,8 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   const remTr=(S.removed||[]).map(l=>({label:removedTraitLabel(l,S,teamNick),key:'',neg:false,rem:true}));
   /* キャリア成績列(每リーグ一列)。 */
   const leagues=['MLB','NPB','KBO','CPBL'].filter(b=>S.stats[b]);
+  /* UI-STAT-LAYOUT-01 batch 2 (E7): one 通算成績 row per played level (league total for old saves), as on the web. */
+  const totalRows=leagues.flatMap(b=>leagueTotalRows(S,b,LG_N));
   /* キャリア里程碑 + 名人堂資訊(加在栄誉最前面)。 */
   const milestones = [];
   /* 名人堂入選資訊。 */
@@ -212,7 +217,7 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   let H=150; // header
   H+=30+tiers.length*24+14; // 評価。
   if(traitTags.length)H+=tagRows*26+4;
-  H+=34+(leagues.length+1)*26+16; // 通算成績表。
+  H+=34+(totalRows.length+1)*26+16; // 通算成績表（表頭の実描画は24px。既存の高さを保つため従来式のまま）。
   if(S.intlCount>0)H+=30+24+28+12; // 国際大会欄。
   H+=30+honorsTotalHeight+16; // 栄誉(二欄改行後的高さ)。
 
@@ -267,6 +272,26 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
 
   function hr(){ c.strokeStyle=imageColor.edge; c.lineWidth=1; c.beginPath(); c.moveTo(PAD,y); c.lineTo(W-PAD,y); c.stroke(); y+=12; }
   function sectionTitle(t){ c.fillStyle=imageColor.dim; c.font='bold 13px '+sans; c.fillText(t,PAD,y); y+=22; }
+  // UI-STAT-LAYOUT-01 batch 2 (E7): column widths follow the measured text and the font steps down until the table fits
+  // the image; spare width goes to the flexible column (team, truncated) or is spread over the columns. Numbers are
+  // right-aligned; a vertical rule separates the counts from the rates. A span row draws its line over the stat columns.
+  // textBaseline is 'top': the rule runs from the header's top to the bottom of the last row's glyphs (PR #165 review).
+  function drawStatTable(head,rows,{size,numericFrom,rateFrom=-1,flex=-1,headStep,rowStep,colorOf=()=>imageColor.text,spanOf=()=>null}){
+    const room=W-PAD*2;let px=size,gap,widths;
+    for(;;px--){gap=Math.round(px*0.7);c.font='bold '+px+'px '+mono;widths=head.map(h=>c.measureText(h).width);c.font=px+'px '+mono;
+      rows.forEach((r,ri)=>r.forEach((v,i)=>{if(i!==flex&&!(spanOf(ri)!==null&&i>=numericFrom))widths[i]=Math.max(widths[i],c.measureText(v).width);}));
+      const used=widths.reduce((a,w)=>a+w,0)+gap*(widths.length-1)+(rateFrom>0?gap:0);
+      if(used<=room||px<=9){if(flex>=0)widths[flex]+=Math.max(0,room-used);else{const extra=Math.min(px*2,Math.max(0,room-used)/widths.length);widths=widths.map(w=>w+extra);}break;}}
+    const xs=[];let x=PAD;widths.forEach((w,i)=>{if(i===rateFrom)x+=gap;xs.push(x);x+=w+gap;});
+    const fit=(t,max)=>{let s=String(t);while(c.measureText(s).width>max&&s.length>1)s=s.slice(0,-1);return s;};
+    const cell=(t,i)=>{const s=i===flex?fit(t,widths[i]):String(t);c.fillText(s,i>=numericFrom?xs[i]+widths[i]-c.measureText(s).width:xs[i],y);};
+    const top=y;c.font='bold '+px+'px '+mono;c.fillStyle=imageColor.dim;head.forEach(cell);y+=headStep;
+    rows.forEach((r,ri)=>{const span=spanOf(ri);c.font=px+'px '+mono;c.fillStyle=colorOf(ri);
+      r.forEach((v,i)=>{if(!(span!==null&&i>=numericFrom))cell(v,i);});
+      if(span!==null)c.fillText(fit(span,W-PAD-xs[numericFrom]),xs[numericFrom],y);
+      y+=rowStep;});
+    if(rateFrom>0){const rx=Math.round(xs[rateFrom]-gap)+0.5;c.strokeStyle=imageColor.edge;c.lineWidth=1;c.beginPath();c.moveTo(rx,top);c.lineTo(rx,y-rowStep+px);c.stroke();}
+  }
 
   // 評価。
   hr(); sectionTitle('通算評価');
@@ -275,39 +300,19 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
 
   // 通算成績表。
   hr(); sectionTitle('通算成績');
-  const cols=isP?[['League',90],['Yrs',36],['G',48],['IP',54],['W',36],['L',36],['SV',48],['HLD',48],['SO',52],['BB',48],['ERA',52],['WHIP',54]]
-                :[['League',80],['Yrs',34],['G',40],['PA',46],['AVG',48],['OBP',48],['SLG',48],['OPS',48],['H',44],['HR',38],['RBI',44],['SB',40],['DEF',40]];
-  function row(cells,head){ let x=PAD; c.font=(head?'bold ':'')+'13px '+mono; c.fillStyle=head?imageColor.dim:imageColor.text;
-    cells.forEach(function(cell,i){ c.fillText(String(cell),x,y); x+=cols[i][1]; }); y+=head?24:26; }
-  row(cols.map(cc=>cc[0]),true);
-  leagues.forEach(function(b){ const st=S.stats[b];
-    if(isP){ const era=st.IP>0?(st.ER*9/st.IP).toFixed(2):'-'; const whip=st.IP>0?((st.H+st.BB)/st.IP).toFixed(2):'-';
-      row([LG_N[b],st.yr,st.G,fmtIP(st.IP),st.W,st.L,st.SV||0,st.HLD||0,st.SO,st.BB||0,era,whip]); }
-    else{
-      const obpN = st.PA>0 ? (st.H+st.BB)/st.PA : 0;
-      const slgN = slgOf(st);
-      const avg = st.AB>0 ? (st.H/st.AB).toFixed(3).replace(/^0/,'') : '-';
-      const obp = st.PA>0 ? obpN.toFixed(3).replace(/^0/,'') : '-';
-      const slg = st.AB>0 ? slgN.toFixed(3).replace(/^0/,'') : '-';
-      const ops = st.AB>0 ? (obpN+slgN).toFixed(3).replace(/^0/,'') : '-';
-      row([LG_N[b],st.yr,st.G,st.PA,avg,obp,slg,ops,st.H,st.HR,st.RBI,st.SB,(st.DEF>0?'+':'')+(st.DEF||0)]); } });
+  const totalCols=totalColumns(isP);
+  drawStatTable(['',...totalCols.map(col=>col.label)],totalRows.map(r=>[r.label,...totalCols.map(col=>formatStat(col.key,r.st))]),
+    {size:13,numericFrom:1,rateFrom:1+totalCols.findIndex(col=>col.rate),headStep:24,rowStep:26});
   y+=6;
 
   // 国際大会通算成績。
   if(S.intlCount>0){ const IS=S.intlStat;
     hr(); sectionTitle('国際大会通算（日本代表・'+S.intlCount+'大会）');
-    const rowIntl=(cells,head)=>{ let x=PAD; c.font=(head?'bold ':'')+'13px '+mono; c.fillStyle=head?imageColor.dim:imageColor.text;
-      cells.forEach(function(cell,i){ c.fillText(String(cell),x,y); x+=ic[i][1]; }); y+=head?24:28; };
-    var ic;
-    if(isP){ const era=IS.IP>0?(IS.ER*9/IS.IP).toFixed(2):'-';
-      ic=[['',110],['G',80],['IP',86],['W',60],['SV',72],['SO',80],['ERA',80]];
-      rowIntl(['', 'G', 'IP', 'W', 'SV', 'SO', 'ERA'], true);
-      rowIntl(['',IS.G,fmtIP(IS.IP),IS.W,IS.SV,IS.SO,era],false);
-    } else { const avg=IS.AB>0?(IS.H/IS.AB).toFixed(3).replace(/^0/,''):'-';
-      ic=[['',110],['G',76],['PA',76],['AVG',76],['H',72],['HR',60],['RBI',72]];
-      rowIntl(['', 'G', 'PA', 'AVG', 'H', 'HR', 'RBI'], true);
-      rowIntl(['',IS.G,IS.PA,avg,IS.H,IS.HR,IS.RBI],false);
-    }
+    /* UI-STAT-LAYOUT-01 batch 2 (E6/E7): the web's column names and values, rates last, drawn like the other tables
+       (measured widths, 1px steps down to 9px, rule before the rates). The former 24/28px steps keep the height. */
+    const icols=intlColumns(isP);
+    drawStatTable(['',...icols.map(col=>col.label)],[['',...icols.map(col=>formatStat(col.key,IS))]],
+      {size:13,numericFrom:1,rateFrom:1+icols.findIndex(col=>col.rate),headStep:24,rowStep:28});
     y+=6;
   }
 
@@ -341,35 +346,12 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   }
   if(proLogs.length > 0){
     hr(); sectionTitle('キャリア年表（プロ成績）');
-    const hc = isP
-      ? [['年',46],['年齢',36],['チーム',124],['G',45],['IP',55],['W',36],['L',36],['SV',42],['HLD',42],['SO',46],['BB',46],['ERA',52],['WHIP',54]]
-      : [['年',46],['年齢',34],['チーム',120],['G',36],['PA',42],['AVG',46],['OBP',46],['SLG',46],['OPS',46],['H',40],['HR',36],['RBI',40],['SB',36],['DEF',40]];
-    let x=PAD; c.font='bold 12px '+mono; c.fillStyle=imageColor.dim;
-    hc.forEach(function(h){ c.fillText(h[0],x,y); x+=h[1]; }); y+=20;
-    c.font='12px '+mono;
-    proLogs.forEach(function(r){ x=PAD; c.fillStyle=r.inj?imageColor.bad:imageColor.text;
-      const tmS=r.tm;
-      const s = r.st || {G:0,PA:0,AB:0,H:0,HR:0,RBI:0,SB:0,BB:0,W:0,L:0,SV:0,HLD:0,IP:0,SO:0,ER:0,avg:0,era:0,WHIP:0,DEF:0};
-      let cells = [];
-      if(isP){
-        const era = s.IP>0 ? (s.ER*9/s.IP).toFixed(2) : '-';
-        const whip = s.IP>0 ? ((s.H+s.BB)/s.IP).toFixed(2) : '-';
-        cells=[String(r.y), String(r.age), tmS, String(s.G), fmtIP(s.IP), String(s.W), String(s.L), String(s.SV||0), String(s.HLD||0), String(s.SO), String(s.BB||0), era, whip];
-      } else {
-        const obpN = s.PA>0 ? (s.H+s.BB)/s.PA : 0;
-        const slgN = slgOf(s);
-        const avg = s.AB>0 ? (s.H/s.AB).toFixed(3).replace(/^0/,'') : '-';
-        const obp = s.PA>0 ? obpN.toFixed(3).replace(/^0/,'') : '-';
-        const slg = s.AB>0 ? slgN.toFixed(3).replace(/^0/,'') : '-';
-        const ops = s.AB>0 ? (obpN+slgN).toFixed(3).replace(/^0/,'') : '-';
-        cells=[String(r.y), String(r.age), tmS+(r.p?'·'+r.p:''), String(s.G), String(s.PA), avg, obp, slg, ops, String(s.H), String(s.HR), String(s.RBI), String(s.SB), String(s.DEF>0?'+'+s.DEF:s.DEF||0)];
-      }
-      cells.forEach(function(cell,i){
-        let t=String(cell); const maxw=hc[i][1]-8;
-        while(c.measureText(t).width>maxw&&t.length>1)t=t.slice(0,-1);
-        c.fillText(t,x,y); x+=hc[i][1]; });
-      y+=20;
-    });
+    /* UI-STAT-LAYOUT-01 batch 2 (E7/E8): the yearly columns and season values (stored rates) of the web; a full-rest
+       season shows its line, as on the web; the team column takes the spare width. */
+    const yc=yearlyColumns(isP);
+    const pro=proLogs.map(r=>{const stats=yearlyStats(r,isP);return {cells:[String(r.y),String(r.age),r.tm+(!isP&&r.p?'·'+r.p:''),...(stats?stats.cells.map(cell=>cell.value):yc.map(()=>''))],line:stats?null:(r.line||''),inj:r.inj};});
+    drawStatTable(['年','年齢','チーム',...yc.map(col=>col.label)],pro.map(r=>r.cells),{size:12,numericFrom:3,rateFrom:3+yc.findIndex(col=>col.rate),flex:2,headStep:20,rowStep:20,
+      colorOf:i=>pro[i].inj?imageColor.bad:imageColor.text,spanOf:i=>pro[i].line});
     y+=4;
   }
 

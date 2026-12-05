@@ -177,5 +177,19 @@ try{
     }
     await ctx.close();
   }
+  // 3) Batch 2 (plan E1②): one media listener per document, one latest section per slot. The retirement chronology
+  // ('retirement') and キャリア→年度別 ('career') both follow the width; a re-rendered career section replaces the old one.
+  {const ctx=await browser.newContext({viewport:{width:1280,height:800}}),p=await ctx.newPage();await wire(ctx,p);await start(p,'stat-layout-slots','P');
+    const layouts=()=>p.evaluate(()=>[...document.querySelectorAll('[data-slot-probe]')].map(s=>s.dataset.slotProbe+':'+s.dataset.yearlyLayout));
+    await p.evaluate(async()=>{const {renderYearlyStats}=await import('./src/ui/yearly-stats-view.js');
+      const model={yearly:[{year:2030,age:20,team:'東京',summary:'x',stats:null}],yearlyColumns:[]};
+      const make=id=>{const s=document.createElement('section');s.dataset.slotProbe=id;document.body.appendChild(s);return s;};
+      renderYearlyStats(make('career-old'),model);renderYearlyStats(make('retirement'),model,'retirement');renderYearlyStats(make('career-new'),model);});
+    assert.deepEqual(await layouts(),['career-old:table','retirement:table','career-new:table']);
+    await p.setViewportSize({width:390,height:844});await frames(p);
+    assert.deepEqual(await layouts(),['career-old:table','retirement:cards','career-new:cards'],'both slots follow the width; the replaced career section is no longer tracked');
+    await p.setViewportSize({width:1280,height:800});await frames(p);
+    assert.deepEqual(await layouts(),['career-old:table','retirement:table','career-new:table']);
+    await ctx.close();}
   assert.deepEqual(errors,[]);console.log(`Stat layout E2E passed: ${combos} theme/font/width layout checks; console / JS-CSS 404: 0. Screenshots: ${artifacts}`);
 }catch(e){failure=e;console.error(e);}finally{server.closeAllConnections();server.close();server.unref();await Promise.race([browser.close(),new Promise(r=>setTimeout(r,5000))]);process.exit(failure?1:0);}

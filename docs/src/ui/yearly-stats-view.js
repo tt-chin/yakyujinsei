@@ -1,11 +1,13 @@
 // UI-STAT-LAYOUT-01: キャリア → 年度別. At ≥1100px a table (B) with one column per stat; below it one
 // expandable card per season (C2, plan D4/D5). Renders CareerPresenter.career() read-only; only one layout is in the DOM.
 // Rows without per-season stats (amateur seasons, full-rest seasons) keep their current result line (D8).
+// Injured seasons (row.injured, S.log[].inj) keep the retirement chronology's red bold row (batch 2, user decision (b)).
 import { appendYearEvents, eventsList } from './career-event-history.js';
 import { ESTIMATE_NOTE } from './stat-columns.js';
 
 export const WIDE_QUERY='(min-width: 1100px)';
-// One media listener per document; it redraws the latest 年度別 section only while that section is still shown.
+// One media listener per document. Each slot (キャリア→年度別 'career', the retirement chronology 'retirement') keeps
+// only its latest section, so re-opening a tab retargets instead of accumulating; a slot redraws only while shown.
 const watchers=new WeakMap();
 
 const el=(doc,tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
@@ -25,7 +27,7 @@ function tableView(doc,model,columns){
   thead.appendChild(headRow);table.appendChild(thead);
   const tbody=el(doc,'tbody');
   model.yearly.forEach((row,i)=>{
-    const tr=el(doc,'tr'),who=el(doc,'th','ui-yearly-who');who.scope='row';
+    const tr=el(doc,'tr',row.injured?'ui-yearly-injured':''),who=el(doc,'th','ui-yearly-who');who.scope='row';
     who.append(...whoParts(doc,row,`${row.team}（${row.age}歳）`));
     tr.appendChild(who);
     if(row.stats)for(const {key,value} of row.stats.cells){const td=el(doc,'td','',value);td.dataset.stat=key;tr.appendChild(td);}
@@ -64,7 +66,7 @@ function cardsView(doc,model,columns){
   if(model.events?.status==='missing')nodes.push(el(doc,'p','ui-yearly-events-missing','イベント詳細記録なし'));
   const list=el(doc,'ol','ui-yearly-cards'),note=hasEstimate(columns);
   model.yearly.forEach((row,i)=>{
-    const li=el(doc,'li','ui-yearly-card'),items=model.events?.afterRow?.[i]||[];
+    const li=el(doc,'li',row.injured?'ui-yearly-card ui-yearly-injured':'ui-yearly-card'),items=model.events?.afterRow?.[i]||[];
     // Nothing to expand (no stats, no events): a plain row instead of an empty disclosure.
     if(!row.stats&&!items.length){li.appendChild(cardHead(doc,'div',row));list.appendChild(li);return;}
     const details=el(doc,'details');details.appendChild(cardHead(doc,'summary',row));
@@ -95,17 +97,17 @@ function draw(section,model,wide){
   section.dataset.yearlyLayout=wide?'table':'cards';
 }
 
-// Fills `section` (the 年度別 panel, after its h2) and redraws it when the width crosses 1100px.
-export function renderYearlyStats(section,model){
+// Fills `section` (after its h2) and redraws it when the width crosses 1100px.
+export function renderYearlyStats(section,model,slot='career'){
   const doc=section.ownerDocument,view=doc.defaultView;
   // Without matchMedia there is no width to follow: draw the table (closest to the earlier layout) and do not listen.
   if(!view?.matchMedia){draw(section,model,true);return;}
   let watcher=watchers.get(doc);
   if(!watcher){
     const query=view.matchMedia(WIDE_QUERY);
-    watcher={query,section,model};watchers.set(doc,watcher);
-    query.addEventListener('change',()=>{if(watcher.section.isConnected)draw(watcher.section,watcher.model,watcher.query.matches);});
+    watcher={query,slots:new Map()};watchers.set(doc,watcher);
+    query.addEventListener('change',()=>{for(const shown of watcher.slots.values())if(shown.section.isConnected)draw(shown.section,shown.model,watcher.query.matches);});
   }
-  watcher.section=section;watcher.model=model;
+  watcher.slots.set(slot,{section,model});
   draw(section,model,watcher.query.matches);
 }
