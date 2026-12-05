@@ -1,5 +1,9 @@
 # 統一測試入口
 
+## Tests #359 の遊び方ダイアログ検証
+
+[手動Full #359](https://github.com/tt-chin/yakyujinsei/actions/runs/47469071656)（`5da2d5c89e6fd925f494ede13112b7b5e699c234`）は161／162 PASS。残る `event-fix-e2e` はダイアログ表示直後、共有の攻略本文を非同期で取得している間に文字数を調べて失敗した。2.5.1（`12df90f`）で同じ失敗を再現。修正後は本文の「はじめての方へ」と折りたたみの「セーブと再開」が描画されてから元の文字数、閉じる操作、フォーカス復元を確認する。Chromeで1280／320／390pxすべてPASS、Console・JS/CSS 404は0。製品コードとQuick／Fullの対象は変更しない。
+
 ## Tests #357 の修正と Quick の代表ケース
 
 [Tests #357](https://github.com/tt-chin/yakyujinsei/actions/runs/47465450653) は129 PASS／1 FAIL、564.479秒。失敗はタイトルの案内をbuttonだけで数えた旧テスト。4項目の順序、2×2配置、44pxの操作領域を引き続き確認し、同じブラウザーで攻略ページから戻った後に保存データとrevisionが一致することを検証する。

@@ -53,6 +53,12 @@ export async function verifyBoardMenu(page,{width,screenshot}={}) {
     await page.locator('#board-menu-panel [data-information="'+key+'"]').click();
     const dialog=page.locator('#information-'+key);
     assert.equal(await dialog.isVisible(),true);
+    if(key==='help'){
+      // The modal opens before the shared guide document finishes loading.
+      const guide=dialog.locator('[data-guide-content]');
+      await guide.getByRole('heading',{name:'はじめての方へ',exact:true}).waitFor({state:'visible'});
+      await guide.locator('details > summary').getByText('セーブと再開',{exact:true}).waitFor({state:'visible'});
+    }
     assert.ok((await dialog.innerText()).length>100);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.keyboard.press('Escape');
