@@ -54,6 +54,8 @@
 | F1 | 引退年表沿用第一批年度別檢視（E1）帶來的顯示差異 | 使用者同意：全休年改顯示該年成績文字（同D8），不再顯示整列0與「-」；球団欄改為年度別的「球団（年齢）」加背號標示，不再顯示打者守備位置。共有画像的年表則保留原本的「球団·位置」。 |
 | F2 | 受傷年度的紅色粗體列 | 使用者選(b)：在共用的`yearly-stats-view`加`ui-yearly-injured`（依`S.log[].inj`），引退年表與キャリア→年度別都顯示；模型列新增`injured`欄位（`dom-snapshot.mjs`以`!!S.log[i].inj`驗證後移除）。 |
 | F3 | 層級與聯盟的對應 | `ShareImage`沒有`LV`，為不改`game.js`，在`ui/retirement-stats-view.js`以靜態表`BUCKET_LEVELS`定義（只含MLB／NPB／KBO／CPBL／MINOR），由`retirement-stats-view.test`確認與`league-catalog`的`statBucket`一致。網頁與共有画像共用`leagueTotalRows()`。 |
+| F4 | 共有画像表格的字級 | 使用者核准(a)：`drawStatTable`依實測文字寬度決定欄寬，放不下時從12／13px逐級縮小，最小9px。原本3處固定字級的mono字型改為4處可變字級；`design-tokens-07.test`將這4處另外核對，其餘17處維持原字級。 |
+| F5 | 共有画像的高度估算 | 使用者選(a)：通算表高度維持舊式`(列數+1)*26`（表頭實際只畫24px，舊式會多估2px），因此層級列數相同時圖片高度與批次2之前相同。`design-tokens-03-e2e`改為只比較通算成績區段以外的文字與像素（相同／必須不同兩種斷言），表頭改以舊欄名對新欄名逐項核對。 |
 
 ### 3.2 實作進度（分支`feat/stat-layout-batch2`，本機，未push）
 
@@ -62,7 +64,8 @@
 - 第2步 `1665c4a`：`totalColumns`／`intlColumns`／`yr`欄，`yearly-stats-view`改為依slot追蹤；本機Quick 135 PASS。
 - 第3步 `de8bb12`、`171b552`：`ui/retirement-stats-view.js`、引退畫面三處表格替換、受傷列（F2）。
 - 第4步 `9b6638c`：共有画像改用共用欄名與層級列，比率欄前加分隔線。
-- 待辦：第5步更新已核准的測試期待值（已知Quick FAIL：`ui-redesign-review-e2e`、`season-summary-e2e`、`design-tokens-06.test`、`career-movement-policy`；另預期`design-tokens-03-e2e`與Full專用的`game-view-dom-e2e`、`replay-share-theme-e2e`、`trait-display-e2e`等），第6步升2.7.0與開PR。
+- 第5步（Quick部分）`05f6cb0`：新增`tests/support/stat-layout-comparison.mjs`（`career-retirement.js`三處修改還原為1e7d62d原文供凍結比對；引退三種成績表在新舊兩側換成同一token），更新`ui-redesign-review-e2e`、`season-summary-e2e`、`design-tokens-03-e2e`／`-06`／`-07`、`career-movement-policy`，以及F5的`share-image.js`高度估算。本機Quick 136/136 PASS（reviewer修正前；修正後重跑相關3項PASS）。負向控制：改動表格以外的文字、頁尾位置、外框線寬，以及只有表格區段不同的圖，各自對應的測試都FAIL。国際大会表的投影pattern沒有fixture覆蓋。
+- 待辦：第5步Full專用測試（`game-view-dom-e2e`與`dom-snapshot.mjs`、`replay-share-theme-e2e`、`trait-display-e2e`、`design-tokens-07-e2e`、`hof-retirement-policy-e2e`、`smallschool-c-e2e`、`international-personal-stats-e2e`等，見§6）的期待值確認與更新；第6步升2.7.0與開PR。
 
 ## 4. 預定新增或變更的欄名（G1對象）
 
