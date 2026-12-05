@@ -5,7 +5,8 @@ import { appendYearEvents, eventsList } from './career-event-history.js';
 import { ESTIMATE_NOTE } from './stat-columns.js';
 
 export const WIDE_QUERY='(min-width: 1100px)';
-// One media listener per document; it redraws the latest 年度別 section only while that section is still shown.
+// One media listener per document. Each slot (キャリア→年度別 'career', the retirement chronology 'retirement') keeps
+// only its latest section, so re-opening a tab retargets instead of accumulating; a slot redraws only while shown.
 const watchers=new WeakMap();
 
 const el=(doc,tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
@@ -95,17 +96,17 @@ function draw(section,model,wide){
   section.dataset.yearlyLayout=wide?'table':'cards';
 }
 
-// Fills `section` (the 年度別 panel, after its h2) and redraws it when the width crosses 1100px.
-export function renderYearlyStats(section,model){
+// Fills `section` (after its h2) and redraws it when the width crosses 1100px.
+export function renderYearlyStats(section,model,slot='career'){
   const doc=section.ownerDocument,view=doc.defaultView;
   // Without matchMedia there is no width to follow: draw the table (closest to the earlier layout) and do not listen.
   if(!view?.matchMedia){draw(section,model,true);return;}
   let watcher=watchers.get(doc);
   if(!watcher){
     const query=view.matchMedia(WIDE_QUERY);
-    watcher={query,section,model};watchers.set(doc,watcher);
-    query.addEventListener('change',()=>{if(watcher.section.isConnected)draw(watcher.section,watcher.model,watcher.query.matches);});
+    watcher={query,slots:new Map()};watchers.set(doc,watcher);
+    query.addEventListener('change',()=>{for(const shown of watcher.slots.values())if(shown.section.isConnected)draw(shown.section,shown.model,watcher.query.matches);});
   }
-  watcher.section=section;watcher.model=model;
+  watcher.slots.set(slot,{section,model});
   draw(section,model,watcher.query.matches);
 }

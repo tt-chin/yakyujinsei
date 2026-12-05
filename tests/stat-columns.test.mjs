@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {ESTIMATE_NOTE,yearlyColumns,summaryColumns,keyColumns,formatStat} from '../docs/src/ui/stat-columns.js';
+import {ESTIMATE_NOTE,yearlyColumns,summaryColumns,keyColumns,totalColumns,intlColumns,formatStat} from '../docs/src/ui/stat-columns.js';
 import {fmtIP,slgOf} from '../docs/src/ui/stat-format.js';
 import {CareerPresenter} from '../docs/src/ui/career-presenter.js';
 
@@ -22,7 +22,7 @@ test('summary columns (D1) and C2 key columns (D6)',()=>{
   assert.equal(ESTIMATE_NOTE,'長打率・OPSは二塁打・三塁打を記録しないための推定値');
 });
 test('column tables are frozen and shared',()=>{
-  for(const fn of [yearlyColumns,summaryColumns,keyColumns])for(const p of [true,false]){
+  for(const fn of [yearlyColumns,summaryColumns,keyColumns,totalColumns,intlColumns])for(const p of [true,false]){
     const cols=fn(p);assert.ok(Object.isFrozen(cols));assert.ok(cols.every(Object.isFrozen));assert.equal(fn(p),cols);
   }
 });
@@ -83,5 +83,18 @@ test('read-only module: no DOM, state or RNG access',()=>{
   const src=fs.readFileSync(new URL('../docs/src/ui/stat-columns.js',import.meta.url),'utf8').replace(/^\s*\/\/.*$/gm,'');
   assert.deepEqual([...src.matchAll(/^import .* from '(.+)';$/gm)].map(m=>m[1]),['./stat-format.js']);
   assert.doesNotMatch(src,/document|window|getState|\bS\.|\bR\(|Math\.random/);
+});
+// Batch 2 (plan E4/E6/E8): level totals and international totals for the retirement screen and share image.
+test('total columns: 年数 then the yearly columns (hitters keep 打数/四球)',()=>{
+  for(const p of [true,false])assert.deepEqual(shape(totalColumns(p)),[['yr','年数',false],...shape(yearlyColumns(p))]);
+  assert.ok(shape(totalColumns(false)).some(([k,l])=>k==='AB'&&l==='打数')&&shape(totalColumns(false)).some(([k,l])=>k==='BB'&&l==='四球'));
+  assert.equal(formatStat('yr',{yr:12}),'12');assert.equal(formatStat('yr',{}),'0');
+});
+test('international columns: existing fields only, rates last, no WHIP/OBP (S.intlStat has no BB)',()=>{
+  assert.deepEqual(shape(intlColumns(false)),[['G','出場',false],['PA','打席',false],['H','安打',false],['HR','本塁打',false],['RBI','打点',false],['avg','打率',true]]);
+  assert.deepEqual(shape(intlColumns(true)),[['G','出場',false],['IP','投球回',false],['W','勝利',false],['SV','セーブ',false],['SO','奪三振',false],['era','防御率',true]]);
+  const intl={G:6,PA:20,AB:18,H:5,HR:1,RBI:3,IP:20.1,SO:25,ER:4,W:2,SV:1};
+  assert.deepEqual(intlColumns(false).map(c=>formatStat(c.key,intl)),['6','20','5','1','3',(5/18).toFixed(3).replace(/^0/,'')]);
+  assert.deepEqual(intlColumns(true).map(c=>formatStat(c.key,intl)),['6',fmtIP(20.1),'2','1','25',(4*9/20.1).toFixed(2)]);
 });
 console.log(`stat-columns: ${pass} PASS`);
