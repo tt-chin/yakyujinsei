@@ -194,6 +194,23 @@ jobs:
             !test-results/ci-full/batch-${{ matrix.batch }}/tmp/yakyujinsei-*.json
             !test-results/ci-full/batch-${{ matrix.batch }}/tmp/runner-contract-*/**
             !test-results/ci-full/batch-${{ matrix.batch }}/tmp/playwright*/**
+      # D2-CI-ARTIFACT-01 §5-6: bounded evidence bundle for every batch. The collector exits 2 on EVIDENCE_BLOCKED;
+      # continue-on-error keeps that out of the batch result. The name must not contain "-batch-" (see above).
+      - name: Collect bounded evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        run: node scripts/collect-ci-evidence.mjs --input=test-results/ci-full/batch-${{ matrix.batch }} --output=test-results/ci-evidence/batch-${{ matrix.batch }} --narrow-tmp
+      - name: Save bounded evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-full-${{ github.run_id }}-${{ github.run_attempt }}-evidence-${{ matrix.batch }}
+          retention-days: 14
+          if-no-files-found: warn
+          compression-level: 1
+          path: test-results/ci-evidence/batch-${{ matrix.batch }}/
   full-aggregate:
     needs: [full-plan, full-batch]
     if: ${{ always() && needs.full-plan.result == 'success' }}
