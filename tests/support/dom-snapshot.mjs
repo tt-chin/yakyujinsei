@@ -155,7 +155,8 @@ export async function captureGameView(full){
       if(!r||x.year!==r.year||x.rank!==String(r.rank??'')||typeof x.name!=='string'||!x.name||JSON.stringify(x.personalStats)!==JSON.stringify(r.personalStats??null)||(i&&x.year<intlRows[i-1].year))throw Error('INTL_HISTORY_VIEW_CONTRACT');});
     delete views.career.international;
   }
-  // Approved UI-STAT-LAYOUT-01 delta (2.6.0): player().statSummary, career().yearlyColumns and career().yearly[].stats.
+  // Approved UI-STAT-LAYOUT-01 delta (2.6.0): player().statSummary, career().yearlyColumns and career().yearly[].stats;
+  // batch 2: career().yearly[].injured (=== !!S.log[i].inj).
   // Check each against S with the shared column table and formatter (rules pinned by stat-columns.test), then drop them.
   if(window.__expectStatLayout&&(views.player.statSummary===undefined||views.career.yearlyColumns===undefined||!views.career.yearly.every(r=>'stats' in r)))throw Error('STAT_LAYOUT_VIEW_MISSING');
   if(views.player.statSummary!==undefined||views.career.yearlyColumns!==undefined||views.career.yearly.some(r=>'stats' in r)){
@@ -169,7 +170,8 @@ export async function captureGameView(full){
     if(!same(views.career.yearlyColumns,yearlyColumns(isP)))throw Error('YEARLY_COLUMNS_VIEW_CONTRACT');
     if(views.career.yearly.length!==seasons.length)throw Error('YEARLY_STATS_VIEW_ROWS');
     views.career.yearly.forEach((row,i)=>{const st=seasons[i].st,want=st&&typeof st==='object'&&st.G>0?{cells:cellsOf(yearlyColumns(isP),st),keyCells:cellsOf(keyColumns(isP),st)}:null;
-      if(!same(row.stats,want))throw Error('YEARLY_STATS_VIEW_CONTRACT');delete row.stats;});
+      if(!same(row.stats,want))throw Error('YEARLY_STATS_VIEW_CONTRACT');delete row.stats;
+      if('injured' in row){if(row.injured!==!!seasons[i].inj)throw Error('YEARLY_INJURED_VIEW_CONTRACT');delete row.injured;}});
     delete views.player.statSummary;delete views.career.yearlyColumns;
   }
   let log=document.getElementById('log')?.cloneNode(true);

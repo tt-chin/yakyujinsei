@@ -72,7 +72,8 @@ for(const [name,state] of Object.entries(fixtures))test(name+': presenter equals
   expected.player=Object.freeze({...expected.player,statSummary:null});
   // UI-STAT-LAYOUT-01 年度別: yearly rows add stats (null: these fixture rows have no st) and career() adds the column table.
   const pitcherFixture={'P minimal':true,'P full':true,'IF contract without schedule':false,'OF rehab season':false}[name];
-  expected.career=Object.freeze({...expected.career,yearly:expected.career.yearly.map(row=>Object.freeze({...row,stats:null})),yearlyColumns:yearlyColumns(pitcherFixture)});
+  // Batch 2: rows add injured (S.log[].inj; these fixture rows are not injured).
+  expected.career=Object.freeze({...expected.career,yearly:expected.career.yearly.map(row=>Object.freeze({...row,stats:null,injured:false})),yearlyColumns:yearlyColumns(pitcherFixture)});
   for(const method of ['player','career','ability','traits','record'])assert.deepEqual(shape(presenter[method]()),shape(expected[method]),method);
 });
 // EVT-01 E3 (1.16.12): career().events uses the injected ABL labels and fmtMoney (wiring check; content in career-event-history.test).

@@ -37,7 +37,7 @@ test('existing yearly fields are unchanged',()=>{
   const state=pitcher(),career=presenterFor(state).career();
   assert.deepEqual(career.yearly.map(({year,age,summary})=>[year,age,summary]),
     [[2030,18,'甲子園出場'],[2031,19,'x'],[2032,20,'y'],[2033,21,'怪我でシーズン全休'],[2034,22,'リハビリ年・シーズン全休'],[2035,23,'リハビリ年・シーズン全休']]);
-  assert.deepEqual(career.yearly.map(row=>Object.keys(row)),Array(6).fill(['year','age','team','summary','stats']));
+  assert.deepEqual(career.yearly.map(row=>Object.keys(row)),Array(6).fill(['year','age','team','summary','stats','injured']));
 });
 test('hitter columns, AB 0 season shows — (D8)',()=>{
   const st={G:3,PA:4,AB:0,H:0,HR:0,RBI:0,SB:1,BB:4,W:0,L:0,SV:0,IP:0,SO:0,ER:0,avg:0,era:0,DEF:0};
@@ -46,6 +46,10 @@ test('hitter columns, AB 0 season shows — (D8)',()=>{
   const values=Object.fromEntries(career.yearly[0].stats.cells.map(c=>[c.key,c.value]));
   assert.deepEqual([values.avg,values.obp,values.slg,values.ops],['—','1.000','—','—']);
   assert.deepEqual(career.yearly[0].stats.keyCells.map(c=>[c.key,c.label,c.value]),[['avg','打率','—'],['HR','本塁打','0'],['RBI','打点','0']]);
+});
+test('injured flag follows S.log[].inj (batch 2)',()=>{
+  const state=pitcher();state.log[3].inj=true;state.log[0].inj=true;
+  assert.deepEqual(presenterFor(state).career().yearly.map(row=>row.injured),[true,false,false,true,false,false]);
 });
 test('stats model is frozen',()=>{
   const {stats}=presenterFor(pitcher()).career().yearly[1];

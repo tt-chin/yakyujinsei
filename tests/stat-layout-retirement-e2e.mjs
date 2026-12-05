@@ -73,7 +73,10 @@ async function run(h,width,pos,old){
      wrapped:[...t.querySelectorAll('td')].filter(td=>{const range=document.createRange();range.selectNodeContents(td);return range.getClientRects().length>1;}).length}));
    const intl=totalsCard.querySelector('table.st');
    return {tables,intl:intl&&[...intl.rows].map(r=>[...r.cells].map(c=>c.textContent)),layout:yearly?.dataset.yearlyLayout,
-     seasons:yearly?(yearly.dataset.yearlyLayout==='table'?yearly.querySelectorAll('tbody>tr').length:yearly.querySelectorAll('.ui-yearly-card').length):0};});
+     seasons:yearly?(yearly.dataset.yearlyLayout==='table'?yearly.querySelectorAll('tbody>tr').length:yearly.querySelectorAll('.ui-yearly-card').length):0,
+     injured:yearly?[...yearly.querySelectorAll('tbody>tr,.ui-yearly-card')].map(n=>n.classList.contains('ui-yearly-injured')):[],
+     injuredColor:(()=>{const n=yearly?.querySelector('.ui-yearly-injured');return n?getComputedStyle(n).color+'|'+getComputedStyle(n).fontWeight:null;})(),
+     bad:getComputedStyle(document.documentElement).getPropertyValue('--bad').trim()};});
   if(view)for(const [title,tag] of [['通算成績','totals'],['キャリア年表（プロ成績）','yearly']])
    await p.locator('#log .card').filter({has:p.locator(':scope>h4',{hasText:title})}).last().screenshot({path:`${h.output}/retire-${pos}-${width}-${tag}.png`});
   return {loaded,retired,cards,view};
@@ -106,5 +109,8 @@ try{
   if(S.intlCount>0)assert.deepEqual(v.intl,[intlColumns(isP).map(c=>c.label),intlColumns(isP).map(c=>formatStat(c.key,S.intlStat))]);
   assert.equal(v.layout,width>=1100?'table':'cards','chronology layout follows the width');
   assert.equal(v.seasons,S.log.filter(r=>r.st).length,'one chronology row/card per professional season');
+  // User decision (b): injured seasons keep the red bold row of the former chronology.
+  assert.deepEqual(v.injured,S.log.filter(r=>r.st).map(r=>!!r.inj),'injured rows marked');
+  if(v.injured.includes(true))assert.match(v.injuredColor,/\|700$/,'injured row is bold');
  });
 }finally{const result=await h.finish();if(result.fail||result.errors.length)process.exitCode=1;}

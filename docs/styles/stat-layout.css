@@ -21,6 +21,8 @@
 .ui-yearly-stats [data-stat="line"]{text-align:left}
 .ui-yearly-stats td[data-stat]:last-child{min-width:0;white-space:nowrap}
 .ui-stat-note{margin:var(--space-3xs) 0 0;color:var(--dim);font-size:var(--fs-xs)}
+/* Injured season: the retirement chronology's red bold row, in the table and the cards alike. */
+.ui-yearly-injured,.ui-yearly-injured .ui-yearly-card-head .ui-yearly-line{color:var(--bad);font-weight:700}
 
 /* C2 cards: one disclosure per season. */
 .ui-yearly-events-missing{color:var(--dim)}

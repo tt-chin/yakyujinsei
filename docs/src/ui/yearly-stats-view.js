@@ -1,6 +1,7 @@
 // UI-STAT-LAYOUT-01: キャリア → 年度別. At ≥1100px a table (B) with one column per stat; below it one
 // expandable card per season (C2, plan D4/D5). Renders CareerPresenter.career() read-only; only one layout is in the DOM.
 // Rows without per-season stats (amateur seasons, full-rest seasons) keep their current result line (D8).
+// Injured seasons (row.injured, S.log[].inj) keep the retirement chronology's red bold row (batch 2, user decision (b)).
 import { appendYearEvents, eventsList } from './career-event-history.js';
 import { ESTIMATE_NOTE } from './stat-columns.js';
 
@@ -26,7 +27,7 @@ function tableView(doc,model,columns){
   thead.appendChild(headRow);table.appendChild(thead);
   const tbody=el(doc,'tbody');
   model.yearly.forEach((row,i)=>{
-    const tr=el(doc,'tr'),who=el(doc,'th','ui-yearly-who');who.scope='row';
+    const tr=el(doc,'tr',row.injured?'ui-yearly-injured':''),who=el(doc,'th','ui-yearly-who');who.scope='row';
     who.append(...whoParts(doc,row,`${row.team}（${row.age}歳）`));
     tr.appendChild(who);
     if(row.stats)for(const {key,value} of row.stats.cells){const td=el(doc,'td','',value);td.dataset.stat=key;tr.appendChild(td);}
@@ -65,7 +66,7 @@ function cardsView(doc,model,columns){
   if(model.events?.status==='missing')nodes.push(el(doc,'p','ui-yearly-events-missing','イベント詳細記録なし'));
   const list=el(doc,'ol','ui-yearly-cards'),note=hasEstimate(columns);
   model.yearly.forEach((row,i)=>{
-    const li=el(doc,'li','ui-yearly-card'),items=model.events?.afterRow?.[i]||[];
+    const li=el(doc,'li',row.injured?'ui-yearly-card ui-yearly-injured':'ui-yearly-card'),items=model.events?.afterRow?.[i]||[];
     // Nothing to expand (no stats, no events): a plain row instead of an empty disclosure.
     if(!row.stats&&!items.length){li.appendChild(cardHead(doc,'div',row));list.appendChild(li);return;}
     const details=el(doc,'details');details.appendChild(cardHead(doc,'summary',row));

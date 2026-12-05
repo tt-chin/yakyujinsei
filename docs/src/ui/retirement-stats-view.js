@@ -38,7 +38,7 @@ export function intlTotalsHTML(S){
 // キャリア年表（プロ成績） (E1/E2): professional rows as the 年度別 view model, without events.
 export function retirementYearlyModel(S){
   const isPitcher=S.pos==='P';
-  const yearly=(S.log||[]).filter(row=>row.st).map(row=>Object.freeze({year:row.y,age:row.age,team:row.tm+yearlyJerseyLabel(row,S.jerseyHistory),summary:row.line||'',stats:yearlyStats(row,isPitcher)}));
+  const yearly=(S.log||[]).filter(row=>row.st).map(row=>Object.freeze({year:row.y,age:row.age,team:row.tm+yearlyJerseyLabel(row,S.jerseyHistory),summary:row.line||'',stats:yearlyStats(row,isPitcher),injured:!!row.inj}));
   return Object.freeze({yearly,yearlyColumns:yearlyColumns(isPitcher)});
 }
 
