@@ -68,6 +68,7 @@ try{
     p.on('response',r=>{if(r.status()>=400&&/\.(js|css)(\?|$)/.test(r.url()))errors.push(r.status()+' '+r.url());});
     const origin='http://127.0.0.1:'+server.address().port;
     await p.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));
+    let standaloneGuideText;
     if(!updatesOnly){
       await p.goto(origin+'/');
       await p.evaluate(()=>localStorage.setItem('yakyujinsei.display.v1',JSON.stringify({schemaVersion:1,theme:'night',fontSize:'large',density:'standard'})));
@@ -82,6 +83,17 @@ try{
       assert.equal(await p.locator('.guide-features .guide-card').count(),6);
       assert.equal(await p.locator('#rules details').count(),8);
       assert.equal(await p.locator('#faq details').count(),5);
+      const retirementLink=p.getByRole('link',{name:'引退後の記録と評価を見る',exact:true});
+      await retirementLink.click();
+      assert.equal(new URL(p.url()).hash,'#retirement');
+      assert.equal(await p.locator('#retirement').evaluate(node=>node.open),true);
+      assert.equal(await p.locator('#records').evaluate(node=>node.open),false);
+      assert.equal(await p.getByRole('navigation',{name:'遊び方の目次'}).getByRole('link',{name:'画面と記録',exact:true}).getAttribute('href'),'#records');
+      standaloneGuideText=await p.locator('[data-guide-content] :is(p,li,summary)').allTextContents();
+      for(const phrase of ['所属球団が申請を認め、入札があった場合','能力の現在値と潜在能力上限','通常より多くの育成点','旧形式（v2）のセーブデータ','好成績を狙うか']){
+        assert.ok(standaloneGuideText.some(text=>text.includes(phrase)),phrase);
+      }
+      assert.equal(standaloneGuideText.filter(text=>text.includes('セーブデータは共有されません')).length,2);
       assert.equal(await p.locator('#credits .guide-card').count(),2);
       const cards=await p.locator('.guide-features > .guide-card').evaluateAll(nodes=>nodes.map(node=>{
         const {x,y,bottom}=node.getBoundingClientRect();
@@ -136,6 +148,7 @@ try{
     for(const key of updatesOnly?['updates']:['help','updates']){
       const original=await p.locator('#information-'+key+' .information-article').textContent();
       if(key==='help'){
+        assert.deepEqual(await p.locator('#information-help [data-guide-content] :is(p,li,summary)').allTextContents(),standaloneGuideText,'standalone and in-game guide have the same wording');
         for(const expected of ['元のセーブを残したまま選手作成画面を開きます','新しい人生を開始するときに上書きの確認','キャンセルした場合は、入力内容と元のセーブが残ります','「詳細設定」から「セーブデータを削除」'])assert.ok(original.includes(expected),'resume help: '+expected);
         assert.ok(!original.includes('削除して選手作成へ進みます'),'help must not describe the superseded delete-first flow');
       }
@@ -167,6 +180,9 @@ try{
       await open(key);const d=p.locator('#information-'+key),v=d.locator('.information-content');
       await v.focus();await p.keyboard.press('End');await settleMotion(p,key);check(await geometry(p,key));await p.keyboard.press('Home');await settleMotion(p,key);
       if(key==='help'){
+        await d.getByRole('link',{name:'引退後の記録と評価を見る',exact:true}).click();
+        assert.equal(await d.locator('#dialog-guide-retirement').evaluate(e=>e.open),true);
+        assert.equal(await d.locator('#dialog-guide-records').evaluate(e=>e.open),false);
         await d.locator('a[href="#dialog-guide-save"]').click();
         assert.equal(await d.locator('#dialog-guide-save').evaluate(e=>e.open),true);
         assert.equal(await d.locator('#dialog-guide-save summary').evaluate(e=>e===document.activeElement),true);

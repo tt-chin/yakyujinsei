@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.6.1｜2026/12/05",
+    "lines": [
+      "- 「遊び方」の育成、移籍、共有やセーブの説明と、引退の章へのリンクを見直しました。",
+      "- 不具合報告では、バージョンとシードが自動で添付されることを送信ボタンの近くに表示します。"
+    ]
+  },
+  {
     "title": "2.6.0｜2026/12/05",
     "lines": [
       "- 選手情報に直近シーズンと通算の主な成績を表示するようにしました。",

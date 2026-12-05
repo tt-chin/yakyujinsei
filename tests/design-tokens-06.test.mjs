@@ -37,9 +37,9 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.deepEqual([...styles['fa-market.css'].matchAll(/font-size:var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-md','--fs-md'],'FA comparison reuses three font sites after removing the sort select');
   assert.match(styles['fa-market.css'],/\.fa-sort-button\{[^}]*font:inherit;/,'header buttons inherit the shared table font');
   const report=styles['bug-report.css'];
-  const metadata=report.match(/(?:^|\n)\.bug-report-metadata\{([^}]+)\}/);
-  assert.ok(metadata,'bug report metadata rule');
-  assert.match(metadata[1],/(?:^|;)font-size:var\(--fs-sm\)(?:;|$)/,'bug report version and seed use the shared small font');
+  const attachmentNote=report.match(/(?:^|\n)\.bug-report-attachment-note\{([^}]+)\}/);
+  assert.ok(attachmentNote,'bug report attachment note rule');
+  assert.match(attachmentNote[1],/(?:^|;)font-size:var\(--fs-sm\)(?:;|$)/,'automatic attachment note uses the shared small font');
   assert.deepEqual([...report.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm'],'one shared bug report font site');
   const guide=styles['guide.css'];
   assert.deepEqual([...guide.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-2xl'],'guide uses one shared body font token');
@@ -102,7 +102,7 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.equal([...ply01Rules.join('\n').matchAll(/var\((--space-[\w-]+)\)/g)].map(x=>x[1]).filter(isSpace).length,5,'PLY-01 spacing sites');
   const report=styles['bug-report.css'];
   const reportSpacing=[...report.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
-  assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm','--space-xs','--space-md','--space-lg','--space-lg','--space-xs'],'bug report uses ten shared spacing sites');
+  assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm','--space-lg','--space-xs'],'bug report uses seven shared spacing sites after removing the metadata rows');
   assert.deepEqual(reportSpacing.filter(n=>!(n in rootTokens)),[],'undefined bug report spacing token');
   const guide=styles['guide.css'];
   const guideSpacing=[...guide.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]);

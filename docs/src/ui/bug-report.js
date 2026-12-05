@@ -18,18 +18,16 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
   const description=field('不具合の内容（必須）','bug-report-description','textarea','どの画面で何が起きましたか？');description.required=true;description.maxLength=4000;description.rows=5;
   const reproduction=field('再現手順（任意）','bug-report-reproduction','textarea','不具合が起きるまでの操作');reproduction.maxLength=4000;reproduction.rows=4;
   const email=field('連絡先メールアドレス（任意）','bug-report-email','input');email.type='email';email.maxLength=254;email.autocomplete='email';email.inputMode='email';
-  const metadata=node('dl','bug-report-metadata'),version=node('output'),seed=node('output');version.id='bug-report-version';seed.id='bug-report-seed';
-  const versionCell=node('dd'),seedCell=node('dd');versionCell.append(version);seedCell.append(seed);metadata.append(node('dt',null,'ゲームバージョン'),versionCell,node('dt',null,'シード'),seedCell);form.append(metadata);
   const trap=node('input');trap.name='website';trap.tabIndex=-1;trap.autocomplete='off';const trapWrap=node('div','bug-report-trap');trapWrap.setAttribute('aria-hidden','true');trapWrap.append(trap);form.append(trapWrap);
   const status=node('p','bug-report-status');status.id='bug-report-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');form.append(status);
   const fresh=node('button',null,'新しい報告を書く');fresh.type='button';fresh.hidden=true;fresh.id='bug-report-new';form.append(fresh);
   const x=node('a','bug-report-x','Xで報告する ↗');x.href=BUG_REPORT_X_URL;x.target='_blank';x.rel='noopener noreferrer';form.append(x);
   const track=node('div','information-scroll-track'),thumb=node('div','information-scroll-thumb');track.hidden=true;track.setAttribute('aria-hidden','true');track.append(thumb);viewport.append(form);frame.append(viewport,track);
-  const footer=node('footer','information-footer'),close=node('button',null,'閉じる'),send=node('button',null,'送信する');close.type='button';close.id='bug-report-close';send.type='submit';send.id='bug-report-send';send.setAttribute('form',form.id);footer.append(close,send);dialog.append(header,frame,footer);document.body.append(dialog);
+  const footer=node('footer','information-footer'),close=node('button',null,'閉じる'),send=node('button',null,'送信する');close.type='button';close.id='bug-report-close';send.type='submit';send.id='bug-report-send';send.setAttribute('form',form.id);footer.append(node('p','bug-report-attachment-note','ゲームのバージョンとシードは、報告に自動で添付されます。'),close,send);dialog.append(header,frame,footer);document.body.append(dialog);
   let unlock,unwatch,opener,context,challenge=null,busy=false,uncertain=false,completed=false,attempt=null;
   const fields=[description,reproduction,email,trap];
   const controls=()=>{const locked=busy||uncertain||completed;for(const f of fields)f.disabled=locked;send.disabled=busy||completed;form.setAttribute('aria-busy',String(busy));};
-  const snapshot=()=>{const value=getContext();context={version:typeof value?.version==='string'?value.version:VERSION,seed:typeof value?.seed==='string'?value.seed:''};version.textContent=context.version;seed.textContent=context.seed||'なし';};
+  const snapshot=()=>{const value=getContext();context={version:typeof value?.version==='string'?value.version:VERSION,seed:typeof value?.seed==='string'?value.seed:''};};
   const getChallenge=async()=>{
     const result=await fetcher('./api/bug-reports/config',{method:'GET',cache:'no-store',credentials:'omit',mode:'same-origin',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(15_000)});
     const value=await result.json();if(!result.ok||typeof value.challenge!=='string')throw Error('CONFIG');challenge=value.challenge;return challenge;

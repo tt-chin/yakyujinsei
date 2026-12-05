@@ -9,6 +9,7 @@ import worker from '../docs/_worker.js';
 import {reportEnv} from './support/bug-report-env.mjs';
 import {instrumentRng} from './support/rng-instrument.mjs';
 import {VERSION} from '../docs/src/config.js';
+import {BUG_REPORT_X_URL} from '../docs/src/ui/bug-report.js';
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const root=path.resolve(fileURLToPath(new URL('../docs/',import.meta.url))),output=path.resolve('test-results/bug-report');
@@ -59,8 +60,10 @@ try{
     // Wait for the game's existing annual save before observing report actions.
     await p.waitForTimeout(300);const before=await p.evaluate(()=>window.__bugState()),saved=await storage(p);
     await p.evaluate(()=>history.replaceState(null,'','/?seed=WRONG-URL-SEED'));await open(p);
-    check(await p.locator('#bug-report-seed').innerText()==='bug-report-fixed','actual active seed, never URL seed');
-    check(await p.locator('#bug-report-version').innerText()===VERSION,'current version snapshot');
+    const report=p.locator('#bug-report');
+    check(await report.locator('output, #bug-report-version, #bug-report-seed').count()===0,'no version or seed output rows');
+    check(!(await report.innerText()).includes(VERSION)&&!(await report.innerText()).includes('bug-report-fixed'),'metadata values are absent from visible text');
+    check(await report.locator('.information-footer .bug-report-attachment-note').innerText()==='ゲームのバージョンとシードは、報告に自動で添付されます。','attachment note next to submission');
     check(await p.evaluate(()=>document.activeElement.id)==='bug-report-title','initial heading focus');
     check(await p.locator('#bug-report-description').getAttribute('placeholder')==='どの画面で何が起きましたか？','Japanese prompt');
     check(await p.locator('#bug-report-privacy').count()===0&&await p.locator('#bug-report-email').getAttribute('aria-describedby')===null,'Email explanation removed without dangling aria reference');
@@ -68,6 +71,7 @@ try{
     await p.locator('#bug-report-description').fill('画面の表示がおかしい '+width);await p.locator('#bug-report-reproduction').fill('1. メニュー\n2. 報告');
     await p.locator('#bug-report-email').fill('invalid');const postBefore=posts;await p.locator('#bug-report-send').click();check(posts===postBefore,'invalid Email never posts');
     await p.locator('#bug-report-email').fill(width===1280?'player@example.invalid':'');
+    check(await report.locator('.bug-report-x').getAttribute('href')===BUG_REPORT_X_URL,'X link stays static after editing the form');
     check(await p.locator('#bug-report input[type=file], #bug-report .bug-report-attachment').count()===0,'no attachment controls');
     for(const theme of ['standard','classic','night','scoreboard']){
       await p.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-scale','1.2');},theme);
@@ -92,6 +96,7 @@ try{
     check(env.BUG_REPORT_DB.rows("SELECT id FROM bug_reports WHERE status='ready'").length===readyBefore+1,'one accepted report despite double click/retry');
     check(mails.length===mailBefore+(width===844?0:1),'one mail or stored failure');
     const row=env.BUG_REPORT_DB.rows("SELECT * FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0];check(row.seed==='bug-report-fixed'&&row.game_version===VERSION,'snapshot stored');
+    if(width!==844)check(mails.at(-1).text.includes('ゲームバージョン：'+VERSION)&&mails.at(-1).text.includes('シード：bug-report-fixed'),'notification includes the stored version and actual seed');
     check(!('screen_name'in row)&&!('url'in row)&&!('save'in row),'no screen/URL/save collected');
     if(width===1280)check(mails.at(-1).reply_to==='player@example.invalid','valid optional Reply-To');else if(width===390)check(!('reply_to'in mails.at(-1)),'no Email no Reply-To');
     if(width===844)check(row.notification_state==='failed','mail failure still accepted');
@@ -101,6 +106,6 @@ try{
     await context.close();
   }
   // Explicit no-active-seed fixture: same UI, injected null context, no S mutation.
-  noSeed=true;const p=await browser.newPage();await p.goto(base+'/?seed=seed-not-attached');await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#btn-start').click();await open(p);check(await p.locator('#bug-report-seed').innerText()==='なし','no seed still usable');await p.locator('#bug-report-description').fill('シードなし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');check(env.BUG_REPORT_DB.rows("SELECT seed FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0].seed===null,'null seed stored');await p.close();
+  noSeed=true;const p=await browser.newPage();await p.goto(base+'/?seed=seed-not-attached');await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#btn-start').click();await open(p);await p.locator('#bug-report-description').fill('シードなし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');check(env.BUG_REPORT_DB.rows("SELECT seed FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0].seed===null,'null seed stored');check(mails.at(-1).text.includes('シード：なし'),'missing seed keeps the original notification wording');await p.close();
   assert.deepEqual(errors,[]);console.log(`PASS ${cases} focused browser assertions; real SQLite, mock Email; real iPhone Safari/cloud NOT_RUN`);
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));env.BUG_REPORT_DB.close();globalThis.fetch=nativeFetch;}
