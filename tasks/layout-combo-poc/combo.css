@@ -102,3 +102,25 @@
 [data-layout="combo"] #start .home-credit{margin:4px auto 0;max-width:512px;width:auto}
 [data-layout="combo"] #board{border-radius:0!important}
 [data-layout="combo"] #start .home-credit{max-width:560px;padding:0 24px!important;margin:4px auto 0;box-sizing:border-box}
+
+/* ---- PR #175 review (Claude.ai) tweaks, appended verbatim from combo-tweaks.css ---- */
+/* combo-tweaks (R0 POC, append after combo.css). 1: tabs underline only. 4: events without ◆, period column phase-only. */
+
+/* 1. tabs: no fill; selected = ink text + 3px primary underline; nav keeps a thin rule so it reads separate from the dark band */
+[data-layout="combo"] #main-nav,[data-layout="combo"] #player-tabs,[data-layout="combo"] #career-tabs{border-bottom:1px solid var(--rule)!important}
+[data-layout="combo"] #main-nav button,[data-layout="combo"] #player-tabs button,[data-layout="combo"] #career-tabs button{color:var(--dim)!important;font-weight:700;border-bottom:3px solid transparent!important;margin-bottom:-1px}
+[data-layout="combo"] #main-nav button[aria-current="page"],[data-layout="combo"] #player-tabs button[aria-selected="true"],[data-layout="combo"] #career-tabs button[aria-selected="true"]{background:transparent!important;color:var(--ink)!important;font-weight:900;border-bottom-color:var(--primary)!important}
+
+/* 4. events: drop the ◆ marker; event category moves to the period text colour */
+[data-layout="combo"] #log .card>h4::before{display:none!important}
+[data-layout="combo"] #log .card.gold>p[data-reader-period]{color:var(--amber)}
+[data-layout="combo"] #log .card.bad>p[data-reader-period]{color:var(--bad)}
+[data-layout="combo"] #log .card.good>p[data-reader-period]{color:var(--good)}
+[data-layout="combo"] #log .card.info>p[data-reader-period]{color:var(--blue)}
+/* period column fits one line once the year is dropped (needs DOM change; simulated in the capture script) */
+[data-layout="combo"] #log .card{grid-template-columns:5.4em 1fr}
+[data-layout="combo"] #log .card>p[data-reader-period]{white-space:nowrap;font-size:var(--fs-sm)}
+/* dark themes: --primary is under 3:1 on --bg (night 2.3, scoreboard 2.14), so the selected-tab underline uses --amber there */
+:root[data-layout="combo"][data-theme="night"] #main-nav button[aria-current="page"],:root[data-layout="combo"][data-theme="scoreboard"] #main-nav button[aria-current="page"],
+:root[data-layout="combo"][data-theme="night"] #player-tabs button[aria-selected="true"],:root[data-layout="combo"][data-theme="scoreboard"] #player-tabs button[aria-selected="true"],
+:root[data-layout="combo"][data-theme="night"] #career-tabs button[aria-selected="true"],:root[data-layout="combo"][data-theme="scoreboard"] #career-tabs button[aria-selected="true"]{border-bottom-color:var(--amber)!important}
