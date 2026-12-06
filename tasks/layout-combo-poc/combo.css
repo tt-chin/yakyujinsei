@@ -76,14 +76,9 @@
 [data-layout="combo"] #log .card>details{padding-bottom:12px}
 [data-layout="combo"] #log .card details summary{font-size:var(--fs-xs);color:var(--dim)}
 
-/* ---------- allocation: dice (image 3 number grid) + ruled rows ---------- */
+/* ---------- allocation: ruled rows (dice keep the current rounded pip icons) ---------- */
 [data-layout="combo"] #act{background:var(--bg)!important;background-image:none!important;box-shadow:none!important;border-top:3px solid var(--ink)!important}
 [data-layout="combo"] #act>.title{font-weight:900;color:var(--ink)}
-[data-layout="combo"] #dice{gap:0!important}
-[data-layout="combo"] #dice .die{font-family:var(--f-num);font-size:30px;color:var(--ink)!important;background:var(--panel)!important;background-image:none!important;border:1.5px solid var(--ink)!important;border-left-width:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;display:grid;place-items:center}
-[data-layout="combo"] #dice .die:first-child{border-left-width:1.5px!important}
-[data-layout="combo"] #dice .die [data-allocation-pips],[data-layout="combo"] #dice .die::before,[data-layout="combo"] #dice .die::after{display:none!important}
-[data-layout="combo"] #dice .die.active{background:var(--ink)!important;color:var(--bg)!important}
 [data-layout="combo"] #al-rows{gap:0!important;border-top:1px solid var(--ink)}
 [data-layout="combo"] .abrow{background:transparent!important;border:0!important;border-bottom:1px solid var(--rule)!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
 [data-layout="combo"] .abrow .val{font-family:var(--f-num);font-weight:400}
@@ -95,7 +90,6 @@
 /* fixes after first capture */
 [data-layout="combo"] #board #bd-name small{display:inline-block!important;width:auto!important;margin:4px 0 0!important}
 [data-layout="combo"] #log .card>p[data-reader-period]{word-break:keep-all;overflow-wrap:anywhere}
-[data-layout="combo"] #dice .die,[data-layout="combo"] #dice .die.active{transform:none!important;margin:0!important;width:52px!important;height:52px!important}
 [data-layout="combo"] #board #bd-team .team-badge{box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
 [data-layout="combo"] #log .career-review{background:transparent!important;border:0!important;border-top:3px double var(--ink)!important;border-bottom:3px double var(--ink)!important;border-radius:0!important;box-shadow:none!important;margin:12px 0!important;padding:12px 0!important}
 [data-layout="combo"] #log .career-review h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.3}
