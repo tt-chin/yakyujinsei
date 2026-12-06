@@ -101,3 +101,67 @@
 4. 是否保留球場照片背景（本 POC 隱藏）。
 5. 下一步：先把 §6 的未調整畫面（PC 左側欄、選手／キャリア分頁、對話框、共有画像）延伸做 POC（仍為 R0），或直接起草實作計畫（R2／MINOR）。
 6. 與 [配色主題](THEME_STYLE_POC.md)（UI-THEME-STYLE-01，四套已決定採用）的實作順序：先版面後主題（主題的對比度只需在新版面上算一次），或主題先行。
+7. ジャンル方向（§8）：是否採用其中一種作為整體方向；只取部分手法併入組合版（例：金色事件的集中線、RPG 的雙框視窗、便條紙的事件卡）；或不採用。若採用，與配色主題的關係：取代主題、作為第五個主題，或ジャンル × 主題各自獨立。
+
+## 8. 追加：ジャンル方向（野球漫画風、掌機RPG風、スローライフ風）
+
+使用者要求（2026-12-06）一併放入本 PR。三張 mockup 來自與 [版面方向 POC](LAYOUT_DIRECTION_POC.md) 相同的 claude.ai 設計 canvas（`Manga.dc.html`、`Rpg.dc.html`、`Cozy.dc.html`）。和 §1～§7 的隱喻（新聞、名鑑、記分板）不同，這三種借用的是「遊戲／作品類型的語法」。仍為 R0，不授權實作。
+
+### 8.1 方法
+
+- mockup：把 canvas 的 `.dc.html` 轉成靜態 HTML（骰子依原邏輯展開；RPG 的訊息固定為第一段、游標停在第一個指令，▼ 閃爍在截圖中靜止），以 Brave 在 390×844（2x）、Google Fonts 載入後截圖，JPEG 品質 80。mockup 的資料與文案（山本義男、総合 26、骰子 3 3 4 1 2 等）為示意。
+- 實機：與 §2 相同的基準、seed `blitz-poc-01`、內野手、自動選擇規則。設定 `<html data-layout="manga|rpg|cozy">` 並注入 [`genre/manga.css`](layout-combo-poc/genre/manga.css)、[`genre/rpg.css`](layout-combo-poc/genre/rpg.css)、[`genre/cozy.css`](layout-combo-poc/genre/cozy.css)；字體另載入 Rampart One、Zen Maru Gothic（加上已在用的 Dela Gothic One、DotGothic16，皆為 SIL OFL）。程式與 `docs/styles/` 未修改，也不改 DOM 與文案（不做 §2 的年份刪除）。
+- 只在 `standard` 主題、手機尺寸上拍攝；配色固定取自 mockup，不使用主題 token。三套都在 279 步到達引退，頁面錯誤與 Console error 皆 0，`scrollWidth` 等於視窗寬（無橫向溢出）。
+- 金色事件截圖：引退後展開所有年度（只改顯示狀態，不影響遊戲狀態），捲到第一個「NPBドラフト」（本生涯的金色事件共 7 個）。
+- 截圖放在 `layout-combo-poc/genre/`（mockup 3 張＋實機 12 張）。
+
+### 8.2 截圖：mockup vs 實機（`standard`，手機）
+
+| 畫面 | 野球漫画風 | 掌機RPG風 | スローライフ風 |
+|---|---|---|---|
+| mockup（canvas） | ![](layout-combo-poc/genre/mock-manga.jpg) | ![](layout-combo-poc/genre/mock-rpg.jpg) | ![](layout-combo-poc/genre/mock-cozy.jpg) |
+| ホーム（開始直後） | ![](layout-combo-poc/genre/sp-manga-02-home.jpg) | ![](layout-combo-poc/genre/sp-rpg-02-home.jpg) | ![](layout-combo-poc/genre/sp-cozy-02-home.jpg) |
+| 配點 | ![](layout-combo-poc/genre/sp-manga-03-alloc.jpg) | ![](layout-combo-poc/genre/sp-rpg-03-alloc.jpg) | ![](layout-combo-poc/genre/sp-cozy-03-alloc.jpg) |
+| 金色事件（NPBドラフト） | ![](layout-combo-poc/genre/sp-manga-05-gold.jpg) | ![](layout-combo-poc/genre/sp-rpg-05-gold.jpg) | ![](layout-combo-poc/genre/sp-cozy-05-gold.jpg) |
+| 引退 | ![](layout-combo-poc/genre/sp-manga-06-end.jpg) | ![](layout-combo-poc/genre/sp-rpg-06-end.jpg) | ![](layout-combo-poc/genre/sp-cozy-06-end.jpg) |
+
+### 8.3 只改 CSS 做到的 vs 需要 DOM／新文案的
+
+| 方向 | 實機已做到（CSS） | 做不到（需要 DOM、新文案或新素材） |
+|---|---|---|
+| 野球漫画風 | 黑白墨色；選手名、見出し、數值用 Dela Gothic One；総合格與事件卡為網點；事件卡改為粗框分格、內文放在白色框內；金色事件（現行 `.card.gold`）背景加集中線；年度標題用 Rampart One；主要按鈕為黑底加紅色偏移陰影；分頁為粗底線 | 擬聲字「ドンッ」、教練台詞的對話框、事件見出し改寫（「山本、入部！」）、事件卡內嵌骰子。「選手誕生」在現行不是金色事件，所以開局沒有集中線 |
+| 掌機RPG風 | 全部文字用 DotGothic16；選手資訊、分頁、事件、選項區、能力列都改為雙框視窗；深藍底；能力條為分段綠條；目前分頁加 ▶ | 訊息框逐段顯示＋▼（要把事件改成分段訊息，點擊推進＝新互動）；指令選單的 ▶ 游標（現行按鈕文字已自帶 ▸，加上會重複，POC 已移除）；平假名標籤（こしょう、ねんぽう、せんしゅ）與「Lv」（皆為新文案）；故障リスク的血條（需要新元素）；事件月份（現行沒有這項資料） |
+| スローライフ風 | Zen Maru Gothic；米色斜紋底；総合改為圓形徽章、其餘數值改為膠囊；分頁為膠囊軌道；事件為橫線便條紙加膠帶、交錯傾斜；按鈕為膠囊加厚底陰影 | 監督頭像與台詞、季節花朵圖示、「おしらせ」標籤、口語化的事件文案（「どんな毎日になるかな」） |
+
+三者的 mockup 都有「誰在說話」的元素（教練、訊息框、監督），這部分只靠 CSS 做不出來。要做到 mockup 的感覺，需要另外決定是否新增台詞文案（新增日文文案屬 AGENTS.md 第 4 章的範圍）。
+
+### 8.4 對比度
+
+| 方向 | 配對 | 對比 |
+|---|---|---|
+| 野球漫画風 | 本文 `#111111`／`#FFFFFF` | 18.88 |
+| | 未選中分頁 `#555555`／`#FFFFFF` | 7.46 |
+| | 期間（紅）`#C8102E`／`#FFFFFF` | 5.88 |
+| | 期間（綠）`#1E7A4C`／`#FFFFFF` | 5.33 |
+| 掌機RPG風 | 本文 `#1B1E33`／`#FBF7EA` | 15.31 |
+| | 次要文字 `#4A4E6A`／`#FBF7EA` | 7.57 |
+| | 年度標題 `#FBF7EA`／`#232847` | 13.37 |
+| スローライフ風 | 本文 `#4A3B2A`／`#F4ECD6` | 9.14 |
+| | 次要文字 `#6E5B44`／`#F4ECD6` | 5.49 |
+| | 未選中分頁 `#5E4C37`／`#E3D6B4` | 5.67 |
+| | 主要按鈕 `#FFFFFF`／`#2F7A3A` | 5.30 |
+
+文字配對皆 ≥4.5:1。RPG 視窗外框 `#1B1E33` 在深藍底 `#232847` 上只有 1.15:1，但視窗邊緣由米色底（13.37:1）界定，不影響辨識。
+
+### 8.5 已知問題與未涵蓋範圍
+
+- 配色固定，未對應 4 個主題。現行主題的 `--dim` 等 token 仍出現在未覆寫處，例如：
+  - 配點列的次要文字、「配分方法」連結為 `standard` 的紅褐色；
+  - 骰子維持現行樣式；
+  - 「年俸の内訳を見る」等按鈕仍是現行樣式。
+
+  採用時需要決定與主題的關係（§7 第 7 點）。
+- 金色事件的特殊樣式只有漫畫風做了；RPG、スローライフ的金色事件與一般事件相同。
+- RPG 的長文（引退總結、年度總結）全部是點陣字，閱讀負擔待評估。
+- スローライフ的事件卡傾斜 ±0.6～0.8°；網點、集中線、斜紋都是 CSS 漸層，未量測長日誌的捲動效能。
+- 未拍 PC、タイトル、選手／キャリア分頁與對話框（截圖腳本有拍タイトル、中期ホーム、通算成績表，只留在本機）。

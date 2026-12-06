@@ -1,0 +1,60 @@
+/* Genre POC: 掌機RPG風 (R0, injected only; data-layout="rpg", standard theme). Fixed palette from the canvas mockup; no DOM or copy changes. */
+:root[data-layout="rpg"]{--r-night:#232847;--r-win:#FBF7EA;--r-ink:#1B1E33;--r-dim:#4A4E6A;--r-hp:#3E9C57;--r-red:#C8102E;--r-font:'DotGothic16',var(--sans)}
+[data-layout="rpg"] body,[data-layout="rpg"] #app{background:var(--r-night)!important;font-family:var(--r-font)!important}
+[data-layout="rpg"] body::before,[data-layout="rpg"] #start::before{display:none!important}
+[data-layout="rpg"] #app *{font-family:var(--r-font)!important}
+
+/* the RPG window: double frame */
+[data-layout="rpg"] #board,[data-layout="rpg"] #main-nav,[data-layout="rpg"] #log .card,[data-layout="rpg"] #log .career-review,[data-layout="rpg"] #act,[data-layout="rpg"] .abrow{background:var(--r-win)!important;background-image:none!important;color:var(--r-ink)!important;border:3px solid var(--r-ink)!important;border-radius:6px!important;box-shadow:inset 0 0 0 2px var(--r-win),inset 0 0 0 4px var(--r-ink)!important}
+
+/* status window */
+[data-layout="rpg"] #board{margin:8px 8px 0;padding:12px 14px!important}
+[data-layout="rpg"] #board #bd-name{font-size:22px;font-weight:400;color:var(--r-ink)!important}
+[data-layout="rpg"] #board #bd-name small{font-size:13px;color:var(--r-dim)!important;background:none;margin-left:8px}
+[data-layout="rpg"] #board #bd-team,[data-layout="rpg"] #board #bd-team .team-name{color:var(--r-dim)!important;background:none!important;border:0!important;font-weight:400}
+[data-layout="rpg"] #board #board-menu-toggle{background:var(--r-win)!important;border:2px solid var(--r-ink)!important;border-radius:4px!important;color:var(--r-ink)!important;box-shadow:none!important}
+[data-layout="rpg"] #board #bd-period,[data-layout="rpg"] #board #bd-period b{color:var(--r-ink)!important;font-weight:400}
+[data-layout="rpg"] #lamps .lamp{color:var(--r-dim);font-weight:400}
+[data-layout="rpg"] #lamps .lamp.on{color:var(--r-ink)}
+[data-layout="rpg"] #lamps .lamp i{border-radius:0!important;transform:rotate(45deg) scale(.8);background:transparent!important;border:2px solid currentColor;box-shadow:none!important}
+[data-layout="rpg"] #lamps .lamp.on i{background:var(--r-ink)!important}
+[data-layout="rpg"] #bd-grid{gap:0!important;border-top:2px dashed #B9B3A0;padding-top:6px}
+[data-layout="rpg"] #bd-grid .bd-cell{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:2px 4px}
+[data-layout="rpg"] #bd-grid .bd-cell span{color:var(--r-dim)!important;font-weight:400}
+[data-layout="rpg"] #bd-grid .bd-cell b{color:var(--r-ink)!important;font-weight:400;font-size:22px}
+[data-layout="rpg"] #save-live,[data-layout="rpg"] #save-live p{color:var(--r-dim)!important}
+[data-layout="rpg"] #save-live button{background:var(--r-win)!important;color:var(--r-ink)!important;border:2px solid var(--r-ink)!important;border-radius:4px!important;box-shadow:none!important}
+
+/* tab window with a ▶ cursor */
+[data-layout="rpg"] #main-nav{margin:8px 8px 0;gap:0!important;padding:0!important}
+[data-layout="rpg"] #main-nav button,[data-layout="rpg"] #player-tabs button,[data-layout="rpg"] #career-tabs button{border:0!important;border-radius:0!important;background:transparent!important;color:var(--r-dim)!important;box-shadow:none!important;font-weight:400}
+[data-layout="rpg"] #main-nav button[aria-current="page"],[data-layout="rpg"] #player-tabs button[aria-selected="true"],[data-layout="rpg"] #career-tabs button[aria-selected="true"]{color:var(--r-ink)!important}
+[data-layout="rpg"] #main-nav button[aria-current="page"]::before{content:'▶';margin-right:2px}
+
+/* log: each event is a message window */
+[data-layout="rpg"] #log{padding:0 8px}
+[data-layout="rpg"] #log .yr-head{color:var(--r-win);text-align:left;letter-spacing:.08em;margin:12px 4px 6px;background:none!important}
+[data-layout="rpg"] #log .yr-body{gap:8px!important}
+[data-layout="rpg"] #log .card{padding:12px 16px!important;animation:none}
+[data-layout="rpg"] #log .card>p[data-reader-period]{color:var(--r-dim);font-size:13px}
+[data-layout="rpg"] #log .card>h4{font-weight:400;font-size:18px;color:var(--r-ink)}
+[data-layout="rpg"] #log .card h4::before{display:none!important}
+[data-layout="rpg"] #log .card details summary{color:var(--r-dim)}
+[data-layout="rpg"] #log .card p,[data-layout="rpg"] #log .card li{line-height:1.75}
+
+/* actions: command window (the ▶ cursor needs DOM: the current buttons already carry their own ▸ text) */
+[data-layout="rpg"] #act{margin:8px;padding:8px 10px!important}
+[data-layout="rpg"] #act .btn,[data-layout="rpg"] .btn.main{background:transparent!important;background-image:none!important;color:var(--r-ink)!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-align:left!important;justify-content:flex-start!important;font-weight:400;text-shadow:none!important}
+[data-layout="rpg"] #act .btn:disabled{color:var(--r-dim)!important;opacity:.7}
+[data-layout="rpg"] #al-rows{gap:6px!important}
+[data-layout="rpg"] .abrow{padding:10px 12px!important}
+[data-layout="rpg"] .abrow .val{font-weight:400}
+[data-layout="rpg"] .abrow .bar{border:2px solid var(--r-ink);border-radius:2px!important;background:var(--r-win)!important;padding:1px}
+[data-layout="rpg"] .abrow .bar i{border-radius:0!important;background:repeating-linear-gradient(90deg,var(--r-hp) 0 8px,transparent 8px 10px)!important}
+[data-layout="rpg"] .abrow [data-allocation-action]{border:2px solid var(--r-ink)!important;border-radius:3px!important;color:var(--r-ink)!important;background:var(--r-win)!important}
+[data-layout="rpg"] #decision-jump{background:var(--r-win)!important;border:3px solid var(--r-ink)!important;color:var(--r-ink)!important;border-radius:6px!important}
+
+/* fixes after first capture */
+[data-layout="rpg"] #board #bd-name small{display:inline-block!important;width:auto!important;margin:4px 0 0 8px!important}
+[data-layout="rpg"] #board #bd-team .team-badge{box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+[data-layout="rpg"] #act[data-allocation-session] #al-btm{background:var(--r-win)!important;border-top:2px dashed #B9B3A0!important}
