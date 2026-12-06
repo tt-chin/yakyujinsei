@@ -97,10 +97,11 @@
   - 完成條件：分兩批實作，每批屬R2、版本為MINOR（依合併順序採番）。第一批為桌機左欄、手機摘要、キャリア→年度別；第二批為引退畫面、共有画像，並含通算表補打数／四球及390px打者「通算成績」數字斷行的修正（決定8）。引退畫面的表格改由UI模組唯讀產生，`endGame`的RNG呼叫順序不變，以S／RNG前後比對證明。合併前完成日文欄名母語校對（G1(b)，使用者決定2026-12-05），網頁與共有画像共用欄名表。各批完成本機相關E2E與Quick；第二批須GitHub手動Full PASS；各批Preview確認。
   - 依據：[提案](tasks/STAT_LAYOUT_PROPOSAL.md) §2（現行資料限制）、§5（影響測試）、§8（決定）。
 
-- [ ] **UI-THEME-STYLE-01** — `PROPOSAL / CODE_OWNER_DECISION_PENDING`（2026-12-05）。
-  - 現況：參考外部設計風格的配色主題 POC（[提案](tasks/THEME_STYLE_POC.md)）。基準dev `9a10c64`（2.7.2），本機注入主題CSS截圖、未改程式；候選`neon`、`blackgold`、`whiteboard`、`magical`，以現行`standard`／`night`對照。37組對比度規則：`neon`有4組未達，其餘三者（`whiteboard`、`magical`調整色值後）全數通過。使用者偏好`magical`、`whiteboard`，提供全部候選由code owner選擇。
-  - 完成條件：code owner決定採用的候選（可複選或不採用）；採用`blackgold`／`magical`時另決定提案§6 A1～A3（覆寫衍生token、字體與Google Fonts、背景隨主題切換）。決定後每套另案實作，屬R2／MINOR，預設主題維持`standard`；決定不等於實作授權。
-  - 依據：[提案](tasks/THEME_STYLE_POC.md) §3（一覽）、§6（共通事項）、§7（待決）。
+- [ ] **UI-THEME-STYLE-01** — `DECIDED / NOT_IMPLEMENTED`（2026-12-05）。
+  - 現況：參考外部設計風格的配色主題 POC（[提案](tasks/THEME_STYLE_POC.md)）。基準dev `9a10c64`（2.7.2），本機注入主題CSS截圖、未改程式；候選`neon`、`blackgold`、`whiteboard`、`magical`，以現行`standard`／`night`對照。37組對比度規則：`neon`有4組未達，其餘三者（`whiteboard`、`magical`調整色值後）全數通過。
+  - code owner決定（2026-12-05，PR #172留言，提案§7）：四套全部採用，保留現有主題，預設維持`standard`，玩家於「表示設定」切換。正式名稱與實作順序：①ホワイトボード（`whiteboard`）→②マジカル（`magical`，同意§6 A1～A3：主要按鈕漸層、Zen Maru Gothic、星形背景）→③黒金（`blackgold`，同意§6 A1：主要按鈕黑字）→④ネオン（`neon`）。
+  - 完成條件：每套各一支實作PR，屬R2／MINOR（依合併順序採番）。各套：表示設定可切換、對比度規則全數通過、共有画像輸出確認、本機相關測試與Quick、Preview確認。`magical`另記錄字型載入方式，確認iPhone Safari、大字級、停用按鈕的可讀性及分享圖片輸出，並更新`CURRENT_SPEC.md`的主題token與字體規定；`neon`先修正POC中4組未達標的對比色值再加入。
+  - 依據：[提案](tasks/THEME_STYLE_POC.md) §3（一覽）、§6（共通事項）、§7（決定）。
 
 ## 3. 文件與歷史索引
 
