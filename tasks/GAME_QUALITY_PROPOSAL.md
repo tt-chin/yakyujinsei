@@ -1,6 +1,6 @@
 # 遊戲手感與品質工程提案（2026-12-06）
 
-**本文件只提出改善案，尚未修改程式；每項經 code owner 確認、登記 BACKLOG 後才另立計畫與實作（R0）。** 位置以 `dev` `8c20a63` 為準（附錄 A 的量測在 `059d78d` 進行，兩者的 `docs/` 內容相同）。
+**本文件只提出改善案，尚未修改程式；每項經 code owner 確認、登記 BACKLOG 後才另立計畫與實作（R0）。** 位置以 `dev` `8c20a63` 為準（附錄 A 的初版量測在 `059d78d` 進行，兩者的 `docs/` 內容相同；固定區域高度與 POC 截圖以 `8c20a63` 重測）。
 
 本提案用遊戲業界的常用術語盤點本作：哪些已具備、哪些值得補。本作是回合制、文字為主、以 seed 決定結果的瀏覽器養成模擬，所以即時操作手感（coyote time 等）、3D 繪圖（GI、陰影、反射等）、即時連線（netcode）、GPU 效能等類別不適用，不列入。
 
@@ -34,6 +34,14 @@
 
 A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 
+**POC 截圖**：A、C、D、E、F、I-1、I-2 附有截圖（`tasks/game-quality-proposal/`）。做法同[版面組合 POC](LAYOUT_COMBO_POC.md)：dev `8c20a63`，本機 Playwright（Brave，Google Fonts 載入），seed `blitz-poc-01`、內野手、`standard` 主題、手機 390×844（2x；I-1 #4 另有 375×667），載入後注入 [`poc.css`](game-quality-proposal/poc.css) 與少量 DOM，程式未修改。截圖右上角的標記：
+
+- 「現行」：現行畫面，加上量測框。
+- 「POC」：注入 CSS 後的同一畫面，標示的數值為實測。
+- 「示意」：為說明提案而加入的元素；文案與數值不是規格，正式採用時文案走 COPY 流程。
+
+各次執行頁面錯誤 0；唯一的 Console error 是本機伺服器沒有 Worker 的 `/api/bug-reports/config`（404），與遊戲無關。截圖腳本只留在本機。
+
 ## 3. 各提案
 
 ### A. QA-REPLAY-01：錯誤自動擷取＋選擇序列重現
@@ -55,6 +63,14 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 
 **待決**：序列是否寫入存檔（R3：永続状態）或只存在記憶體；隱私說明文字（選擇序列不含個資，但含玩家輸入的選手名）。
 
+**POC（示意）**
+
+| 錯誤發生時的提示 | 預填好的不具合報告 |
+|---|---|
+| ![](game-quality-proposal/a-1-toast.jpg) | ![](game-quality-proposal/a-2-report.jpg) |
+
+錯誤訊息與選擇記錄的件數為示意。報告畫面是現行的不具合報告對話框，只預填兩個欄位；本機沒有 Worker 時出現的「送信の準備ができませんでした」已隱藏。
+
 ### B. QA-FUZZ-01：隨機策略 fuzzing＋明示 invariants
 
 **現況**：`retirement-hof-pilot.mjs` 以固定策略組合（`stay`／`overseas`／… × `balanced`／`primary`／…）跑完整生涯。
@@ -74,7 +90,13 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 
 ### C. UX-TELEGRAPH-01：選項後果預告
 
-**現況**：未盤點。需先盤點現有選項按鈕與說明中，已預告後果的比例（例：故障リスク、年俸、出場機會的增減）。
+**現況**：以 seed `blitz-poc-01` 的一個生涯（279 步）逐步檢查選項按鈕：
+
+- 練習選項已預告成功率與成功／失敗的效果（例：「成功率 35%｜成功：育成点+3／失敗：能力-3」）。
+- 部分事件選項附有結果說明（例：交際事件的「スタミナ上昇｜今季の故障率低下」）。
+- 出路選擇（高校卒業時的「NPBドラフトへ／大学へ進学／社会人野球へ／独立リーグへ」、社会人・独立リーグの去留、ドラフト再挑戦）、指名後的入團／拒絕、背番号沒有任何預告。
+
+本提案以出路選擇為主要對象。其他生涯路線（投手、NPB 以後）未逐一檢查。
 
 **提案**
 - 對影響故障リスク、TJ ゲージ、年俸、能力的選項，在按鈕下方以小字標示方向或數值（例：「故障リスク ↑」「年俸 +1,200万」）。確定的值顯示數值；含機率者只顯示方向或範圍。
@@ -83,6 +105,12 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 **驗收（草案）**：預告值與實際結果一致（確定值），或實際結果落在預告範圍內（機率值）；抽籤不變。
 
 **待決**：預告的範圍（哪些決策）；數值或只標方向；是否降低驚喜感（可用表示設定開關）。
+
+**POC（示意）**：高校卒業的出路選擇。
+
+![](game-quality-proposal/c-career-choice.jpg)
+
+按鈕下方的「（例）故障リスク ↑」「（例）出場機会 ↑」只示範顯示位置與形式；各出路實際影響哪些值尚未盤點，標示內容不代表遊戲規則。
 
 ### D. META-DAILY-01：每日シード
 
@@ -93,6 +121,10 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 - 分享文字附日期與 `VERSION`：不同版本的結果不可比較（固定 seed 回歸只保證同版本一致）。分享網址仍只帶 `?seed=`，不加日期或版本參數（`AGENTS.md` §3）。
 
 **待決**：seed 字串格式；是否涉及 R3「seed」類（只產生字串、不改 RNG 演算法，預估 R2，由 code owner 判定）；是否限制當日只能用一個名字或位置。
+
+**POC（示意）**：タイトル的「詳細設定」加上「今日のシード（12/6）」。
+
+![](game-quality-proposal/d-daily-seed.jpg)
 
 ### E. FEEL-JUICE-01：關鍵瞬間的回饋分層
 
@@ -106,6 +138,14 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 
 **待決**：與 UI 改版計畫階段 2／4 的歸屬；震動是否採用。
 
+**POC（示意）**：配點確定後能力數字的 count-up（スタミナ 21 → 35；數值取自同一 seed 的實際配點預覽）。
+
+| 確定後 0ms | 150ms | 300ms |
+|---|---|---|
+| ![](game-quality-proposal/e-countup-0.jpg) | ![](game-quality-proposal/e-countup-150.jpg) | ![](game-quality-proposal/e-countup-300.jpg) |
+
+截圖取自確定前的配點列，能力數字與進度條以注入方式改寫。靜態截圖只能呈現三個時間點；easing、停頓與震動需以影片或實機確認。
+
 ### F. UX-PACING-01：首季邊玩邊教＋おまかせ配分
 
 **現況**：遊び方為獨立頁面（`guide.html`）；一個生涯約 279 步（POC 的固定選擇規則）。
@@ -115,6 +155,12 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 - おまかせ配分：沿用 pilot 的開發策略（`balanced`、`primary`）作為配點的一鍵選項；玩家仍可在確定前修改。
 
 **待決**：おまかせ配分屬能力成長，預估 R3；pilot 的策略目前只在 `tests/retirement-hof-pilot.mjs`，採用時需移入 `docs/src` 成為新的製品模組；提示文字走 COPY 流程。
+
+**POC（示意）**：第一次配點時的提示與「おまかせ配分」按鈕。
+
+![](game-quality-proposal/f-first-alloc.jpg)
+
+提示文字只說明現行操作（逐個割り振り後按「確定」）。「おまかせ配分」為示意按鈕，沒有功能。
 
 ### G. OPS-FLAG-01：功能旗標與緊急關閉
 
@@ -137,7 +183,8 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 **已達標（不另立項）**
 - 觸控目標：上述畫面中 44px 未滿者只有 3 處（見下）。
 - 輸入框字級 16px（`#in-name`、`#seed-show`），iOS 聚焦時不會自動放大。
-- 手機選單為底部彈出（`styles/game-shell.css:49`），單手可及；主要操作固定在底部（`#act` sticky，寬度 ≤1099px；寬畫面由 `game-shell.css:28` 改為 static），並處理 safe area（`styles/base.css:88`）。
+- 手機選單為底部彈出（`styles/game-shell.css:49`），單手可及；`#act` 的底部 padding 處理 safe area（`styles/base.css:88`）。
+- 主要操作區不佔固定高度：`#act` 在所有寬度都是 `static`（`game-shell.css:28`），以浮動的「↓」（`#decision-jump`「現在の選択肢へ移動」）跳到選項；配點的底部操作區（`#al-btm`）只在畫面高 ≥700px 時 sticky（`allocation-presentation.css:18,25-26`）。
 - 字級設定 small／medium／large（`styles/preferences.css:2-3`）、深色主題、`prefers-reduced-motion`。
 - 各畫面無橫向溢出。
 
@@ -146,13 +193,40 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 | # | 現況 | 提案 | 依據 |
 |---|---|---|---|
 | 1 | viewport 設 `maximum-scale=1.0`（`index.html:6`）。iOS 忽略此設定，Android Chrome 會禁止雙指縮放 | 移除 `maximum-scale` | WCAG 1.4.4 |
-| 2 | 記分板標籤 10px（「総合」「故障リスク」等，`--fs-2xs`）、季節與存檔訊息 11px；large（×1.15）時約 11.5px | 手機上最小 12px；字級設定加「特大」（例：×1.3） | 可讀性 |
-| 3 | 44px 未滿：「タイトルへ」33px、事件的「内容と結果」summary 27px、`#seed-show` 30px | 至少 44px（summary 可擴大點擊區，不改外觀） | WCAG 2.5.8 以上的建議值 |
-| 4 | 記分板 sticky 高 187px（`styles/base.css:17`、`game-shell.css:4`），其下分頁 53px 也 sticky（`ui-navigation.css:1`）；配點底部操作區 146px。375×667 的配點畫面，內容區只剩畫面的約 42% | 捲動時收合為一行精簡版（選手名＋総合＋季節），回到頂部或點擊時展開 | app 常見慣例 |
+| 2 | 記分板標籤 10px（「総合」「故障リスク」等，`--fs-2xs`）、季節與存檔訊息 11px（存檔訊息為固定 `11px`，`browser-save.css:6`，不隨字級設定放大）；large（×1.15）時約 11.5px | 手機上最小 12px；字級設定加「特大」（例：×1.3） | 可讀性 |
+| 3 | 44px 未滿：「タイトルへ」33px（Google Fonts 載入時 35px）、事件的「内容と結果」summary 27px、`#seed-show` 30px | 至少 44px（summary 可擴大點擊區，不改外觀） | WCAG 2.5.8 以上的建議值 |
+| 4 | 記分板 189px（`styles/base.css:17`、`game-shell.css:4`）與其下的分頁 53px 都 sticky（`ui-navigation.css:1`），上方合計固定 242px；配點底部操作區 146px 在畫面高 ≥700px 時也固定。內容區：390×844 配點約 54%、375×667 配點約 64%、390×844 ホーム約 71%（附錄 A） | 捲動時收合為一行精簡版（選手名＋総合＋季節），回到頂部或點擊時展開 | app 常見慣例 |
 | 5 | 返回手勢：遊戲內未處理 `popstate`。Android 返回鍵或 iOS 右滑會直接離開頁面 | 開啟對話框、切換分頁時 `history.pushState`；返回時先關閉對話框或回上一分頁，最後才離開。遊び方頁已有 `pushState`（`ui/guide-navigation.js:22`）可參考 | app 使用者預期 |
 | 6 | `theme-color` 固定 `#fff8f8`（`index.html:7`），深色主題時狀態列仍為淡色 | 隨主題切換更新 | — |
 | 7 | 無 manifest／service worker（已有 `apple-touch-icon`） | 加 Web App Manifest（`display: standalone`）；離線快取另議 | 加到主畫面後全螢幕開啟 |
 | 8 | `#log`（`index.html:108`）無 `aria-live`；選擇後新增的事件結果可能不被讀出 | 先以 VoiceOver／TalkBack 實測，再決定 live region 或焦點移動的做法 | WCAG 4.1.3 |
+
+**POC（I-1 #2～#4，實測）**
+
+#2 最小 12px（記分板部分）：
+
+| 現行 | POC |
+|---|---|
+| ![](game-quality-proposal/i1-2-before-board.jpg) | ![](game-quality-proposal/i1-2-after-board.jpg) |
+
+把 `--fs-3xs`／`--fs-2xs`／`--fs-xs` 與存檔訊息改為 12px。記分板內最小字級 10px → 12px（字級 medium），記分板高度維持 189px。
+
+#3 觸控目標 44px：
+
+| 現行 | POC |
+|---|---|
+| ![](game-quality-proposal/i1-3-before-home.jpg) | ![](game-quality-proposal/i1-3-after-home.jpg) |
+
+「タイトルへ」80×35 → 80×44；「内容と結果」332×27 → 332×44（以 padding 擴大點擊區、負 margin 抵銷部分位移，事件本文下移約 9px）。改後 ホーム可視範圍內 44px 未滿的元素為 0。
+
+#4 捲動後收合為一行（選手名＋総合＋目前季節＋☰）：
+
+| 畫面 | 現行 | POC |
+|---|---|---|
+| 390×844 配點 | ![](game-quality-proposal/i1-4-before-alloc-390.jpg) | ![](game-quality-proposal/i1-4-after-alloc-390.jpg) |
+| 375×667 配點 | ![](game-quality-proposal/i1-4-before-alloc-375.jpg) | ![](game-quality-proposal/i1-4-after-alloc-375.jpg) |
+
+上方固定 242px → 112px（記分板 189 → 59px）。內容區：390×844 為 456px（54%）→ 586px（69%）；375×667 為 425px（64%）→ 555px（83%）。展開的觸發方式（回到頂部或點擊）未在 POC 中實作。
 
 **I-2：中斷續玩（R3，依賴 A）**
 
@@ -160,6 +234,10 @@ A、B 與 I-2 共用「選擇序列」格式，建議 A 先行。
 - 提案：在 `pagehide`／`visibilitychange`（hidden）時保存「年初存檔＋其後的選擇序列」（A 的格式）；重開時從年初狀態以正式引擎重播序列，回到中斷前的同一步。不新增年中狀態的存檔格式，但年初之後的選擇序列也被保存，等於改變保存時機：屬 R3（永続状態），需同時更新 `CURRENT_SPEC.md` 的保存規定。
 - 驗收（草案）：任一步中斷後重開，畫面與狀態（含 `rngState`）與未中斷時一致；重播不增加抽籤；舊存檔照常從年初開始。
 - 待決：序列寫入存檔的大小上限（現行 2 MiB）；重播時是否顯示過程（建議不顯示，直接到達）。
+
+**POC（示意）**：重開時的續玩確認（中斷時點為示意）。
+
+![](game-quality-proposal/i2-resume.jpg)
 
 ## 4. 不採用的術語（本作不適用）
 
@@ -197,11 +275,11 @@ Game feel 中的物理類（coyote time、jump buffering、air control 等）、
 | 11px | シーズン前、2026年の開始時点をセーブしました、2026年・16歳・高校1年、配點列的 0/1 |
 | 11.7px | 配點列的上限（/71 等） |
 
-**固定區域高度**
+**固定區域高度（以 `8c20a63` 重測：Google Fonts 載入，捲動後量測實際為 sticky／fixed 的區域）**
 
-| 畫面 | 記分板（sticky） | 分頁（sticky） | 底部操作（sticky） | 390×844 的內容區 | 375×667 的內容區 |
+| 畫面 | 記分板（sticky） | 分頁（sticky） | 底部固定 | 390×844 的內容區 | 375×667 的內容區 |
 |---|---|---|---|---|---|
-| ホーム | 187px | 53px | 72px | 約 532px（63%） | 約 355px（53%） |
-| 配點 | 187px | 53px | 146px | 約 458px（54%） | 約 281px（42%） |
+| ホーム | 189px | 53px | 0（`#act` 為 static） | 602px（71%） | 425px（64%） |
+| 配點 | 189px | 53px | 146px（畫面高 ≥700px）／0（＜700px） | 456px（54%） | 425px（64%） |
 
-內容區 = 畫面高 − 記分板 − 分頁 − 底部操作。手機寬度下 `#main-nav` 為 `position: sticky; top: var(--board-height)`（`styles/ui-navigation.css:1`；`game-shell.css:65` 的 `relative` 只用於 `min-width:1100px` 且 `min-height:700px` 的畫面）。
+內容區 = 畫面高 − 上方固定 − 底部固定。初版（`059d78d`，字體被阻擋）把 ホーム的 `#act`（72px）與 375×667 配點的底部操作區（146px）算成固定區域，內容區寫成 63%／53%／54%／42%；實際上 `#act` 在所有寬度都是 `static`（`game-shell.css:28`），配點底部操作區在畫面高 ＜700px 時改為 `static`（`allocation-presentation.css:25-26`）。手機寬度下 `#main-nav` 為 `position: sticky; top: var(--board-height)`（`styles/ui-navigation.css:1`；`game-shell.css:65` 的 `relative` 只用於 `min-width:1100px` 且 `min-height:700px` 的畫面）。
