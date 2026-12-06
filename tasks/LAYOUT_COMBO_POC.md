@@ -168,6 +168,34 @@
 - スローライフ的事件卡傾斜 ±0.6～0.8°；網點、集中線、斜紋都是 CSS 漸層，未量測長日誌的捲動效能。
 - 未拍 PC、タイトル、選手／キャリア分頁與對話框（截圖腳本有拍タイトル、中期ホーム、通算成績表，只留在本機）。
 
+### 8.6 追加：スローライフ風（マジカル配色）
+
+使用者要求（2026-12-06）以魔法少女動畫風的粉彩色重製スローライフ風。形狀不變（便條紙＋膠帶、膠囊、圓形総合徽章、膠囊按鈕），只換顏色；色值取自[配色主題 POC](THEME_STYLE_POC.md) 的 `magical`（該 POC 的 CSS 未提交，本次由其截圖取色）。與該 POC 相同，只借用此類動畫共通的視覺語言，不使用任何作品名稱、角色、標誌、插圖或台詞；✦ 為文字字元與自繪 SVG。
+
+- mockup：把 `mock-cozy` 的色值替換（米色→粉紅・薰衣草・淡藍漸層，咖啡→深紫 `#4A1F5C`，綠色按鈕→洋紅 `#C2185B`→紫 `#8E3CC8` 漸層），日期旁加一顆自繪星形。
+- 實機：[`genre/cozy-magical.css`](layout-combo-poc/genre/cozy-magical.css)＝`cozy.css` 換色，加上能力條（紫→洋紅）、年度標題前的 ✦；並在 `data-layout="cozy"` 下把主題基本色（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--primary`、`--control-edge`、`--focus-ring`）與 `--dice-six`、`--dice-stitch` 換成マジカル色，讓配點標題、「配分方法」、骰子、事件本文強調一併統一（`--good`、`--bad`、`--blue`、`--gold` 未改）。同 §8.1 條件 279 步到達引退，頁面錯誤與 Console error 皆 0，無橫向溢出。
+
+| 畫面 | 原色 | マジカル配色 |
+|---|---|---|
+| mockup（canvas） | ![](layout-combo-poc/genre/mock-cozy.jpg) | ![](layout-combo-poc/genre/mock-cozy-magical.jpg) |
+| ホーム（開始直後） | ![](layout-combo-poc/genre/sp-cozy-02-home.jpg) | ![](layout-combo-poc/genre/sp-cozy-magical-02-home.jpg) |
+| 配點 | ![](layout-combo-poc/genre/sp-cozy-03-alloc.jpg) | ![](layout-combo-poc/genre/sp-cozy-magical-03-alloc.jpg) |
+| 金色事件（NPBドラフト） | ![](layout-combo-poc/genre/sp-cozy-05-gold.jpg) | ![](layout-combo-poc/genre/sp-cozy-magical-05-gold.jpg) |
+| 引退 | ![](layout-combo-poc/genre/sp-cozy-06-end.jpg) | ![](layout-combo-poc/genre/sp-cozy-magical-06-end.jpg) |
+
+| 配對 | 對比 |
+|---|---|
+| 本文 `#4A1F5C`／便條紙 `#FFFDFF` | 12.64 |
+| 本文 `#4A1F5C`／底色 `#FBEAF6` | 11.09 |
+| 次要文字 `#7A4E86`／`#FFFDFF`・`#FAE4F8`・`#E4F2FF`・`--panel2` `#FCE6F3` | 6.36・5.37・5.65・5.44 |
+| 未選中分頁 `#6E3F7E`／`#F6D9EE` | 6.01 |
+| 主要按鈕白字／`#C2185B`・`#8E3CC8` | 5.87・5.78 |
+| `--amber` `#C2185B`（強調・星形）／`--panel2`・`--panel`・底色 | 4.96・5.80・5.09 |
+| `--control-edge` `#A0679F`／`--panel`・`--panel2`（框線，需 ≥3） | 4.20・3.60 |
+| 現行 `--bad` `#c62828`・`--blue` `#356f9f`／新 `--panel2` | 4.75・4.52 |
+
+- 已知問題：主題基本色在此版面下被覆寫，等於多了一組固定配色，與 4 個主題的關係同 §8.5（§7 第 7 點）；`--blue` 在新 `--panel2` 上 4.52，餘裕小。隊名前的圓點為隊伍色（資料），未改。
+
 ## 9. 使用者選擇的組合（A：スローライフ原色）
 
 使用者（2026-12-06）在本機選擇頁比較六種方案（現行、組合第一版、組合第二版、三種ジャンル）的同一區塊，逐區塊選定後，從兩種配色（A：スローライフ區塊沿用 mockup 原色；B：改用主題 token）中選了 A。此為使用者偏好，供 code owner 判斷（§7 第 8 點），仍為 R0，不授權實作。
