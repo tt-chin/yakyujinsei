@@ -1,6 +1,6 @@
 # 版面組合 POC：スコアボード頭部＋名鑑時間軸（供 code owner 參考，2026-12-06）
 
-狀態：**待 code owner 決定（§7）**。本文件與截圖只改文件，未修改程式（R0），不授權實作。
+狀態：**§7 已由 code owner 決定（PR #175 留言，2026-12-08），第二輪 POC 見 §10**。本文件與截圖只改文件，未修改程式（R0），不授權實作；正式改版範圍待 POC 驗收後再確認。
 
 ## 1. 目的
 
@@ -94,6 +94,19 @@
 - 正式實作時，元件規則會寫入共用 CSS，影響 `display-preferences`、`design-tokens-*`、`stat-layout` 等 CSS／DOM 相關測試，並需更新 `CURRENT_SPEC.md` 的字體與主題規定。
 
 ## 7. 待 code owner 決定
+
+**決定（PR #175 code owner 留言，2026-12-08）**：
+
+1. 版面主軸採組合 A（§9）：記分板式頂部、填色分頁、現行圓角點數骰子，事件用便條紙樣式。
+2. 採用 Dela Gothic One（Logo、選手名、引退標題）與 DotGothic16（記分板的年份、年齡、數值）；POC 確認窄版數字與 % 的可讀性、字型載入失敗時的備援顯示。
+3. 深色主題（`night`、`scoreboard`）先試清楚的分隔線，再視效果調整色帶。
+4. 球場照片只留在標題畫面；遊戲內頁用主題底色，マジカル沿用已核准的星形背景。
+5. 先延伸可操作的 POC：出路選擇、PC 左欄、選手／キャリア分頁、分享圖片，驗證 320／390 px、PC 與大字級。
+6. 先定版面，再接入 #172 的四套配色（四套全數採用的決定維持）。
+7. ジャンル只取スローライフ的便條紙、能力列與膠囊按鈕，顏色隨主題切換；漫畫風、RPG 風保留作參考，不增加獨立版面選項。
+8. 接受組合 A 的填色分頁與便條紙事件卡，不沿用第二版的純底線分頁與左欄時間軸；金色事件以小標籤等方式區分，不只靠顏色。
+
+以下為決定前的原提問，保留供參照。
 
 1. 是否以本組合版作為版面主軸；如需修改，請指出區塊與替代方向（例：「事件＝新聞」）。
 2. 字體：logo、選手名、引退標題用 Dela Gothic One，數字用 DotGothic16，是否採用；或只採其一、改用其他字體（例：數字用 Oswald）。
@@ -239,3 +252,134 @@
 - 次要按鈕（元に戻す、すべてリセット）、「年俸の内訳を見る」等未選擇的元件維持組合第一版或現行樣式。
 - 金色事件沒有特別標示，與一般事件無法區分。
 - 未拍 PC、選手／キャリア分頁與對話框。
+
+## 10. 第二輪 POC（code owner 決定後，2026-12-08）
+
+依 §7 的決定與 PR #176 code owner 留言（I-1 頂部收合併入本輪）製作。仍為 R0：只注入 CSS／JS 截圖，程式與 `docs/` 未修改，不授權實作。
+
+### 10.1 方法
+
+- 基準、seed、位置、自動選擇規則同 §2（dev `8c20a63`，2.7.2；`blitz-poc-01`；內野手）。選手名固定填入「前田博光」（第一輪截圖的名字），讓各主題截圖可並排比較；名字不影響進行（各組步數相同）。
+- 載入後設定 `<html data-layout="combo">`，注入 [`r2/combo-a.css`](layout-combo-poc/r2/combo-a.css)（＝[`mix/mix-a.css`](layout-combo-poc/mix/mix-a.css) 去掉固定配色後加上本輪修改）與 Google Fonts 的 Dela Gothic One、DotGothic16。收合另注入 [`r2/collapse.js`](layout-combo-poc/r2/collapse.js)。截圖時另加 `scroll-behavior:auto`（只為讓捲動位置立即生效，不屬於提案）。
+- 尺寸：手機 390×844、375×667、320×568（2x），PC 1280×800；大字級為 `data-font-size="large"`（×1.15）。字型載入失敗以回傳空 CSS 模擬（不產生 Console error）。
+- 結果：跑完一生的 8 組（4 主題、320px、PC、現行對照 2 組）皆 279 步到達引退；全部 19 組頁面錯誤與 Console error 皆 0，`scrollWidth` 等於視窗寬（無橫向溢出）。截圖 JPEG 品質 80，放在 `layout-combo-poc/r2/`（56 張）。
+
+### 10.2 決定與本輪做法
+
+| # | 決定 | 本輪做法 |
+|---|---|---|
+| 1、8 | 組合 A；填色分頁、便條紙事件卡 | 沿用組合 A 的頂部、分頁、事件卡、現行骰子；不加回底線分頁與時間軸 |
+| 2 | Dela Gothic One／DotGothic16 | Dela 只用在 Logo、選手名、引退標題（年度總結的標題改回本文字體）；DotGothic16 只用在記分板。320px 與字型載入失敗見 §10.3 |
+| 3 | 深色主題的分隔 | `night`、`scoreboard` 試三種：V1＝記分板下緣 2px 強調色線、V2＝1px 淺線、V3＝色帶提亮。暫以 V1 為預設 |
+| 4 | 球場照片只留標題 | 標題畫面恢復照片；標題帶改為 88% 不透明，輸入區、詳細設定、連結列改為不透明的 `--panel` 底。遊戲內頁維持 `--bg` 單色。マジカル的星形背景待 #172 配色接入時處理（本輪未做） |
+| 5 | 延伸畫面 | 出路選擇、選手／キャリア分頁、PC 左欄（同為便條紙面板，不加膠帶與傾斜）、分享圖片（靜態示意）；驗證 320／390、PC、大字級 |
+| 6 | 先版面後配色 | 只用現行 4 主題，不接 #172 |
+| 7 | スローライフ的顏色隨主題 | 便條紙＝`--panel`、文字＝`--chalk`、次要＝`--dim`、外框＝`--chalk`（深色主題為 `--chalk` 70% 混 `--panel`）、主要按鈕＝`--primary`、能力條＝`--panel2` 軌道＋`--primary` 填色（深色主題用 `--amber`）、膠帶＝`--blue` 半透明。字體改 `--sans`，不再載入 Zen Maru Gothic |
+| 8 | 金色事件另加標籤 | `.card.gold` 的見出し前加「★」膠囊標籤（`--amber` 底、`--panel` 字），外框加粗至 3.5px |
+| #176 I-1 | 頂部收合 | 捲過展開版記分板的高度後收合為一行（選手名＋総合＋目前季節＋☰）；回到頂部或點擊收合列時展開，展開後再往下捲 24px 以上又收合。只在 <1100px 作用 |
+
+### 10.3 截圖
+
+**4 主題（手機 390×844，V1 分隔線）**
+
+| 畫面 | `standard` | `night` | `classic` | `scoreboard` |
+|---|---|---|---|---|
+| タイトル | ![](layout-combo-poc/r2/sp-standard-01-title.jpg) | ![](layout-combo-poc/r2/sp-night-01-title.jpg) | ![](layout-combo-poc/r2/sp-classic-01-title.jpg) | ![](layout-combo-poc/r2/sp-scoreboard-01-title.jpg) |
+| ホーム | ![](layout-combo-poc/r2/sp-standard-02-home.jpg) | ![](layout-combo-poc/r2/sp-night-02-home.jpg) | ![](layout-combo-poc/r2/sp-classic-02-home.jpg) | ![](layout-combo-poc/r2/sp-scoreboard-02-home.jpg) |
+| 配點 | ![](layout-combo-poc/r2/sp-standard-03-alloc.jpg) | ![](layout-combo-poc/r2/sp-night-03-alloc.jpg) | ![](layout-combo-poc/r2/sp-classic-03-alloc.jpg) | ![](layout-combo-poc/r2/sp-scoreboard-03-alloc.jpg) |
+| 金色事件（NPBドラフト） | ![](layout-combo-poc/r2/sp-standard-05-gold.jpg) | ![](layout-combo-poc/r2/sp-night-05-gold.jpg) | ![](layout-combo-poc/r2/sp-classic-05-gold.jpg) | ![](layout-combo-poc/r2/sp-scoreboard-05-gold.jpg) |
+| 引退 | ![](layout-combo-poc/r2/sp-standard-06-end.jpg) | ![](layout-combo-poc/r2/sp-night-06-end.jpg) | ![](layout-combo-poc/r2/sp-classic-06-end.jpg) | ![](layout-combo-poc/r2/sp-scoreboard-06-end.jpg) |
+
+**深色主題的分隔（ホーム頂部）**：V1 即上表的 `night`、`scoreboard`。
+
+| 主題 | 無分隔（第一輪） | V2：1px 淺線 | V3：色帶提亮 |
+|---|---|---|---|
+| `night` | ![](layout-combo-poc/r2/band-night-none-02-home.jpg) | ![](layout-combo-poc/r2/band-night-v2-02-home.jpg) | ![](layout-combo-poc/r2/band-night-v3-02-home.jpg) |
+| `scoreboard` | ![](layout-combo-poc/r2/band-scoreboard-none-02-home.jpg) | ![](layout-combo-poc/r2/band-scoreboard-v2-02-home.jpg) | ![](layout-combo-poc/r2/band-scoreboard-v3-02-home.jpg) |
+
+**補畫面（`standard`，手機 390）**
+
+| 畫面 | 現行 | 組合 A 第二輪 |
+|---|---|---|
+| 出路選擇（2028 年高校卒業） | ![](layout-combo-poc/r2/cur-sp-standard-04-path.jpg) | ![](layout-combo-poc/r2/sp-standard-04-path.jpg) |
+| 選手分頁 | ![](layout-combo-poc/r2/cur-sp-standard-07-player.jpg) | ![](layout-combo-poc/r2/sp-standard-07-player.jpg) |
+| キャリア分頁 | ![](layout-combo-poc/r2/cur-sp-standard-08-career.jpg) | ![](layout-combo-poc/r2/sp-standard-08-career.jpg) |
+
+**PC 1280×800**
+
+| 畫面 | 現行 | 組合 A 第二輪 |
+|---|---|---|
+| タイトル | ![](layout-combo-poc/pc-cur-standard-01-title.jpg) | ![](layout-combo-poc/r2/pc-standard-01-title.jpg) |
+| 中期ホーム（2032 年，左欄） | ![](layout-combo-poc/pc-cur-standard-04-mid.jpg) | ![](layout-combo-poc/r2/pc-standard-04-mid.jpg) |
+| 選手分頁 | ![](layout-combo-poc/r2/cur-pc-standard-07-player.jpg) | ![](layout-combo-poc/r2/pc-standard-07-player.jpg) |
+| キャリア分頁 | — | ![](layout-combo-poc/r2/pc-standard-08-career.jpg) |
+
+**窄版 320×568、字型載入失敗、大字級（`standard`）**
+
+| 320 ホーム | 320 配點 | 320 金色事件 | 字型失敗 タイトル | 字型失敗 ホーム | 大字級 ホーム | 大字級 配點 |
+|---|---|---|---|---|---|---|
+| ![](layout-combo-poc/r2/sp320-standard-02-home.jpg) | ![](layout-combo-poc/r2/sp320-standard-03-alloc.jpg) | ![](layout-combo-poc/r2/sp320-standard-05-gold.jpg) | ![](layout-combo-poc/r2/nofont-standard-01-title.jpg) | ![](layout-combo-poc/r2/nofont-standard-02-home.jpg) | ![](layout-combo-poc/r2/large-390-02-home.jpg) | ![](layout-combo-poc/r2/large-390-03-alloc.jpg) |
+
+- 320px：記分板的季節燈號換到第二行（記分板 249px）；DotGothic16 的數字與「15%」仍可辨識，三格數值未溢出。
+- 字型載入失敗：Dela Gothic One、DotGothic16 退回 `--sans`（Noto Sans JP）、`--mono`，版面不崩；選手名、総合等失去字體特色但可讀。
+
+**分享圖片（靜態示意）**：實際圖片由 `docs/src/ui/share-image.js` 以 canvas 繪製，注入 CSS 改不到，組合版與現行輸出相同。示意以 HTML 重排同一份內容（[`r2/share-mock.html`](layout-combo-poc/r2/share-mock.html)）：記分板式深色帶、Dela Gothic One 選手名、DotGothic16 的主要數值格、通算評價的 ★ 標籤、區塊間雙線。數值與文字照抄現行圖片，右上「示意」。
+
+| 現行（canvas 輸出） | 示意 |
+|---|---|
+| ![](layout-combo-poc/r2/cur-share.jpg) | ![](layout-combo-poc/r2/share-mock.jpg) |
+
+### 10.4 I-1 頂部收合（實測）
+
+2032 年配點畫面（日誌夠長、可實際捲動），以滑鼠滾輪捲動、點擊收合列。固定區＝記分板＋分頁（上）與配點底部操作區（下，畫面高 ≥700px 時固定）。
+
+| 尺寸 | 上方固定（展開 → 收合） | 下方固定 | 內容區（展開 → 收合） |
+|---|---|---|---|
+| 390×844 | 274 → 107px（記分板 223 → 56） | 149px | 421px（49.9%）→ 587px（69.5%） |
+| 375×667 | 274 → 107px | 0（高 <700） | 393px（58.9%）→ 560px（84.0%） |
+| 320×568 | 300 → 107px（記分板 249 → 56） | 0 | 268px（47.2%）→ 461px（81.2%） |
+| 390×844 大字級 | 309 → 109px（記分板 258 → 58） | 181px | 354px（41.9%）→ 553px（65.5%） |
+
+- 四種尺寸都依序確認：往下捲 → 收合；點擊收合列 → 展開；往上再往下捲 → 再收合；回到頂部 → 展開。點擊展開時瀏覽器的捲動錨定把捲動位置下移約 168px（≈ 記分板高度差 167px），畫面內容不跳動。
+- 組合 A 的記分板（223px）比現行（#176 附錄 A 的 189px）高 34px，展開時內容區比現行更少（390×844 配點：現行 54%、組合 A 49.9%）；收合後兩者相同（約 69～70%）。
+- 截圖（390×844）：
+
+| 展開（頂部） | 收合（捲動後） | 點擊展開 | 再捲動收合 |
+|---|---|---|---|
+| ![](layout-combo-poc/r2/col-390-09-collapse-a-top.jpg) | ![](layout-combo-poc/r2/col-390-09-collapse-b-scrolled.jpg) | ![](layout-combo-poc/r2/col-390-09-collapse-c-tapped.jpg) | ![](layout-combo-poc/r2/col-390-09-collapse-d-rescrolled.jpg) |
+
+| 375×667 展開 | 375×667 收合 | 320×568 展開 | 320×568 收合 | 大字級 展開 | 大字級 收合 |
+|---|---|---|---|---|---|
+| ![](layout-combo-poc/r2/col-375-09-collapse-a-top.jpg) | ![](layout-combo-poc/r2/col-375-09-collapse-b-scrolled.jpg) | ![](layout-combo-poc/r2/col-320-09-collapse-a-top.jpg) | ![](layout-combo-poc/r2/col-320-09-collapse-b-scrolled.jpg) | ![](layout-combo-poc/r2/large-390-09-collapse-a-top.jpg) | ![](layout-combo-poc/r2/large-390-09-collapse-b-scrolled.jpg) |
+
+### 10.5 對比度（本輪新增配對）
+
+WCAG 相對亮度；`color-mix` 以 oklab 計算。文字 ≥4.5:1、非文字 ≥3:1。
+
+| 配對 | `standard` | `night` | `classic` | `scoreboard` |
+|---|---|---|---|---|
+| 便條紙本文 `--chalk`／`--panel` | 16.58 | 15.53 | 14.12 | 12.13 |
+| 期間・補足 `--dim`／`--panel` | 5.56 | 8.24 | 5.86 | 7.53 |
+| 年度標題 `--dim`／`--bg` | 5.30 | 9.01 | 5.18 | 8.94 |
+| 卡片外框／`--bg`（非文字） | 15.82 | 8.20 | 12.47 | 7.54 |
+| ★ 標籤 `--panel`／`--amber` | 7.43 | 6.56 | 7.99 | 8.64 |
+| 主要按鈕 白字／`--primary` | 6.18 | 8.22 | 8.31 | 7.72 |
+| 能力條填色／軌道 `--panel2`（非文字） | 5.32 | 5.77 | 6.34 | 7.49 |
+| 能力列按鈕字 `--chalk`／按鈕底 | 15.15 | 14.36 | 12.30 | 11.10 |
+| 現狀：色帶／`--bg`（非文字，參考） | — | 1.06 | — | 1.09 |
+| V1 分隔線 `--band-accent`／`--bg`（非文字） | — | 11.42 | — | 10.26 |
+| V2 分隔線／`--bg`・色帶（非文字） | — | 3.23・3.43 | — | 3.30・3.60 |
+| V3 色帶／`--bg`（非文字） | — | 1.23 | — | 1.56 |
+| V3 色帶上的文字・次要・強調 | — | 13.69・8.63・9.31 | — | 9.43・5.95・6.59 |
+
+V3 的色帶提亮後與底色仍只有 1.23／1.56:1，分界主要仍靠線；V1 最清楚，V2 剛過 3:1。
+
+### 10.6 已知問題與未涵蓋範圍
+
+- 「★」標籤以 CSS `::before` 呈現，讀屏可能讀出「★」或略過；正式實作需在 DOM 決定（例：見出し內加標籤元素與讀屏用文字）。金色事件同時有類別徽章（例：トレーニング）時的並排未出現在本生涯，未確認。
+- 收合列是注入的 `<header>` 點擊處理，不是按鈕：正式實作需可聚焦的按鈕、`aria-expanded`、鍵盤操作與 reduced motion。総合在收合列以注入的 span 複製顯示（`aria-hidden`）。分頁的 sticky 位置靠現行 `--board-height`（`navigation.js` 隨記分板高度更新），收合時分頁跟著上移。
+- 收合時記分板高度一次變化約 167px，未加過渡動畫；連續小幅捲動時的觸感未評估（只用滾輪與點擊實測，未在實機觸控上確認）。
+- 標題畫面：照片只在輸入區塊之外露出；標題帶 88% 不透明，在照片明亮處的文字對比未逐點量測。
+- 深色主題下便條紙為深色卡片（`--panel`），與頁面的區隔主要靠外框（8.20／7.54:1）。
+- 分享圖片只有靜態示意；實作需改 canvas 繪製，且繪製前要確保 Dela Gothic One、DotGothic16 已載入（現行 `readThemeFonts` 只讀主題字體）。
+- 未涵蓋：☰ 選單、表示設定、確認類對話框；マジカル星形背景與 #172 配色；實機（iOS Safari、Android Chrome）確認。
