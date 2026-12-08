@@ -1,0 +1,60 @@
+/* Genre POC: 野球漫画風 (R0, injected only; data-layout="manga", standard theme). Fixed ink palette from the canvas mockup; no DOM or copy changes. */
+:root[data-layout="manga"]{--m-ink:#111111;--m-paper:#FFFFFF;--m-red:#C8102E;--m-green:#1E7A4C;--m-dim:#555555;--m-tone:radial-gradient(#B8B8B8 1.2px,transparent 1.6px);--f-display:'Dela Gothic One',var(--sans)}
+[data-layout="manga"] body,[data-layout="manga"] #app{background:var(--m-paper)!important;color:var(--m-ink)}
+[data-layout="manga"] body::before,[data-layout="manga"] #start::before{display:none!important}
+
+/* board: black-ruled panel, screentone on 総合 */
+[data-layout="manga"] #board{background:var(--m-paper)!important;background-image:none!important;color:var(--m-ink);border:0!important;border-bottom:3px solid var(--m-ink)!important;box-shadow:none!important;padding-bottom:10px}
+[data-layout="manga"] #board #bd-name{font-family:var(--f-display);font-weight:400;font-size:24px;color:var(--m-ink)!important}
+[data-layout="manga"] #board #bd-name small{font-family:var(--sans);font-weight:900;font-size:12px;color:var(--m-paper)!important;background:var(--m-ink);padding:2px 7px;margin-left:8px;vertical-align:middle;border-radius:0}
+[data-layout="manga"] #board #bd-team,[data-layout="manga"] #board #bd-team .team-name{color:var(--m-ink)!important;background:none!important;border:0!important;font-weight:700}
+[data-layout="manga"] #board #board-menu-toggle{background:var(--m-paper)!important;border:2.5px solid var(--m-ink)!important;border-radius:0!important;color:var(--m-ink)!important;box-shadow:none!important}
+[data-layout="manga"] #board #bd-period{color:var(--m-ink)!important;font-weight:700}
+[data-layout="manga"] #lamps .lamp{color:var(--m-ink);font-weight:900}
+[data-layout="manga"] #lamps .lamp i{background:var(--m-ink)!important;box-shadow:none!important;border-radius:0!important}
+[data-layout="manga"] #bd-grid{gap:0!important;border:2.5px solid var(--m-ink);background:var(--m-paper)}
+[data-layout="manga"] #bd-grid .bd-cell{display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:flex-start;background:var(--m-paper)!important;border:0!important;border-left:2.5px solid var(--m-ink)!important;border-radius:0!important;box-shadow:none!important;padding:4px 8px}
+[data-layout="manga"] #bd-grid .bd-cell:first-child{border-left:0!important;background-image:var(--m-tone)!important;background-size:5px 5px!important}
+[data-layout="manga"] #bd-grid .bd-cell span{font-size:11px;font-weight:700;color:var(--m-ink)!important;background:var(--m-paper);padding:0 2px}
+[data-layout="manga"] #bd-grid .bd-cell b{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1.1;color:var(--m-ink)!important;background:var(--m-paper);padding:0 3px}
+[data-layout="manga"] #save-live,[data-layout="manga"] #save-live p{color:var(--m-ink)!important}
+[data-layout="manga"] #save-live button{background:var(--m-paper)!important;color:var(--m-ink)!important;border:2.5px solid var(--m-ink)!important;border-radius:0!important;box-shadow:none!important}
+
+/* tabs: thick underline */
+[data-layout="manga"] #main-nav,[data-layout="manga"] #player-tabs,[data-layout="manga"] #career-tabs{gap:0!important;background:var(--m-paper)!important;border:0!important;box-shadow:none!important;padding:0 14px!important}
+[data-layout="manga"] #main-nav button,[data-layout="manga"] #player-tabs button,[data-layout="manga"] #career-tabs button{border:0!important;border-bottom:5px solid transparent!important;border-radius:0!important;background:transparent!important;color:var(--m-dim)!important;box-shadow:none!important;font-weight:700}
+[data-layout="manga"] #main-nav button[aria-current="page"],[data-layout="manga"] #player-tabs button[aria-selected="true"],[data-layout="manga"] #career-tabs button[aria-selected="true"]{border-bottom-color:var(--m-ink)!important;color:var(--m-ink)!important;font-weight:900}
+
+/* event log: every event is a manga panel; gold events get speed lines behind a white caption box */
+[data-layout="manga"] #log .yr-head{font-family:'Rampart One',var(--f-display);font-size:22px;letter-spacing:.04em;color:var(--m-ink);text-align:left;margin:14px 0 6px;background:none!important}
+[data-layout="manga"] #log .yr-body{gap:10px!important}
+[data-layout="manga"] #log .card{background:var(--m-paper)!important;background-image:var(--m-tone)!important;background-size:7px 7px!important;border:3px solid var(--m-ink)!important;border-radius:0!important;box-shadow:none!important;padding:10px!important;animation:none}
+[data-layout="manga"] #log .card.gold{background-image:radial-gradient(circle at 70% 40%,#fff 0,#fff 22%,rgba(255,255,255,0) 58%),repeating-conic-gradient(from 0deg at 70% 40%,var(--m-ink) 0deg 1.1deg,#fff 1.1deg 6deg)!important;background-size:auto!important;padding-top:72px!important}
+[data-layout="manga"] #log .card>*{background:var(--m-paper);margin:0!important;padding:4px 10px!important;border-left:2.5px solid var(--m-ink);border-right:2.5px solid var(--m-ink)}
+[data-layout="manga"] #log .card>:first-child{border-top:2.5px solid var(--m-ink);padding-top:8px!important}
+[data-layout="manga"] #log .card>:last-child{border-bottom:2.5px solid var(--m-ink);padding-bottom:10px!important}
+[data-layout="manga"] #log .card>p[data-reader-period]{font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--m-red)}
+[data-layout="manga"] #log .card.good>p[data-reader-period]{color:var(--m-green)}
+[data-layout="manga"] #log .card>h4{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.25;color:var(--m-ink)}
+[data-layout="manga"] #log .card h4::before{display:none!important}
+[data-layout="manga"] #log .card details summary{color:var(--m-dim);font-weight:700}
+[data-layout="manga"] #log .career-review{background:var(--m-paper)!important;border:3px solid var(--m-ink)!important;border-radius:0!important;box-shadow:6px 6px 0 var(--m-red)!important}
+[data-layout="manga"] #log .career-review h2{font-family:var(--f-display);font-weight:400;font-size:26px}
+
+/* actions: black slab buttons with an offset red shadow */
+[data-layout="manga"] #act{background:var(--m-paper)!important;background-image:none!important;border-top:3px solid var(--m-ink)!important;box-shadow:none!important}
+[data-layout="manga"] .btn.main{background:var(--m-ink)!important;background-image:none!important;color:var(--m-paper)!important;border:3px solid var(--m-ink)!important;border-radius:0!important;box-shadow:5px 5px 0 var(--m-red)!important;font-weight:900;text-shadow:none!important}
+[data-layout="manga"] #act .btn:not(.main){background:var(--m-paper)!important;background-image:none!important;color:var(--m-ink)!important;border:2.5px solid var(--m-ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--m-ink)!important;font-weight:700}
+[data-layout="manga"] #al-rows{gap:8px!important}
+[data-layout="manga"] .abrow{background:var(--m-paper)!important;border:2.5px solid var(--m-ink)!important;border-radius:0!important;box-shadow:none!important}
+[data-layout="manga"] .abrow .nm{font-family:var(--f-display);font-weight:400}
+[data-layout="manga"] .abrow .val{font-family:var(--f-display);font-weight:400}
+[data-layout="manga"] .abrow .bar{border-radius:0!important;border:2px solid var(--m-ink);background:var(--m-paper)!important;background-image:var(--m-tone)!important;background-size:5px 5px!important}
+[data-layout="manga"] .abrow .bar i{border-radius:0!important;background:var(--m-ink)!important;background-image:none!important}
+[data-layout="manga"] .abrow [data-allocation-action]{border:2px solid var(--m-ink)!important;border-radius:0!important;color:var(--m-ink)!important;background:var(--m-paper)!important}
+[data-layout="manga"] #decision-jump{background:var(--m-paper)!important;border:2.5px solid var(--m-ink)!important;color:var(--m-ink)!important;border-radius:0!important;box-shadow:3px 3px 0 var(--m-ink)!important}
+
+/* fixes after first capture */
+[data-layout="manga"] #board #bd-name small{display:inline-block!important;width:auto!important;margin:4px 0 0 8px!important}
+[data-layout="manga"] #board #bd-team .team-badge{box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+[data-layout="manga"] #act[data-allocation-session] #al-btm{background:var(--m-paper)!important;border-top:3px solid var(--m-ink)!important}

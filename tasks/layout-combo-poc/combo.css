@@ -1,0 +1,126 @@
+/* Layout combo POC (R0, injected only). Component grammar here; colours come from the current theme tokens. */
+:root[data-layout="combo"]{
+  --band-bg:color-mix(in oklab,var(--chalk) 88%,black);--band-text:#f6f1e6;--band-dim:#c9c1b2;--band-accent:#f2c14e;--band-rule:color-mix(in oklab,var(--band-text) 22%,var(--band-bg));
+  --rule:color-mix(in oklab,var(--chalk) 28%,var(--bg));--ink:var(--chalk);
+  --f-display:'Dela Gothic One',var(--sans);--f-num:'DotGothic16',var(--mono);
+}
+:root[data-layout="combo"][data-theme="night"]{--band-bg:#05080d;--band-accent:#ffbd59}
+:root[data-layout="combo"][data-theme="scoreboard"]{--band-bg:#081a10;--band-accent:#f0c75e}
+:root[data-layout="combo"][data-theme="night"],:root[data-layout="combo"][data-theme="scoreboard"]{--rule:color-mix(in oklab,var(--chalk) 30%,var(--bg))}
+
+/* flat page: no photo layer, no glow */
+[data-layout="combo"] body{background:var(--bg)!important}
+[data-layout="combo"] body::before,[data-layout="combo"] #start::before{display:none!important}
+[data-layout="combo"] #app{background:var(--bg)!important}
+
+/* ---------- title (image 1) ---------- */
+[data-layout="combo"] #start .wrap{width:100%;max-width:none;padding:0 0 var(--space-2xl)}
+[data-layout="combo"] #start .home-title{max-width:none;min-height:0;text-align:left;align-items:stretch;background:var(--band-bg);color:var(--band-text);text-shadow:none;padding:28px 24px 22px;display:grid;grid-template-columns:1fr auto;column-gap:12px}
+[data-layout="combo"] #start h1{grid-column:1/-1;font-family:var(--f-display);font-weight:400;line-height:1.05;letter-spacing:0}
+[data-layout="combo"] #start h1 em{font-style:normal;display:flex;flex-direction:column;gap:6px}
+[data-layout="combo"] #start h1 em span:first-child{font-size:clamp(44px,12vw,64px);color:var(--band-text)}
+[data-layout="combo"] #start h1 em span:last-child{font-size:clamp(20px,5.5vw,28px);color:var(--band-accent)}
+[data-layout="combo"] #start .home-title #app-version{grid-column:2;grid-row:2;align-self:end;color:var(--band-dim)!important;font-family:var(--f-num);margin:0}
+[data-layout="combo"] #start .sub{grid-column:1/-1;margin:12px 0 0;color:var(--band-dim);font-size:var(--fs-sm);max-width:none}
+[data-layout="combo"] #start .home-controls,[data-layout="combo"] #start #home-settings,[data-layout="combo"] #start .browser-save-panel{max-width:560px;margin:0 auto;padding:20px 24px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+[data-layout="combo"] #start .field label{font-weight:700;color:var(--dim)}
+[data-layout="combo"] #start input{border:1.5px solid var(--ink)!important;border-radius:4px!important;background:var(--panel)!important;box-shadow:none!important}
+[data-layout="combo"] #start .random-name-button{border:1.5px solid var(--ink)!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important}
+[data-layout="combo"] .seg{gap:0!important;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:transparent!important;padding:0!important}
+[data-layout="combo"] .seg button{border:0!important;border-left:1px solid var(--rule)!important;border-radius:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;font-weight:700}
+[data-layout="combo"] .seg button:first-child{border-left:0!important}
+[data-layout="combo"] .seg button.on{background:var(--ink)!important;color:var(--bg)!important}
+[data-layout="combo"] #start #home-settings summary::before{color:var(--ink)}
+[data-layout="combo"] #start .start-information{max-width:560px;margin:24px auto 0;padding:16px 24px 0;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:4px 20px}
+[data-layout="combo"] #start .start-information .btn{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:44px;width:auto;color:var(--ink)!important;text-decoration:underline;text-underline-offset:4px;font-weight:500}
+[data-layout="combo"] #start .home-credit{margin:4px 0 0 24px;padding:0;background:none;text-align:left;color:var(--dim)}
+
+/* ---------- primary button: flat, solid ---------- */
+[data-layout="combo"] .btn.main{background:var(--primary)!important;background-image:none!important;border:0!important;border-radius:4px!important;box-shadow:none!important;color:var(--primary-button-text)!important;text-shadow:none!important}
+
+/* ---------- board (image 4 scoreboard band) ---------- */
+[data-layout="combo"] #board{background:var(--band-bg)!important;background-image:none!important;color:var(--band-text);border:0!important;box-shadow:none!important;padding-bottom:12px}
+[data-layout="combo"] #board #bd-name{font-family:var(--f-display);font-weight:400;color:var(--band-text)!important;font-size:26px;letter-spacing:.02em}
+[data-layout="combo"] #board #bd-name small{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--band-bg)!important;background:var(--band-accent);padding:1px 6px;border-radius:2px;margin-left:8px;vertical-align:middle}
+[data-layout="combo"] #board #bd-team,[data-layout="combo"] #board #bd-team .team-name{color:var(--band-dim)!important;background:none!important;border:0!important;font-weight:700}
+[data-layout="combo"] #board #board-menu-toggle{background:transparent!important;border:1px solid var(--band-rule)!important;border-radius:2px!important;color:var(--band-text)!important;box-shadow:none!important}
+[data-layout="combo"] #board #bd-period{color:var(--band-dim)!important}
+[data-layout="combo"] #board #bd-period b{font-family:var(--f-num);font-weight:400;color:var(--band-accent);font-size:1.15em}
+[data-layout="combo"] #lamps{display:inline-flex;gap:12px}
+[data-layout="combo"] #lamps .lamp:not(.on){display:inline-flex!important;opacity:.45}
+[data-layout="combo"] #lamps .lamp{color:var(--band-text);background:none!important;border:0!important;font-weight:700}
+[data-layout="combo"] #lamps .lamp.on i{background:#4cd07d!important;box-shadow:0 0 6px #4cd07d88}
+[data-layout="combo"] #lamps .lamp i{background:color-mix(in oklab,var(--band-text) 25%,var(--band-bg))!important}
+[data-layout="combo"] #bd-grid{gap:0!important;border:1px solid var(--band-rule);border-radius:0}
+[data-layout="combo"] #bd-grid .bd-cell{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:transparent!important;border:0!important;border-left:1px solid var(--band-rule)!important;border-radius:0!important;box-shadow:none!important;padding:6px 4px 8px}
+[data-layout="combo"] #bd-grid .bd-cell:first-child{border-left:0!important}
+[data-layout="combo"] #bd-grid .bd-cell span{color:var(--band-dim)!important;font-size:11px;border-bottom:1px solid var(--band-rule);padding-bottom:4px;margin-bottom:6px}
+[data-layout="combo"] #bd-grid .bd-cell b{font-family:var(--f-num);font-weight:400;font-size:24px;line-height:1.1;color:var(--band-text)!important}
+[data-layout="combo"] #bd-grid #bd-ovr{color:var(--band-accent)!important;font-size:30px}
+[data-layout="combo"] #bd-grid #bd-tj-gauge{font-size:18px}
+[data-layout="combo"] #save-live,[data-layout="combo"] #save-live p{color:var(--band-dim)!important;background:none!important;border-color:var(--band-rule)!important}
+[data-layout="combo"] #save-live button{background:transparent!important;color:var(--band-text)!important;border:1px solid var(--band-rule)!important;border-radius:2px!important;box-shadow:none!important}
+
+/* ---------- tabs (image 2) ---------- */
+[data-layout="combo"] #main-nav,[data-layout="combo"] #player-tabs,[data-layout="combo"] #career-tabs{gap:0!important;background:var(--bg)!important;border-bottom:3px solid var(--ink)!important;box-shadow:none!important;padding-bottom:0!important}
+[data-layout="combo"] #main-nav button,[data-layout="combo"] #player-tabs button,[data-layout="combo"] #career-tabs button{border:0!important;border-radius:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;font-weight:900;font-size:16px}
+[data-layout="combo"] #main-nav button[aria-current="page"],[data-layout="combo"] #player-tabs button[aria-selected="true"],[data-layout="combo"] #career-tabs button[aria-selected="true"]{background:var(--ink)!important;color:var(--bg)!important}
+
+/* ---------- event log (image 3 timeline) ---------- */
+[data-layout="combo"] #log .yr-head{text-align:left;letter-spacing:.08em;font-size:var(--fs-sm);color:var(--dim);border-bottom:2px solid var(--ink);padding:14px 0 6px;margin:0;background:none!important}
+[data-layout="combo"] #log .yr-body{gap:0!important}
+[data-layout="combo"] #log .card{display:grid;grid-template-columns:5.6em 1fr;column-gap:0;background:transparent!important;border:0!important;border-bottom:1px solid var(--rule)!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important;animation:none}
+[data-layout="combo"] #log .card>*{grid-column:2;padding-left:14px;border-left:1px solid var(--rule)}
+[data-layout="combo"] #log .card>p[data-reader-period]{grid-column:1;grid-row:1/span 9;border:0;padding:14px 8px 0 0;margin:0;font-weight:700;color:var(--ink);font-size:var(--fs-sm);line-height:1.4}
+[data-layout="combo"] #log .card>h4{margin:0;padding-top:12px;font-size:20px;font-weight:900;color:var(--ink)}
+[data-layout="combo"] #log .card>details{padding-bottom:12px}
+[data-layout="combo"] #log .card details summary{font-size:var(--fs-xs);color:var(--dim)}
+
+/* ---------- allocation: ruled rows (dice keep the current rounded pip icons) ---------- */
+[data-layout="combo"] #act{background:var(--bg)!important;background-image:none!important;box-shadow:none!important;border-top:3px solid var(--ink)!important}
+[data-layout="combo"] #act>.title{font-weight:900;color:var(--ink)}
+[data-layout="combo"] #al-rows{gap:0!important;border-top:1px solid var(--ink)}
+[data-layout="combo"] .abrow{background:transparent!important;border:0!important;border-bottom:1px solid var(--rule)!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+[data-layout="combo"] .abrow .val{font-family:var(--f-num);font-weight:400}
+[data-layout="combo"] .abrow .bar,[data-layout="combo"] .abrow .bar i{border-radius:0!important}
+[data-layout="combo"] .abrow .bar i{background:var(--ink)!important;background-image:none!important}
+[data-layout="combo"] .abrow [data-allocation-action]{border-radius:2px!important;border-color:var(--ink)!important;color:var(--ink)!important;background:transparent!important}
+[data-layout="combo"] #act .btn:not(.main){border-radius:4px!important;box-shadow:none!important;background:transparent!important;border:1.5px solid var(--ink)!important;color:var(--ink)!important}
+
+/* fixes after first capture */
+[data-layout="combo"] #board #bd-name small{display:inline-block!important;width:auto!important;margin:4px 0 0!important}
+[data-layout="combo"] #log .card>p[data-reader-period]{word-break:keep-all;overflow-wrap:anywhere}
+[data-layout="combo"] #board #bd-team .team-badge{box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+[data-layout="combo"] #log .career-review{background:transparent!important;border:0!important;border-top:3px double var(--ink)!important;border-bottom:3px double var(--ink)!important;border-radius:0!important;box-shadow:none!important;margin:12px 0!important;padding:12px 0!important}
+[data-layout="combo"] #log .career-review h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.3}
+[data-layout="combo"] #log .career-review h3{border-bottom:1px solid var(--rule);padding-bottom:2px}
+[data-layout="combo"] #log .card{grid-template-columns:4.9em 1fr}
+[data-layout="combo"] #log .card:has(table)>*{grid-column:1/-1;grid-row:auto;border-left:0;padding-left:0}
+[data-layout="combo"] #log .card:has(table)>p[data-reader-period]{padding-top:12px}
+[data-layout="combo"] #log .card{grid-template-columns:5.6em 1fr}
+[data-layout="combo"] #start .home-title{padding-inline:max(24px,calc((100% - 512px)/2))}
+[data-layout="combo"] #start .home-credit{margin:4px auto 0;max-width:512px;width:auto}
+[data-layout="combo"] #board{border-radius:0!important}
+[data-layout="combo"] #start .home-credit{max-width:560px;padding:0 24px!important;margin:4px auto 0;box-sizing:border-box}
+
+/* ---- PR #175 review (Claude.ai) tweaks, appended verbatim from combo-tweaks.css ---- */
+/* combo-tweaks (R0 POC, append after combo.css). 1: tabs underline only. 4: events without ◆, period column phase-only. */
+
+/* 1. tabs: no fill; selected = ink text + 3px primary underline; nav keeps a thin rule so it reads separate from the dark band */
+[data-layout="combo"] #main-nav,[data-layout="combo"] #player-tabs,[data-layout="combo"] #career-tabs{border-bottom:1px solid var(--rule)!important}
+[data-layout="combo"] #main-nav button,[data-layout="combo"] #player-tabs button,[data-layout="combo"] #career-tabs button{color:var(--dim)!important;font-weight:700;border-bottom:3px solid transparent!important;margin-bottom:-1px}
+[data-layout="combo"] #main-nav button[aria-current="page"],[data-layout="combo"] #player-tabs button[aria-selected="true"],[data-layout="combo"] #career-tabs button[aria-selected="true"]{background:transparent!important;color:var(--ink)!important;font-weight:900;border-bottom-color:var(--primary)!important}
+
+/* 4. events: drop the ◆ marker; event category moves to the period text colour */
+[data-layout="combo"] #log .card>h4::before{display:none!important}
+[data-layout="combo"] #log .card.gold>p[data-reader-period]{color:var(--amber)}
+[data-layout="combo"] #log .card.bad>p[data-reader-period]{color:var(--bad)}
+[data-layout="combo"] #log .card.good>p[data-reader-period]{color:var(--good)}
+[data-layout="combo"] #log .card.info>p[data-reader-period]{color:var(--blue)}
+/* period column fits one line once the year is dropped (needs DOM change; simulated in the capture script) */
+[data-layout="combo"] #log .card{grid-template-columns:5.4em 1fr}
+[data-layout="combo"] #log .card>p[data-reader-period]{white-space:nowrap;font-size:var(--fs-sm)}
+/* dark themes: --primary is under 3:1 on --bg (night 2.3, scoreboard 2.14), so the selected-tab underline uses --amber there */
+:root[data-layout="combo"][data-theme="night"] #main-nav button[aria-current="page"],:root[data-layout="combo"][data-theme="scoreboard"] #main-nav button[aria-current="page"],
+:root[data-layout="combo"][data-theme="night"] #player-tabs button[aria-selected="true"],:root[data-layout="combo"][data-theme="scoreboard"] #player-tabs button[aria-selected="true"],
+:root[data-layout="combo"][data-theme="night"] #career-tabs button[aria-selected="true"],:root[data-layout="combo"][data-theme="scoreboard"] #career-tabs button[aria-selected="true"]{border-bottom-color:var(--amber)!important}

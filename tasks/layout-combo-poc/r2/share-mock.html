@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>分享圖片示意（版面組合 POC 第二輪）</title>
+<!-- R0 static mock: the real share image is drawn on a canvas by docs/src/ui/share-image.js; CSS cannot restyle it.
+     Content is copied from the current image of seed blitz-poc-01 (infielder, 前田博光); only the layout grammar changes:
+     scoreboard band header, Dela Gothic One name, DotGothic16 numbers in a ruled stat strip. Colours = standard theme tokens. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#fff8f8;--panel:#fff;--panel2:#fbeaec;--edge:#d9a1aa;--chalk:#3a1017;--dim:#875d64;--amber:#a71930;--bad:#c62828;
+  --band-bg:color-mix(in oklab,#3a1017 88%,black);--band-text:#f6f1e6;--band-dim:#c9c1b2;--band-accent:#f2c14e;--band-rule:color-mix(in oklab,#f6f1e6 22%,var(--band-bg));
+  --rule:color-mix(in oklab,#3a1017 28%,#fff8f8);--sans:'Noto Sans JP',sans-serif;--mono:'IBM Plex Mono',monospace;--f-display:'Dela Gothic One',var(--sans);--f-num:'DotGothic16',var(--mono)}
+*{box-sizing:border-box;margin:0}
+body{background:#888;font-family:var(--sans);color:var(--chalk)}
+#card{position:relative;width:920px;background:var(--bg);border:4px solid var(--chalk)}
+.badge{position:absolute;top:10px;right:10px;background:#c62828;color:#fff;font:700 13px/1.4 var(--sans);padding:3px 10px;border-radius:4px}
+.band{background:var(--band-bg);color:var(--band-text);padding:26px 30px 20px}
+.band .kicker{color:var(--band-dim);font-size:13px}
+.band h1{font-family:var(--f-display);font-weight:400;font-size:46px;line-height:1.15;margin:6px 0 4px}
+.band .sub{color:var(--band-dim);font-size:15px}
+.band .sub b{font-family:var(--f-num);font-weight:400;color:var(--band-accent);font-size:17px}
+.chips{display:flex;gap:6px;margin-top:10px}
+.chips span{border:1px solid var(--band-rule);padding:1px 8px;font-size:12px;color:var(--band-text)}
+.chips span.bad{border-color:#ff8a80;color:#ffb4ab}
+.chips s{color:var(--band-dim)}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--band-rule);margin-top:16px}
+.strip div{display:flex;flex-direction:column;align-items:center;padding:6px 4px 8px;border-left:1px solid var(--band-rule)}
+.strip div:first-child{border-left:0}
+.strip span{font-size:11px;color:var(--band-dim);border-bottom:1px solid var(--band-rule);padding-bottom:3px;margin-bottom:5px;align-self:stretch;text-align:center}
+.strip b{font-family:var(--f-num);font-weight:400;font-size:26px;line-height:1.1}
+.strip div:nth-child(2) b{color:var(--band-accent)}
+main{padding:6px 30px 18px}
+section{border-top:3px double var(--chalk);padding:10px 0 8px;margin-top:10px}
+section:first-child{margin-top:4px}
+h2{font-size:13px;color:var(--dim);margin-bottom:4px}
+.eval{color:var(--amber);font-weight:700;font-size:16px}
+.eval i{font-style:normal;display:inline-block;background:var(--amber);color:var(--panel);border-radius:999px;padding:0 6px;margin-right:6px;font-size:12px;vertical-align:2px}
+table{border-collapse:collapse;width:100%;font-size:11.5px}
+th{color:var(--dim);font-weight:700;text-align:left;padding:2px 4px;border-bottom:1px solid var(--rule)}
+td{padding:2px 4px;font-family:var(--mono);font-weight:500;border-bottom:1px solid color-mix(in oklab,var(--rule) 45%,var(--bg))}
+td.t{font-family:var(--sans)}
+td.n,th.n{text-align:right}
+tr.hl td{color:var(--bad)}
+.vl{border-left:1px solid var(--chalk)}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;font-weight:700;color:var(--amber);font-size:15px}
+.money b{font-family:var(--f-num);font-weight:400;font-size:17px}
+footer{display:flex;justify-content:space-between;color:var(--dim);font:11px var(--mono);padding:0 30px 16px}
+</style>
+</head>
+<body>
+<div id="card">
+  <div class="badge">示意</div>
+  <div class="band">
+    <p class="kicker">野球人生シミュレーター・引退記念</p>
+    <h1>前田博光</h1>
+    <p class="sub">— ｜安打製造機｜<b>2026–2042</b>｜引退時<b>32</b>歳</p>
+    <div class="chips"><span>天才</span><span class="bad">スペランカー</span><span>小細工無用</span><span><s>一芸特化</s></span></div>
+    <div class="strip">
+      <div><span>年数</span><b>4</b></div><div><span>試合</span><b>311</b></div><div><span>打率</span><b>.313</b></div>
+      <div><span>本塁打</span><b>21</b></div><div><span>打点</span><b>166</b></div><div><span>OPS</span><b>.785</b></div>
+    </div>
+  </div>
+  <main>
+    <section><h2>通算評価</h2><p class="eval"><i>★</i>NPB 実績を残せず（評価点0・一軍成績の記録なし）</p></section>
+    <section><h2>通算成績</h2>
+      <table><tr><th></th><th class="n">年数</th><th class="n">試合</th><th class="n">打席</th><th class="n">打数</th><th class="n">安打</th><th class="n">本塁打</th><th class="n">打点</th><th class="n">盗塁</th><th class="n">四球</th><th class="n vl">打率</th><th class="n">出塁率</th><th class="n">長打率</th><th class="n">OPS</th><th class="n">守備貢献（推定）</th></tr>
+      <tr><td class="t">NPB育成</td><td class="n">4</td><td class="n">311</td><td class="n">1430</td><td class="n">1364</td><td class="n">427</td><td class="n">21</td><td class="n">166</td><td class="n">0</td><td class="n">63</td><td class="n vl">.313</td><td class="n">.343</td><td class="n">.442</td><td class="n">.785</td><td class="n">-48</td></tr></table></section>
+    <section><h2>通算タイトル（0 件）</h2></section>
+    <section><h2>キャリア年表（アマチュア成績）</h2>
+      <table><tr><th>年</th><th>年齢</th><th>チーム</th><th>成績</th></tr>
+      <tr><td>2026</td><td>16</td><td class="t">紀州智徳</td><td class="t">夏の地方大会：ベスト8、秋季地区大会：予選敗退</td></tr>
+      <tr><td>2027</td><td>17</td><td class="t">紀州智徳</td><td class="t">夏の地方大会：予選敗退、秋季地区大会：予選敗退</td></tr>
+      <tr><td>2028</td><td>18</td><td class="t">紀州智徳</td><td class="t">夏の地方大会：予選敗退</td></tr>
+      <tr><td>2029</td><td>19</td><td class="t">立教学院大学</td><td class="t">春季リーグ戦：予選敗退、秋季リーグ戦：予選敗退</td></tr>
+      <tr><td>2030</td><td>20</td><td class="t">立教学院大学</td><td class="t">春季リーグ戦：予選敗退、秋季リーグ戦：予選敗退</td></tr>
+      <tr><td>2031</td><td>21</td><td class="t">立教学院大学</td><td class="t">春季リーグ戦：予選敗退、秋季リーグ戦：予選敗退</td></tr>
+      <tr><td>2032</td><td>22</td><td class="t">立教学院大学</td><td class="t">春季リーグ戦：ベスト4、秋季リーグ戦：ベスト4</td></tr>
+      <tr><td>2033</td><td>23</td><td class="t">東都ガスブルーフレイム</td><td class="t">JABA地区大会：予選敗退、都市対抗地区予選：予選敗退、日本選手権地区最終予選：予選敗退</td></tr>
+      <tr class="hl"><td>2034</td><td>24</td><td class="t">東都ガスブルーフレイム</td><td class="t">リハビリ年・シーズン全休</td></tr>
+      <tr><td>2035</td><td>25</td><td class="t">東都ガスブルーフレイム</td><td class="t">JABA地区大会：予選敗退、都市対抗地区予選：予選敗退、日本選手権地区最終予選：予選敗退</td></tr>
+      <tr><td>2036</td><td>26</td><td class="t">東都エナジー</td><td class="t">JABA地区大会：予選敗退、都市対抗地区予選：予選敗退、日本選手権地区最終予選：予選敗退</td></tr>
+      <tr><td>2037</td><td>27</td><td class="t">東都エナジー</td><td class="t">JABA地区大会：予選敗退、都市対抗地区予選：予選敗退、日本選手権地区最終予選：予選敗退</td></tr>
+      <tr><td>2038</td><td>28</td><td class="t">東都エナジー</td><td class="t">JABA地区大会：ベスト8、都市対抗地区予選：予選敗退、日本選手権地区最終予選：予選敗退</td></tr></table></section>
+    <section><h2>キャリア年表（プロ成績）</h2>
+      <table><tr><th>年</th><th>年齢</th><th>チーム</th><th class="n">試合</th><th class="n">打席</th><th class="n">打数</th><th class="n">安打</th><th class="n">本塁打</th><th class="n">打点</th><th class="n">盗塁</th><th class="n">四球</th><th class="n vl">打率</th><th class="n">出塁率</th><th class="n">長打率</th><th class="n">OPS</th><th class="n">守備貢献（推定）</th></tr>
+      <tr class="hl"><td>2039</td><td>29</td><td class="t">広島レッドフィッシュ NPB育成</td><td class="n">43</td><td class="n">183</td><td class="n">175</td><td class="n">49</td><td class="n">0</td><td class="n">14</td><td class="n">0</td><td class="n">8</td><td class="n vl">.280</td><td class="n">.311</td><td class="n">.354</td><td class="n">.666</td><td class="n">-7</td></tr>
+      <tr><td>2040</td><td>30</td><td class="t">広島レッドフィッシュ NPB育成</td><td class="n">100</td><td class="n">533</td><td class="n">508</td><td class="n">156</td><td class="n">5</td><td class="n">56</td><td class="n">0</td><td class="n">24</td><td class="n vl">.307</td><td class="n">.338</td><td class="n">.421</td><td class="n">.759</td><td class="n">-15</td></tr>
+      <tr><td>2041</td><td>31</td><td class="t">広島レッドフィッシュ NPB育成</td><td class="n">100</td><td class="n">425</td><td class="n">406</td><td class="n">135</td><td class="n">13</td><td class="n">64</td><td class="n">0</td><td class="n">19</td><td class="n vl">.333</td><td class="n">.362</td><td class="n">.515</td><td class="n">.877</td><td class="n">-15</td></tr>
+      <tr><td>2042</td><td>32</td><td class="t">広島レッドフィッシュ NPB育成</td><td class="n">68</td><td class="n">289</td><td class="n">275</td><td class="n">87</td><td class="n">3</td><td class="n">32</td><td class="n">0</td><td class="n">12</td><td class="n vl">.316</td><td class="n">.343</td><td class="n">.436</td><td class="n">.779</td><td class="n">-11</td></tr></table></section>
+    <section class="money"><p>年俸・報酬 <b>3,922</b>万円</p><p>出来高 <b>51</b>万円</p><p>契約金・支度金 <b>290</b>万円</p><p>契約解除補償金 <b>0</b>円</p><p>スポンサー収入 <b>10</b>万円</p><p></p><p>生涯総収入 <b>4,273</b>万円</p></section>
+  </main>
+  <footer><span>seed: blitz-poc-01</span><span>2.7.2</span></footer>
+</div>
+</body>
+</html>

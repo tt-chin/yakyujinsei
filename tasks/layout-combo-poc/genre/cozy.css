@@ -1,0 +1,64 @@
+/* Genre POC: スローライフ風 (R0, injected only; data-layout="cozy", standard theme). Fixed palette from the canvas mockup; no DOM or copy changes. */
+:root[data-layout="cozy"]{--c-ground:#F4ECD6;--c-ink:#4A3B2A;--c-dim:#6E5B44;--c-paper:#FFFDF6;--c-rule:#EADFC6;--c-sun:#FFD66B;--c-leaf:#2F7A3A;--c-sand:#E3D6B4;--c-font:'Zen Maru Gothic',var(--sans)}
+[data-layout="cozy"] body,[data-layout="cozy"] #app{background-color:var(--c-ground)!important;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 10px,rgba(255,255,255,0) 10px 20px)!important;color:var(--c-ink)}
+[data-layout="cozy"] body::before,[data-layout="cozy"] #start::before{display:none!important}
+[data-layout="cozy"] #app *{font-family:var(--c-font)!important}
+
+/* board: round 総合 badge + pill stats */
+[data-layout="cozy"] #board{background:var(--c-ground)!important;background-image:none!important;color:var(--c-ink);border:0!important;box-shadow:none!important;padding-bottom:10px}
+[data-layout="cozy"] #board #bd-name{font-weight:900;font-size:21px;color:var(--c-ink)!important}
+[data-layout="cozy"] #board #bd-name small{font-size:12px;font-weight:700;color:var(--c-dim)!important;background:none;margin-left:8px}
+[data-layout="cozy"] #board #bd-team,[data-layout="cozy"] #board #bd-team .team-name{color:var(--c-dim)!important;background:none!important;border:0!important;font-weight:700}
+[data-layout="cozy"] #board #board-menu-toggle{width:48px;height:48px;border-radius:50%!important;background:#fff!important;border:3px solid var(--c-ink)!important;box-shadow:0 3px 0 var(--c-ink)!important;color:var(--c-ink)!important}
+[data-layout="cozy"] #board #bd-period,[data-layout="cozy"] #board #bd-period b{color:var(--c-ink)!important;font-weight:700}
+[data-layout="cozy"] #lamps .lamp{color:var(--c-dim);font-weight:700}
+[data-layout="cozy"] #lamps .lamp.on{color:var(--c-ink)}
+[data-layout="cozy"] #lamps .lamp i{background:#F29BB2!important;border:1px solid var(--c-ink);box-shadow:none!important}
+[data-layout="cozy"] #lamps .lamp:not(.on) i{background:var(--c-sand)!important}
+[data-layout="cozy"] #bd-grid{display:grid!important;grid-template-columns:84px 1fr!important;grid-auto-rows:auto;gap:6px 10px!important;align-items:center;border:0!important}
+[data-layout="cozy"] #bd-grid .bd-cell{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;background:#fff!important;border:2.5px solid var(--c-ink)!important;border-radius:999px!important;box-shadow:none!important;padding:3px 12px!important;grid-column:2}
+[data-layout="cozy"] #bd-grid .bd-cell:first-child{grid-column:1;grid-row:1/span 3;flex-direction:column-reverse;justify-content:center;width:84px;height:84px;box-sizing:border-box;padding:0!important;border:3px solid var(--c-ink)!important;border-radius:50%!important;background:var(--c-sun)!important;outline:2px dashed #A27C1F;outline-offset:-9px}
+[data-layout="cozy"] #bd-grid .bd-cell span{font-size:13px;font-weight:700;color:var(--c-ink)!important}
+[data-layout="cozy"] #bd-grid .bd-cell b{font-weight:900;font-size:15px;color:var(--c-ink)!important}
+[data-layout="cozy"] #bd-grid .bd-cell:first-child span{font-size:11px;font-weight:900}
+[data-layout="cozy"] #bd-grid .bd-cell:first-child b{font-size:30px;line-height:1}
+[data-layout="cozy"] #save-live,[data-layout="cozy"] #save-live p{color:var(--c-dim)!important}
+[data-layout="cozy"] #save-live button{background:#fff!important;color:var(--c-ink)!important;border:2.5px solid var(--c-ink)!important;border-radius:999px!important;box-shadow:0 3px 0 var(--c-ink)!important}
+
+/* tabs: pill segmented control */
+[data-layout="cozy"] #main-nav,[data-layout="cozy"] #player-tabs,[data-layout="cozy"] #career-tabs{margin:0 16px;padding:4px!important;gap:4px!important;background:var(--c-sand)!important;border:0!important;border-radius:999px!important;box-shadow:none!important}
+[data-layout="cozy"] #main-nav button,[data-layout="cozy"] #player-tabs button,[data-layout="cozy"] #career-tabs button{border:2.5px solid transparent!important;border-radius:999px!important;background:transparent!important;color:#5E4C37!important;box-shadow:none!important;font-weight:700}
+[data-layout="cozy"] #main-nav button[aria-current="page"],[data-layout="cozy"] #player-tabs button[aria-selected="true"],[data-layout="cozy"] #career-tabs button[aria-selected="true"]{background:#fff!important;border-color:var(--c-ink)!important;color:var(--c-ink)!important;font-weight:900}
+
+/* log: ruled note paper with a strip of tape, slightly tilted */
+[data-layout="cozy"] #log{padding:0 18px}
+[data-layout="cozy"] #log .yr-head{color:var(--c-dim);font-weight:700;margin:18px 0 8px;background:none!important}
+[data-layout="cozy"] #log .yr-body{gap:16px!important}
+[data-layout="cozy"] #log .card{position:relative;background-color:var(--c-paper)!important;background-image:repeating-linear-gradient(transparent 0 27px,var(--c-rule) 27px 28px)!important;background-position:0 40px!important;border:2.5px solid var(--c-ink)!important;border-radius:14px!important;box-shadow:none!important;padding:14px 16px 12px!important;transform:rotate(-.8deg);animation:none}
+[data-layout="cozy"] #log .card:nth-child(even){transform:rotate(.6deg)}
+[data-layout="cozy"] #log .card::after{content:'';position:absolute;left:50%;top:-10px;width:64px;height:18px;margin-left:-32px;background:rgba(140,200,220,.75);transform:rotate(3deg);pointer-events:none}
+[data-layout="cozy"] #log .card>p[data-reader-period]{font-size:12px;font-weight:700;color:var(--c-dim)}
+[data-layout="cozy"] #log .card>h4{font-weight:900;font-size:20px;color:var(--c-ink)}
+[data-layout="cozy"] #log .card h4::before{display:none!important}
+[data-layout="cozy"] #log .card details summary{color:var(--c-dim)}
+[data-layout="cozy"] #log .card p,[data-layout="cozy"] #log .card li{line-height:2}
+[data-layout="cozy"] #log .career-review{background:var(--c-paper)!important;border:2.5px solid var(--c-ink)!important;border-radius:14px!important;box-shadow:none!important}
+
+/* actions: chunky pills */
+[data-layout="cozy"] #act{background:var(--c-ground)!important;background-image:none!important;border-top:0!important;box-shadow:none!important}
+[data-layout="cozy"] .btn.main{background:var(--c-leaf)!important;background-image:none!important;color:#fff!important;border:3px solid var(--c-ink)!important;border-radius:999px!important;box-shadow:0 5px 0 var(--c-ink)!important;font-weight:900;text-shadow:none!important}
+[data-layout="cozy"] #act .btn:not(.main){background:#fff!important;background-image:none!important;color:var(--c-ink)!important;border:2.5px solid var(--c-ink)!important;border-radius:999px!important;box-shadow:0 3px 0 var(--c-ink)!important;font-weight:700}
+[data-layout="cozy"] #al-rows{gap:10px!important}
+[data-layout="cozy"] .abrow{background:#fff!important;border:2.5px solid var(--c-ink)!important;border-radius:16px!important;box-shadow:none!important}
+[data-layout="cozy"] .abrow .bar{border-radius:999px!important;background:var(--c-sand)!important;border:2px solid var(--c-ink)}
+[data-layout="cozy"] .abrow .bar i{border-radius:999px!important;background:var(--c-leaf)!important;background-image:none!important}
+[data-layout="cozy"] .abrow [data-allocation-action]{border:2px solid var(--c-ink)!important;border-radius:999px!important;color:var(--c-ink)!important;background:#FFF4D6!important}
+[data-layout="cozy"] #decision-jump{background:#fff!important;border:3px solid var(--c-ink)!important;color:var(--c-ink)!important;box-shadow:0 3px 0 var(--c-ink)!important}
+
+/* fixes after first capture */
+[data-layout="cozy"] #board #bd-name small{display:inline-block!important;width:auto!important;margin:4px 0 0 8px!important}
+[data-layout="cozy"] #board #bd-team .team-badge{box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+[data-layout="cozy"] #act[data-allocation-session] #al-btm{background:var(--c-ground)!important;border-top:0!important}
+/* the pill tab bar is inset; fill its sticky strip so scrolled content does not show at the sides */
+/* (box-shadow paints below the track; a z-index:-1 pseudo would paint over it) */
+[data-layout="cozy"] #main-nav{box-shadow:0 0 0 6px var(--c-ground),-16px 0 0 6px var(--c-ground),16px 0 0 6px var(--c-ground)!important}
