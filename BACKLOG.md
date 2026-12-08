@@ -38,7 +38,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 第2節仍有 **8項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 第2節仍有 **9項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -87,7 +87,7 @@
   - 完成條件：先起草必須保存的原件清單（A案，使用者核准，2026-11-28；文件，不改workflow），再確認容量與敏感路徑處理，接入並完成真實CI下載／還原驗證；不可用summary／log或hash代替原件。不得僅為本項重跑Full或刪除舊證據。
   - 依據：[保存缺口](docs/reviews/D2_G9_CI_EVIDENCE_ACCEPTANCE.md)、[分批限制](docs/reviews/LINUX_CI_FULL_1130_STABILITY_ACCEPTANCE.md)；[開發端決定](tasks/DEV_DECISIONS_2026-11-28.md) §2、[原件清單草案](tasks/D2_CI_MUST_PRESERVE_LIST.md)。
 
-### 2.6 版面改版（2項）
+### 2.6 版面改版（3項）
 
 - [ ] **UI-STAT-LAYOUT-01** — 第一批`MERGED_TO_DEV / PREVIEW_PENDING`（2.6.0，PR #164於2026-12-05由code owner合併，合併commit `ead4b75`；PR上沒有G1校對回覆的紀錄，結果待確認）；第二批`MERGED_TO_DEV / PREVIEW_PENDING`（2.7.0；E1～E9依建議核准，F1～F5實作中追加核准，使用者，2026-12-05；見[第二批計畫](tasks/STAT_LAYOUT_BATCH2_PLAN.md)；PR #165合併，合併commit `14ca04b`；分支最終SHA `c4b8379a7e90d4dbf39ffd0424f60a7ea4807e99`經[Tests #367](https://github.com/tt-chin/yakyujinsei/actions/runs/47510692440)手動Full 169 PASS／0 FAIL（`expected`／`acceptedPass` 169），合併commit本身未另跑Full；待Preview確認）。
   - 第一批（2.6.0）：桌機左欄與手機「能力・コンディション」的成績摘要、キャリア→年度別（≥1100px表格／以下C2卡片）已實作。本機（Brave）：相關單元／E2E與Quick（134 PASS，合併dev並升2.6.0後）通過；Full專用入口`game-view-dom-e2e`於合併後、`jersey`／`design-tokens-09`／`championship-intl --ui-only`／`hof-first-ballot`／`income-display`／`trait-display`／`contract-salary`於`e793fbe`前個別執行通過（第一批不需GitHub手動Full）。待辦：日文欄名母語校對（G1，審查人為code owner（使用者，2026-12-05），校對表貼於PR #164留言，合併前完成）、PR審查、Preview以iPhone Safari確認390／320px。
@@ -101,7 +101,15 @@
   - 現況：參考外部設計風格的配色主題 POC（[提案](tasks/THEME_STYLE_POC.md)）。基準dev `9a10c64`（2.7.2），本機注入主題CSS截圖、未改程式；候選`neon`、`blackgold`、`whiteboard`、`magical`，以現行`standard`／`night`對照。37組對比度規則：`neon`有4組未達，其餘三者（`whiteboard`、`magical`調整色值後）全數通過。
   - code owner決定（2026-12-05，PR #172留言，提案§7）：四套全部採用，保留現有主題，預設維持`standard`，玩家於「表示設定」切換。正式名稱與實作順序：①ホワイトボード（`whiteboard`）→②マジカル（`magical`，同意§6 A1～A3：主要按鈕漸層、Zen Maru Gothic、星形背景）→③黒金（`blackgold`，同意§6 A1：主要按鈕黑字）→④ネオン（`neon`）。
   - 完成條件：每套各一支實作PR，屬R2／MINOR（依合併順序採番）。各套：表示設定可切換、對比度規則全數通過、共有画像輸出確認、本機相關測試與Quick、Preview確認。`magical`另記錄字型載入方式，確認iPhone Safari、大字級、停用按鈕的可讀性及分享圖片輸出，並更新`CURRENT_SPEC.md`的主題token與字體規定；`neon`先修正POC中4組未達標的對比色值再加入。
+  - 順序：依PR #175決定6（[版面組合提案](tasks/LAYOUT_COMBO_POC.md) §7、§10.7），等UI-LAYOUT-COMBO-01版面定案後再接入四套配色並驗收。
   - 依據：[提案](tasks/THEME_STYLE_POC.md) §3（一覽）、§6（共通事項）、§7（決定）。
+
+- [ ] **UI-LAYOUT-COMBO-01** — `DECIDED / NOT_IMPLEMENTED`（2026-12-08）。
+  - 現況：版面組合POC（[提案](tasks/LAYOUT_COMBO_POC.md)，PR #175，合併commit `aa2dd1a`）。基準dev `8c20a63`（2.7.2），本機注入CSS／JS截圖、未改程式；第二輪在4主題、320／375／390px、PC、大字級與字型載入失敗下驗證（提案§10）。
+  - code owner決定（PR #175留言，提案§7）：主軸採組合A（記分板式頂部、填色分頁、現行圓角點數骰子、便條紙事件卡）；Dela Gothic One（Logo、選手名、引退標題）與DotGothic16（記分板數值）；球場照片只留標題畫面；ジャンル只取スローライフ的便條紙、能力列、膠囊按鈕，顏色隨主題；漫畫風、RPG風不加版面選項。
+  - 第二輪追加決定（2026-12-08，PR #175留言，提案§10.7）：深色主題採V1（2px強調色分隔線）；金色事件保留★膠囊標籤，以HTML元素呈現，讀屏讀「重要イベント」不讀星號；降低展開時記分板高度並保留捲動收合，390×844配點畫面展開時內容區至少回到現行54%。
+  - 完成條件：先提出實作計畫（分批與檔案範圍）經使用者核准；屬R2、MINOR（依合併順序採番）。收合改為可聚焦按鈕（`aria-expanded`、鍵盤、讀屏、reduced motion），320px與大字級不截字；★標籤與類別徽章並排驗收；記錄新字型載入方式與失敗備援；共有画像改canvas繪製並在繪製前確保字型已載入；4主題對比度規則全數通過；本機相關測試與Quick、PC／320／390px與大字級；Preview補驗☰選單、表示設定、確認對話框及iPhone Safari／Android Chrome觸控；更新`CURRENT_SPEC.md`的版面與字體規定。
+  - 依據：[提案](tasks/LAYOUT_COMBO_POC.md) §7（決定）、§10.4（收合實測）、§10.6（已知問題）、§10.7（追加決定）。
 
 ## 3. 文件與歷史索引
 
