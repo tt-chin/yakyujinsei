@@ -4,7 +4,7 @@
 // formatStat(), no two cells of a row overlap, every cell stays inside the image margins, numbers are right-aligned under
 // their header, the size stays in 9..13px (extreme totals must step down), and one vertical rule sits between the counts and
 // the rates, running from the header's top to the bottom of the value row's glyphs (textBaseline 'top'). Every text outside the band (from the section title to the next section title) is identical in text, position
-// and font to --baseline (default 5c5f281, the fixed-width table), which proves the image height and the rest are unchanged.
+// and font to --baseline (default 5c5f281, the fixed-width table), except that the footer must show each build's own version.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -16,6 +16,10 @@ import {intlColumns,formatStat} from '../docs/src/ui/stat-columns.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const baseline=arg('baseline')||'5c5f281574cc305f992b4eb9f922ee4e2ddc18da';
+const versions={current:(await import('../docs/src/config.js')).VERSION};
+const baselineConfig=execFileSync('git',['show',`${baseline}:docs/src/config.js`],{cwd:root,encoding:'utf8'});
+versions.baseline=baselineConfig.match(/^export const VERSION\s*=\s*['"](\d+\.\d+\.\d+)['"]/m)?.[1];
+assert.ok(versions.baseline,'fixed baseline declares a version');
 const PAD=34,TITLE='国際大会通算（日本代表・',NEXT='通算タイトル（';
 
 const hook=`\nwindow.__shareIntlTest={set:(count,stat)=>{S.intlCount=count;S.intlStat=stat;},image:async()=>{const out=document.createElement('div');document.body.appendChild(out);await shareImage([],out);return Boolean(out.querySelector('img'));}};`;
@@ -68,7 +72,14 @@ try{
     const cur=runs.current,band=bandOf(cur.ops),base=bandOf(runs.baseline.ops);
     assert.equal(cur.ops[band.start].text,TITLE+'3大会）');
     assert.deepEqual(cur.size,runs.baseline.size,label+': image size unchanged');
-    assert.deepEqual(outside(cur.ops,band),outside(runs.baseline.ops,base),label+': texts outside the 国際大会 band unchanged');
+    const currentOutside=outside(cur.ops,band),baselineOutside=outside(runs.baseline.ops,base);
+    const currentFooter=currentOutside.pop(),baselineFooter=baselineOutside.pop();
+    assert.equal(currentFooter?.text,versions.current,label+': current footer version');
+    assert.equal(baselineFooter?.text,versions.baseline,label+': baseline footer version');
+    assert.equal(currentFooter.x,cur.size.w-PAD,label+': footer version at right margin');
+    assert.equal(currentFooter.y,cur.size.h-40,label+': footer version at bottom margin');
+    assert.deepEqual({...currentFooter,text:baselineFooter.text},baselineFooter,label+': footer position and font unchanged');
+    assert.deepEqual(currentOutside,baselineOutside,label+': other texts outside the 国際大会 band unchanged');
     const cols=intlColumns(pos==='P'),texts=cur.ops.slice(band.start+1,band.end).filter(o=>o.k==='text'&&o.text!=='');
     const ys=[...new Set(texts.map(o=>o.y))];assert.equal(ys.length,2,label+': one header row and one value row');
     const [head,vals]=ys.map(y=>texts.filter(o=>o.y===y).sort((a,b)=>a.x-b.x));
@@ -91,7 +102,7 @@ try{
     checks++;
   }
   assert.deepEqual(errors,[]);assert.equal(checks,8);assert.equal(shrunk,4);
-  console.log(`share-image-intl-e2e: ${checks} checks PASS (1280/390 x P/IF x ordinary/extreme: intlColumns header/order, formatStat values, no overlap, inside margins, right-aligned, 9..13px with extreme totals stepping down, rule before rates; texts outside the band and image size identical to ${baseline})`);
+  console.log(`share-image-intl-e2e: ${checks} checks PASS (1280/390 x P/IF x ordinary/extreme; fixed baseline ${baseline}; each build's footer version verified)`);
 }catch(e){failure=e;}
 finally{server.closeAllConnections();server.close();await browser.close();}
 if(failure){console.error(failure.stack);process.exit(1);}process.exit(0);
