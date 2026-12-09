@@ -51,8 +51,27 @@ try{
       const env=reportEnv(),id=key(),before=deliveries.length,original=globalThis.fetch;
       globalThis.fetch=async(...args)=>{if(mode==='rejected')return Response.json({success:false,errors:[{code:10102}]},{status:403});if(mode==='timeout')throw Error('NETWORK_UNKNOWN');return original(...args);};
       if(mode==='ackLost')sql(env).fail=(text,phase)=>{if(text.startsWith('UPDATE bug_reports SET notification_state=?')&&phase==='before')throw Error('ACK_STORAGE_FAILED');};
-      const received=await request(env,{id});assert.equal(received.status,200);assert.equal((await received.json()).receipt,'BUG-0001');const state=sql(env).rows('SELECT notification_state FROM bug_reports')[0].notification_state;assert.equal(state,mode==='rejected'?'failed':mode==='timeout'?'unknown':'sending');
+      const received=await request(env,{id});assert.equal(received.status,200);assert.equal((await received.json()).receipt,'BUG-0001');
+      const row=sql(env).rows('SELECT notification_state,notification_error FROM bug_reports')[0];
+      assert.equal(row.notification_state,mode==='rejected'?'failed':mode==='timeout'?'unknown':'sending');
+      assert.equal(row.notification_error,{rejected:'MAIL_REJECTED_403_10102',timeout:'MAIL_REQUEST_FAILED',ackLost:null}[mode]);
       sql(env).fail=null;await request(env,{id});assert.equal(deliveries.length,before+(mode==='ackLost'?1:0));globalThis.fetch=original;sql(env).close();
+    }
+  });
+  await test('mail diagnostics keep only safe codes for ambiguous responses',async()=>{
+    for(const [reply,expected] of [
+      [()=>{throw new DOMException('private detail','TimeoutError');},'MAIL_TIMEOUT'],
+      [()=>new Response('private detail',{status:502}),'MAIL_RESPONSE_INVALID_502'],
+      [()=>Response.json({success:false,errors:[{code:10205},{code:'private detail'}]},{status:503}),'MAIL_HTTP_ERROR_503_10205'],
+      [()=>Response.json({success:true}),'MAIL_ACK_MISSING_200'],
+      [()=>Response.json({success:true,result:{message_id:'provider-id',queued:[]}}),'MAIL_OUTCOME_MISSING_200']
+    ]){
+      const env=reportEnv(),original=globalThis.fetch;
+      globalThis.fetch=reply;
+      try{
+        assert.equal((await request(env)).status,200);
+        assert.deepEqual(sql(env).rows('SELECT notification_state,notification_error FROM bug_reports').map(row=>[row.notification_state,row.notification_error]),[['unknown',expected]]);
+      }finally{globalThis.fetch=original;sql(env).close();}
     }
   });
   await test('administrator retry is authenticated, failed-only, and unknown requires reconciliation',async()=>{

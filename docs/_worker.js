@@ -81,16 +81,24 @@ export async function notifyReport(db,env,id,fetcher=fetch){
   if(env.BUG_REPORT_EMAIL_MODE==='mock'&&env.BUG_REPORT_ENV==='preview'){await finish('simulated','PREVIEW_MOCK');return;}
   let message;
   try{message=notificationMessage(row,env);if(!/^[a-f0-9]{32}$/i.test(env.BUG_REPORT_EMAIL_ACCOUNT_ID||'')||!env.BUG_REPORT_EMAIL_TOKEN)throw Error('MAIL_CONFIG');}catch{await finish('failed','MAIL_CONFIG');return;}
+  const signal=AbortSignal.timeout(20_000);
   let result;
-  try{result=await fetcher(`https://api.cloudflare.com/client/v4/accounts/${env.BUG_REPORT_EMAIL_ACCOUNT_ID}/email/sending/send`,{method:'POST',headers:{Authorization:'Bearer '+env.BUG_REPORT_EMAIL_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(message),signal:AbortSignal.timeout(20_000),redirect:'error'});}catch{await finish('unknown','DELIVERY_UNCONFIRMED');return;}
-  let data;try{data=await result.json();}catch{await finish('unknown','DELIVERY_UNCONFIRMED');return;}
-  if(result.ok&&data.success===true&&typeof data.result?.message_id==='string'){
+  try{result=await fetcher(`https://api.cloudflare.com/client/v4/accounts/${env.BUG_REPORT_EMAIL_ACCOUNT_ID}/email/sending/send`,{method:'POST',headers:{Authorization:'Bearer '+env.BUG_REPORT_EMAIL_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(message),signal,redirect:'error'});}catch(error){
+    await finish('unknown',signal.aborted||error?.name==='TimeoutError'?'MAIL_TIMEOUT':'MAIL_REQUEST_FAILED');return;
+  }
+  let data;
+  try{data=await result.json();}catch{
+    await finish('unknown',(signal.aborted?'MAIL_RESPONSE_TIMEOUT_':'MAIL_RESPONSE_INVALID_')+result.status);return;
+  }
+  const codes=Array.isArray(data?.errors)?data.errors.map(error=>error?.code).filter(code=>Number.isSafeInteger(code)&&code>0).slice(0,3):[];
+  const diagnostic=(stage)=>[stage,result.status,...codes].join('_');
+  if(result.ok&&data?.success===true&&typeof data.result?.message_id==='string'){
     const matches=value=>typeof value==='string'&&value.toLowerCase()===env.BUG_REPORT_EMAIL_TO.toLowerCase();
     const accepted=[...(data.result.delivered||[]),...(data.result.queued||[])].some(matches),rejected=[...(data.result.permanent_bounces||[]),...(data.result.suppressed_recipients||[])].some(matches);
-    await finish(accepted?'sent':rejected?'failed':'unknown',accepted?null:rejected?'RECIPIENT_REJECTED':'DELIVERY_UNCONFIRMED',data.result.message_id.slice(0,512));return;
+    await finish(accepted?'sent':rejected?'failed':'unknown',accepted?null:diagnostic(rejected?'RECIPIENT_REJECTED':'MAIL_OUTCOME_MISSING'),data.result.message_id.slice(0,512));return;
   }
-  const rejected=result.status>=400&&result.status<500&&data.success===false;
-  await finish(rejected?'failed':'unknown',rejected?'MAIL_REJECTED_'+result.status:'DELIVERY_UNCONFIRMED');
+  const rejected=result.status>=400&&result.status<500&&data?.success===false;
+  await finish(rejected?'failed':'unknown',diagnostic(rejected?'MAIL_REJECTED':result.ok?'MAIL_ACK_MISSING':'MAIL_HTTP_ERROR'));
 }
 async function accepted(db,env,row){
   // Never re-send sending/unknown/sent mail after a lost response or D1 ACK.
