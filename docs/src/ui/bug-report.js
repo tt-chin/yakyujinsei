@@ -1,7 +1,6 @@
 import {VERSION} from '../config.js';
 import {lockBackground,watchScrollPosition} from './information-dialog.js';
 
-export const BUG_REPORT_X_URL='https://x.com/dog_cat_150/status/2108694851286122963?a=2e3RG90AIYfT3G0SNBs&s=20';
 const node=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;};
 
 // Private form memory only. No game mutations, URL reads, save writes or career RNG.
@@ -21,7 +20,6 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
   const trap=node('input');trap.type='hidden';trap.name='website';form.append(trap);
   const status=node('p','bug-report-status');status.id='bug-report-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');form.append(status);
   const fresh=node('button',null,'新しい報告を書く');fresh.type='button';fresh.hidden=true;fresh.id='bug-report-new';form.append(fresh);
-  const x=node('a','bug-report-x','Xで報告する ↗');x.href=BUG_REPORT_X_URL;x.target='_blank';x.rel='noopener noreferrer';form.append(x);
   const track=node('div','information-scroll-track'),thumb=node('div','information-scroll-thumb');track.hidden=true;track.setAttribute('aria-hidden','true');track.append(thumb);viewport.append(form);frame.append(viewport,track);
   const footer=node('footer','information-footer'),close=node('button',null,'閉じる'),send=node('button',null,'送信する');close.type='button';close.id='bug-report-close';send.type='submit';send.id='bug-report-send';send.setAttribute('form',form.id);footer.append(node('p','bug-report-attachment-note','ゲームのバージョンとシードは、報告に自動で添付されます。'),close,send);dialog.append(header,frame,footer);document.body.append(dialog);
   let unlock,unwatch,opener,context,challenge=null,busy=false,uncertain=false,completed=false,attempt=null;

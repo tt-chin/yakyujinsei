@@ -102,7 +102,7 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.equal([...ply01Rules.join('\n').matchAll(/var\((--space-[\w-]+)\)/g)].map(x=>x[1]).filter(isSpace).length,5,'PLY-01 spacing sites');
   const report=styles['bug-report.css'];
   const reportSpacing=[...report.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
-  assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm','--space-lg','--space-xs'],'bug report uses seven shared spacing sites after removing the metadata rows');
+  assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm'],'bug report uses five shared spacing sites');
   assert.deepEqual(reportSpacing.filter(n=>!(n in rootTokens)),[],'undefined bug report spacing token');
   const guide=styles['guide.css'];
   const guideSpacing=[...guide.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]);

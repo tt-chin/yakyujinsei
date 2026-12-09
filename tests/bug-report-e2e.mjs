@@ -9,7 +9,6 @@ import worker from '../docs/_worker.js';
 import {reportEnv} from './support/bug-report-env.mjs';
 import {instrumentRng} from './support/rng-instrument.mjs';
 import {VERSION} from '../docs/src/config.js';
-import {BUG_REPORT_X_URL} from '../docs/src/ui/bug-report.js';
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const root=path.resolve(fileURLToPath(new URL('../docs/',import.meta.url))),output=path.resolve('test-results/bug-report');
@@ -72,7 +71,7 @@ try{
     await p.locator('#bug-report-description').fill('画面の表示がおかしい '+width);await p.locator('#bug-report-reproduction').fill('1. メニュー\n2. 報告');
     await p.locator('#bug-report-email').fill('invalid');const postBefore=posts;await p.locator('#bug-report-send').click();check(posts===postBefore,'invalid Email never posts');
     await p.locator('#bug-report-email').fill(width===1280?'player@example.invalid':'');
-    check(await report.locator('.bug-report-x').getAttribute('href')===BUG_REPORT_X_URL,'X link stays static after editing the form');
+    check(await report.getByRole('link',{name:/Xで報告する/}).count()===0,'reports use the in-game form only');
     check(await p.locator('#bug-report input[type=file], #bug-report .bug-report-attachment').count()===0,'no attachment controls');
     for(const theme of ['standard','classic','night','scoreboard']){
       await p.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-scale','1.2');},theme);
