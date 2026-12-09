@@ -174,7 +174,7 @@
    - ↓ 跳轉按鈕蓋住「確定」、PC 標頭的校名排在中間：dev 也一樣，屬既有行為。
 4. ~~更新 BACKLOG UI-LAYOUT-COMBO-01 的狀態~~：完成（12-10，`IMPLEMENTING`）。
 5. ~~commit、push、PR~~：完成（`069be6b`，PR #177）；截圖以 PR 留言附件上傳。
-6. Full #1 FAIL（見上），修正後 commit、push，重新觸發 Full #2（使用者指定由代理觸發）；結果待確認後留言到 PR #177。
+6. ~~Full~~：Full #1 FAIL（見上）。修正 commit `d5a5fae` 後，Full #2（run 48361446793，使用者指定由代理觸發）PASS：aggregate `{"status":"PASS","expected":172,"acceptedPass":172,"issues":[]}`。結果已留言到 PR #177。
 7. Preview（合併 dev 後）：☰ 選單、表示設定、確認對話框、iPhone Safari／Android Chrome 的觸控收合與捲動位置。
 
 **向使用者說明的已知事項**
