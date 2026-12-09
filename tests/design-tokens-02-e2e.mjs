@@ -24,7 +24,9 @@ const oldLabel=(color,badge)=>`<span style="color:${color}; ${badge?'background:
 const badges={
   colored:[oldDot('#AA0000')+oldLabel('#AA0000',true),'<span class="team-badge-dot" style="--team-color:#AA0000"></span><span class="team-name team-badge" style="--team-color:#AA0000">球団</span>'],
   white:[oldDot('#cccccc')+oldLabel('#000000',true),'<span class="team-badge-dot is-white"></span><span class="team-name team-badge is-white">球団</span>'],
-  plain:[oldLabel('var(--amber)',false),'<span class="team-name">球団</span>'],
+  // UI-LAYOUT-COMBO-01 (2.8.0): on the dark scoreboard band the plain team name is --band-accent, not --amber
+  // (standard --amber on --band-bg is about 1.5:1). Badges are unchanged.
+  plain:[oldLabel('var(--band-accent)',false),'<span class="team-name">球団</span>'],
 };
 const tags={
   standard:['','tag'],

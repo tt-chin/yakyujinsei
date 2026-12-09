@@ -1,6 +1,14 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.8.0｜2026/12/09",
+    "lines": [
+      "- 上部の選手情報をスコアボード風のデザインに変更しました。",
+      "- スマートフォンでは、下へスクロールすると上部の選手情報が1行にたたまれ、画面を広く使えます。",
+      "- 球場写真はホーム画面だけに表示し、プレイ中はテーマの背景色にしました。"
+    ]
+  },
+  {
     "title": "2.7.2｜2026/12/05",
     "lines": [
       "- 恋愛・結婚イベントの文章を、より自然な日本語に見直しました。"

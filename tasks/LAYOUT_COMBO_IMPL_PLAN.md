@@ -1,6 +1,6 @@
 # UI-LAYOUT-COMBO-01 實作計畫（2026-12-09）
 
-狀態：**第一批已核准（D1～D5 依建議，使用者，2026-12-09）**；第二、三批另提計畫。依據 [版面組合提案](LAYOUT_COMBO_POC.md) §7（決定）、§10（第二輪 POC）、§10.7（追加決定）與 [BACKLOG](../BACKLOG.md) UI-LAYOUT-COMBO-01。基準 dev `5247468`（2.7.2）。
+狀態：**第一批已核准（D1～D5 依建議，使用者，2026-12-09），實作中（進度見 §5.1）**；第二、三批另提計畫。依據 [版面組合提案](LAYOUT_COMBO_POC.md) §7（決定）、§10（第二輪 POC）、§10.7（追加決定）與 [BACKLOG](../BACKLOG.md) UI-LAYOUT-COMBO-01。基準 dev `5247468`（2.7.2）。
 
 ## 1. 分批
 
@@ -85,6 +85,84 @@
 - **Full 實行が必要（GitHub 手動・未實行）**：Full 專用的 DOM 比對投影有變更，合併前請在 GitHub 手動執行 Full。
 - 截圖：4 主題 × 390／375／320 × 一般／大字級、PC 1280×800；收合前後；字型讀入失敗。逐張檢視後附於 PR。
 - Preview：iPhone Safari、Android Chrome 實機確認觸控收合、捲動位置不跳動；☰ 選單、表示設定、確認對話框在新記分板下正常（§10.7 第 4 點）。
+
+## 5.1 第一批實作進度（2026-12-09～10，未 commit）
+
+實作與測試修改都在 `feat/layout-combo-batch1` 的工作區，尚未 commit。本節記錄對話中的追加決定與待辦，供下一個對話接手。
+
+**實作中追加的決定（使用者核准，2026-12-09 對話）**
+
+- **對齊事件（方案 A）**：遊戲把新內容對齊到分頁下緣的兩處捲動（`decision-presentation.js` 的 `reveal()`，以及選擇後的 `scrollIntoView`）會送出 `yakyujinsei:content-aligned` 事件（`detail.node`）。這次捲動如果造成收合，`board-collapse.js` 會讓該內容和縮小後的分頁下緣保持原本的間距；一般捲動仍維持「本文不跳動」（§3.3）。
+  - 原因：只保持本文不動時，季末まとめ的標題會落在分頁下方約 150px，破壞既有的對齊（`season-summary-e2e` FAIL）。
+  - 不採用的方案：B（收合時一律讓本文跟著上移）違反「不跳動」；C（以標題位置推測）可能誤判。
+- **測試前置條件**：手機收合時，記分板內的控制項（年俸格 `#salary-detail-trigger`、含 ★ 的位置列）會隱藏，真實使用者也要先展開。
+  - 新增 `tests/support/board-collapse.mjs` 的 `expandBoard(page)`：先等 3 個 rAF，讓遊戲已排定的捲動和它造成的收合先完成；收合時按 `#board-collapse` 展開並等 2 個 rAF；已展開或舊版頁面則不做任何事。
+  - 先等 3 個 rAF 的原因（12-10 查診確認）：`payAndCheck` 後畫面在頁首重繪，下一個 frame 遊戲才捲到底、再下一個 frame 才收合；立刻判斷會誤認為「已展開」，`contract-salary-e2e` 的 `ui-paid-320/390` 6 個情境因此點擊 timeout。
+  - 10 支測試在使用這些控制項之前先呼叫它（斷言不改）：contract-salary、design-tokens-09、display-preferences、draft-income、event-system、global-contract-market、income-display、npb-return、salary-detail-posting-fee、npb-fa-registration。
+- **design-tokens-02 期待值**：記分板上沒有徽章的球隊名，期待色由 `--amber` 改為 `--band-accent`（標準主題的 amber 在 `--band-bg` 上約 1.5:1）。徽章不變。
+
+**實作中修正的問題**
+
+- 數字格不設固定字級，沿用 `game-shell.css` 依寬度縮放的字級，只換字型；否則 320px 時年俸 123,456,789 會溢出（`injury-risk-e2e`）。
+- 深色主題的 2px 分隔線從記分板下內距扣除，四個主題的記分板高度相同（390×844 本文佔比約 54.3%）。
+- reviewer 指出的三點：
+  - 鎖背景的對話框（`lockBackground` 把 body 設為 fixed）期間不判斷收合。
+  - 收合按鈕在頂端以 `visibility:hidden` 保留欄寬，避免長名字在 320px 換行造成高度跳動。
+  - 桌機「不收合」的 E2E 原本會空轉通過，已改成真的捲動視窗後再檢查。
+- 收合列的名字縮小一級（`--fs-2xl`）並允許換行，不截字。
+- **選擇後標題對齊（12-10，使用者核准修正）**：`--game-header-height`（= `html` 的 `scroll-padding-top`）原本只由 ResizeObserver 更新，而 ResizeObserver 在該 frame 的 rAF 之後才回報。先手動展開記分板、再選會重繪的選項（「NPBドラフトへ」「社会人野球へ」）時，收合和選擇後的 `scrollIntoView` 落在同一個 frame，標題停在展開時的高度（137～160px，正常為 −7px）。
+  - 修正：`initBoardCollapse` 新增 `onHeightChange`，切換收合 class 後立即呼叫；`navigation.js` 傳入 `syncBoardHeight`。
+  - 一般選擇原本就對齊正確（實測與 dev 同為 −7／−8px）；reviewer 推測的「一般選擇也會錯位」不成立。
+  - `board-collapse-e2e` 新增「選擇後對齊」情境（320×568 大字級、固定 seed）：
+    - 先在已收合時做一次選擇，取得基準距離；之後每次選擇前展開記分板。收合狀態以點擊當下的 capture listener 記錄。
+    - 選擇造成收合時：頁面仍可捲動，標題距離要等於基準 ±2px；已在頁尾則不可高於基準。
+    - 必須在可捲動狀態檢查到「NPBドラフトへ」，因為頁尾的判斷看不出這個錯誤；內容變動使它移到頁尾時，測試會 FAIL，需改用其他會重繪的選擇。修正後「社会人野球」的選擇都落在頁尾，所以不用它們把關。
+  - `board-collapse.test` 加上 `onHeightChange:syncBoardHeight` 的原始碼檢查。
+
+**收合規則補充（已寫入 CURRENT_SPEC 2.8.0 節）**
+
+- 會讓記分板保持展開或不判斷收合的情況：
+  - 頂端 4px 以內。
+  - 焦點在記分板內（按鈕以外）。
+  - 對話框鎖背景期間。
+  - 切換後 2 個 rAF 內（不把錨定造成的捲動當成使用者捲動）。
+- 用按鈕展開後，往下捲超過 24px 會再收合。
+- 收合後如果會落在頂端，就停在 5px，以免立刻又展開。
+- 有焦點的按鈕在頂端也不隱藏。
+
+**驗證狀態（本機）**
+
+- Quick（12-10，對齊修正後）：138 PASS、0 FAIL（以 `summary.json` 確認）。
+- `board-collapse-e2e`：30 個情境 PASS（含選擇後對齊）。
+- 負向控制：先前 16 個全部如預期失敗。12-10 追加 4 個，也都如預期 FAIL：
+  - 拿掉 `onHeightChange()` 呼叫：在「NPBドラフトへ」失敗，137px 對 −7px。
+  - 拿掉呼叫，且只檢查換季選擇：在「社会人野球へ」失敗，160px 對 −7px。
+  - 取得基準後一律視為頁尾：在「NPBドラフトへ 可捲動」的把關條件失敗。
+  - 一律視為頁尾（含基準）：取不到基準而失敗。
+- 受影響的個別入口：season-summary、design-tokens-02、npb-fa-registration、injury-risk、ui-redesign-decision 個別 PASS；draft-income 已併入上述 Quick。
+- 9 支 Full 專用入口個別執行，全部 exit 0（12-10，`expandBoard` 修正後，以 Brave 執行）：contract-salary（381/0）、design-tokens-09、display-preferences、event-system、global-contract-market `--quick`、income-display、npb-return、salary-detail-posting-fee、game-view-dom（對齊修正後再跑一次 PASS）。
+  - `display-preferences-e2e` 的參數是 `--only-seed=yakyo-test-001,jp3-infielder-01 --baseline=<origin/main SHA>`。測試內建的預設 baseline `8dd244b` 缺少 `docs/src/engine/ability-evaluation-policy.js`，不加 `--baseline` 直接執行會在 git show 當掉；runner 會傳 `origin/main`，Quick／Full 不受影響。
+
+**待辦**
+
+1. ~~重跑 9 支 Full 專用入口~~：完成（見上）。
+2. ~~reviewer 再審~~：完成。對齊事件、`expandBoard`、標題對齊修正與新測試都已審查並處理。未處理的 nit 記錄於下方已知事項。
+3. ~~截圖並逐張檢視~~：完成（12-10）。共 54 張（48 + PC 4 + 字型讀取失敗 2），存於 `.claude/reports/layout-combo-batch1/`（不 commit），沒有發現這次造成的問題，console 錯誤 0。
+   - 名字在 1 倍像素密度下看起來糊，3 倍密度下清楚。
+   - ↓ 跳轉按鈕蓋住「確定」、PC 標頭的校名排在中間：dev 也一樣，屬既有行為。
+4. ~~更新 BACKLOG UI-LAYOUT-COMBO-01 的狀態~~：完成（12-10，`IMPLEMENTING`）。
+5. commit（不加 trailer；`tests/support/board-collapse.mjs` 尚未被 git 追蹤，commit 時要一併加入）；push 與開 PR 前先詢問使用者。
+6. Full 實行が必要（GitHub 手動・未実行）。
+
+**向使用者說明的已知事項**
+
+- 既有問題：Chromium 中鍵盤焦點落在 sticky 標頭控制項時會捲回頁首，dev 的 ☰ 也一樣。
+- 320px 投手在點按展開後，記分板約 205px。
+- 收合時隱藏日常存檔通知（「セーブせずに続ける」仍顯示）；寬度小於 360px 時隱藏段階燈。
+- reviewer 的 nit，未處理：
+  - 對齊事件在沒有實際捲動時也會送出，留下約 33ms 的窗口；此時使用者捲動造成收合，本文會移動。
+  - 收合後 2 個 frame 內如果又有遊戲捲動，間距修正會拉回第一個目標的位置。
+  - FA 市場（`fa-market-presentation.js:48`）和引退畫面（`career-retirement.js:320`）也會對齊到標頭下緣，但不送出對齊事件。這超出方案 A 的範圍。
 
 ## 6. 第一批不做
 

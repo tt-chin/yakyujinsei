@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {expandBoard} from './support/board-collapse.mjs';
 import {harness} from './support/stage6-browser.mjs';
 import {injectOverlayHook} from './support/overlay-hook.mjs';
 
@@ -34,6 +35,7 @@ try{
    const probe=()=>p.evaluate(()=>window.__npbUi.probe());
    for(const used of [false,true]){
     await fixture({used,total:used?12:8,progress:4});
+    await expandBoard(p);
     const header=await p.locator('#bd-name').innerText();assert.ok(!header.includes('発展途上型'));assert.ok(header.includes('★'));assert.ok(!/[·・]\s*★/.test(header));
     const before=await probe();assert.equal(before.type,'発展途上型');assert.equal(before.stage,'FA');
     await p.evaluate(()=>window.__npbUi.open());

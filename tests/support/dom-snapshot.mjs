@@ -63,6 +63,7 @@ export async function captureGameView(full){
     const year=status.textContent.match(/^(\d{4})年/);if(year&&Number(year[1])>rawState.year)throw Error('SAVE_STATUS_FUTURE_YEAR');
     live.remove();dom.board=board.outerHTML;
   }
+  if(window.__projectBoardCollapse)dom.board=window.__projectBoardCollapse(dom.board);
   if(window.__expectJersey){dom.board=window.__projectJerseyBoard(dom.board,rawState);(window.__jerseyCounts=window.__jerseyCounts||{board:0,season:0,table:0,yearly:0,pro:0}).board++;}
   if(window.__projectShell2000)dom.board=window.__projectShell2000(dom.board,window.__shellRenderedBoard);
   if(window.__expectMenu1163)dom.board=window.__projectMenu1163(dom.board);
@@ -482,6 +483,23 @@ export function removeJerseyDisplay(root,state){
   }
   if(root.querySelector('.jersey-heading,.jersey-table')||/ · #\S/.test(root.textContent))throw Error('JERSEY_DISPLAY_UNEXPECTED');
   return counts;
+}
+// UI-LAYOUT-COMBO-01 candidate-only #board projection, run before the PLY-01 and UI 2.0 shell projections: validate the
+// mobile collapse toggle exactly (place, attributes, 総合 copy equal to #bd-ovr) and the collapsed-state class, then drop both.
+// Display only: the toggle reads #bd-ovr and scroll position; no state or RNG is involved.
+export function projectBoardCollapse(markup){
+    const tpl=document.createElement('template');tpl.innerHTML=markup;
+    const board=tpl.content.firstElementChild,toggle=tpl.content.querySelectorAll('#board-collapse');
+    if(board?.id!=='board'||toggle.length!==1)throw Error('BOARD_COLLAPSE_COUNT');
+    const t=toggle[0],ovr=tpl.content.querySelector('#bd-ovr');
+    if(t.parentElement?.id!=='bd-top'||t.previousSibling?.id!=='bd-tj'||t.nextSibling?.id!=='board-menu')throw Error('BOARD_COLLAPSE_PLACE');
+    if(!['true','false'].includes(t.getAttribute('aria-expanded'))||t.querySelector('.board-collapse-ovr b')?.textContent!==ovr?.textContent)throw Error('BOARD_COLLAPSE_STATE');
+    const shape=t.cloneNode(true);shape.removeAttribute('aria-expanded');shape.removeAttribute('hidden');shape.querySelector('.board-collapse-ovr b').textContent='';
+    if(shape.outerHTML!=='<button type="button" id="board-collapse" aria-controls="bd-grid"><span class="board-collapse-ovr">総合 <b></b></span><span class="board-collapse-label">スコアボードの詳細</span></button>')throw Error('BOARD_COLLAPSE_MARKUP');
+    const collapsed=board.classList.contains('is-collapsed');
+    if(collapsed!==(t.getAttribute('aria-expanded')==='false')||(board.hasAttribute('class')&&board.getAttribute('class')!==(collapsed?'is-collapsed':'')))throw Error('BOARD_COLLAPSE_CLASS');
+    t.remove();board.removeAttribute('class');
+    return tpl.innerHTML;
 }
 // PLY-01 candidate-only #board projection, run before the UI 2.0 shell projection: validate #bd-number (current team's number only)
 // in the .bd-name-row wrapper, the 背番号変更 menu item and the ☰-only toggle, then rebuild the 2.0.0 markup (unwrap #bd-name,

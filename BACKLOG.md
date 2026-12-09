@@ -104,7 +104,8 @@
   - 順序：依PR #175決定6（[版面組合提案](tasks/LAYOUT_COMBO_POC.md) §7、§10.7），等UI-LAYOUT-COMBO-01版面定案後再接入四套配色並驗收。
   - 依據：[提案](tasks/THEME_STYLE_POC.md) §3（一覽）、§6（共通事項）、§7（決定）。
 
-- [ ] **UI-LAYOUT-COMBO-01** — `DECIDED / NOT_IMPLEMENTED`（2026-12-08）。
+- [ ] **UI-LAYOUT-COMBO-01** — `IMPLEMENTING`（2026-12-10：第一批本機實作與驗證完成、未commit；第二、三批未實作）。
+  - 第一批進度（[實作計畫](tasks/LAYOUT_COMBO_IMPL_PLAN.md) §5.1，2.8.0，分支`feat/layout-combo-batch1`）：記分板頂部（Dela Gothic One／DotGothic16、降低展開高度）、手機捲動收合（可聚焦按鈕）、填色分頁、深色主題V1分隔線、球場照片只留標題畫面已實作；本機Quick 138 PASS／0 FAIL，`board-collapse-e2e` 30情境PASS，9支Full專用入口個別執行PASS，負向控制如預期FAIL；4主題×320／375／390×一般／大字級、PC 1280×800、字型讀取失敗截圖逐張檢視無新問題（`.claude/reports/layout-combo-batch1/`，不commit）。未完成：commit、PR、Preview（☰選單、表示設定、確認對話框、iPhone Safari／Android Chrome觸控收合與捲動位置）、Full（GitHub手動・未執行）。★標籤、便條紙卡片、共有画像canvas字型等屬第二、三批。
   - 現況：版面組合POC（[提案](tasks/LAYOUT_COMBO_POC.md)，PR #175，合併commit `aa2dd1a`）。基準dev `8c20a63`（2.7.2），本機注入CSS／JS截圖、未改程式；第二輪在4主題、320／375／390px、PC、大字級與字型載入失敗下驗證（提案§10）。
   - code owner決定（PR #175留言，提案§7）：主軸採組合A（記分板式頂部、填色分頁、現行圓角點數骰子、便條紙事件卡）；Dela Gothic One（Logo、選手名、引退標題）與DotGothic16（記分板數值）；球場照片只留標題畫面；ジャンル只取スローライフ的便條紙、能力列、膠囊按鈕，顏色隨主題；漫畫風、RPG風不加版面選項。
   - 第二輪追加決定（2026-12-08，PR #175留言，提案§10.7）：深色主題採V1（2px強調色分隔線）；金色事件保留★膠囊標籤，以HTML元素呈現，讀屏讀「重要イベント」不讀星號；降低展開時記分板高度並保留捲動收合，390×844配點畫面展開時內容區至少回到現行54%。

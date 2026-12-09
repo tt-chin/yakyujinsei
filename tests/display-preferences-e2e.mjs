@@ -1,4 +1,5 @@
 import {formatAmateurResultLine} from '../docs/src/ui/amateur-result-format.js';
+import {expandBoard} from './support/board-collapse.mjs';
 import {baselinePredatesNpbRegistration,projectVerifiedNpbCareer} from './support/npb-registration-comparison.mjs';
 import {projectLegacyYearHistory} from './support/dom-snapshot.mjs';
 import {allocationComparisonHook} from './support/allocation-comparison.mjs';
@@ -153,7 +154,7 @@ try{
         }
       }
     }
-    await page.locator('#salary-detail-trigger').click();await page.locator('#salary-detail-panel').waitFor({state:'visible'});
+    await expandBoard(page);await page.locator('#salary-detail-trigger').click();await page.locator('#salary-detail-panel').waitFor({state:'visible'});
     assert.ok((await fits(page)).width<=1280);await page.locator('#salary-detail-close').click();
   }
   await context.close();

@@ -33,13 +33,15 @@ const css=readFileSync(new URL('../docs/styles/themes.css',import.meta.url),'utf
 assert.deepEqual([...css.matchAll(/:root\[data-theme="([^"]+)"\]/g)].map(m=>m[1]).sort(),[...THEME_IDS].sort(),'themes.css blocks match THEME_IDS');
 assert.match(css,new RegExp(`:root,\\s*:root\\[data-theme="${THEME_IDS[0]}"\\]\\s*\\{`),'default theme block is the first THEME_IDS entry');
 assert.match(html,new RegExp(`<html [^>]*data-theme="${THEME_IDS[0]}"`),'index.html default theme');
-// UI-DESIGN-TOKENS-05 (DESIGN_SYSTEM_PLAN §13): each theme block holds only the 17 base colors; the plain :root
+// UI-DESIGN-TOKENS-05 (DESIGN_SYSTEM_PLAN §13): each theme block holds only the base colors (17, plus the 3 scoreboard band
+// colors of UI-LAYOUT-COMBO-01); the plain :root
 // block derives every component color from them. Contrast uses the resolved values (translucent ones over --bg).
-const BASE=['--bg','--panel','--panel2','--edge','--chalk','--dim','--amber','--clay','--good','--bad','--blue','--control-edge','--gold','--primary','--shadow-base','--focus-ring','--potential-marker'];
+const BASE=['--bg','--panel','--panel2','--edge','--chalk','--dim','--amber','--clay','--good','--bad','--blue','--control-edge','--gold','--primary','--shadow-base','--focus-ring','--potential-marker','--band-bg','--band-text','--band-accent'];
 const themes=themeColors(css),rules=Object.keys(themes.rules);
 assert.deepEqual([...themes.order].sort(),[...THEME_IDS].sort(),'theme blocks parsed');
 // EVT-01 (1.16.11) added 9: --event-{training,encounter,endorsement}-{bg,edge,text} (contrast in event-category-badge.test).
-assert.equal(rules.length,57,'rule block defines the 57 component colors');
+// UI-LAYOUT-COMBO-01 added 2: --band-dim, --band-rule (derived from the band base colors; contrast below).
+assert.equal(rules.length,59,'rule block defines the 59 component colors');
 assert.ok(rules.every(n=>!BASE.includes(n)),'rule block must not redefine a base color');
 // UI-DESIGN-TOKENS-06 (§14.3 D2): a theme block may also override a non-color token of the base.css / preferences.css
 // :root blocks (radius, shadow, font, spacing); any other extra token fails.
@@ -48,7 +50,7 @@ const NON_COLOR=new Set([...rootTokens('base.css'),...rootTokens('preferences.cs
 assert.ok(['--radius-md','--fs-sm','--shadow-die','--font-scale','--sans'].every(n=>NON_COLOR.has(n))&&!NON_COLOR.has('--team-label-bg'),'non-color token whitelist');
 const checkThemeBlocks=parsed=>{for(const theme of THEME_IDS){
   const own=Object.keys(parsed.themes[theme]).filter(n=>!(theme===parsed.defaultTheme&&n==='--disabled-opacity')&&!NON_COLOR.has(n));
-  assert.deepEqual([...own].sort(),[...BASE].sort(),`${theme} block defines exactly the 17 base colors plus whitelisted non-color tokens`);
+  assert.deepEqual([...own].sort(),[...BASE].sort(),`${theme} block defines exactly the ${BASE.length} base colors plus whitelisted non-color tokens`);
 }};
 checkThemeBlocks(themes);
 for(const theme of THEME_IDS)for(const name of rules)themes.color(theme,name);
@@ -75,19 +77,27 @@ for(const theme of THEME_IDS){
   check('primary-button-detail','primary-button-end',4.5,'primary button ');
   check('share-tag-text','share-tag-bg',4.5,'share ');
   check('share-soft','bg',4.5,'share ');
+  // UI-LAYOUT-COMBO-01: scoreboard band text, labels/button edges and numbers; the separator line (non-text) where a theme draws one.
+  for(const fg of ['band-text','band-dim','band-accent'])check(fg,'band-bg',4.5,'band ');
+  if(parseFloat(themes.declared(theme)['--board-separator-width']??'0')>0)check('band-accent','bg',3,'band separator ');
 }
-assert.equal(contrastPairs,THEME_IDS.length*37);
+const separatorThemes=THEME_IDS.filter(theme=>parseFloat(themes.declared(theme)['--board-separator-width']??'0')>0);
+assert.deepEqual(separatorThemes,['night','scoreboard'],'V1 separator only in the dark themes (PR #175)');
+assert.equal(contrastPairs,THEME_IDS.length*40+separatorThemes.length);
 // Approved golden (tasks/design-tokens-05/unify-v4.json): every rule string, and every resolved value within 1/255.
 const approved=JSON.parse(readFileSync(new URL('../tasks/design-tokens-05/unify-v4.json',import.meta.url),'utf8'));
 // EVT-01 (1.16.11): exactly these 9 tokens are outside the -05 golden; their rule strings are pinned in event-category-badge.test.
 const EVT01=['training','encounter','endorsement'].flatMap(k=>['bg','edge','text'].map(p=>`--event-${k}-${p}`));
+// UI-LAYOUT-COMBO-01: the 2 derived band colors are also outside the -05 golden; their rules are pinned here.
+const BAND={'--band-dim':'color-mix(in oklab,var(--band-text) 78%,var(--band-bg))','--band-rule':'color-mix(in oklab,var(--band-text) 22%,var(--band-bg))'};
+assert.deepEqual(Object.fromEntries(Object.keys(BAND).map(n=>[n,themes.rules[n]])),BAND,'band derived rules');
 assert.deepEqual(rules.filter(n=>EVT01.includes(n)).sort(),[...EVT01].sort(),'all 9 EVT-01 tokens present');
-assert.deepEqual(Object.fromEntries(rules.filter(n=>!EVT01.includes(n)).map(n=>[n,themes.rules[n]])),Object.fromEntries(approved.tokens.map(t=>['--'+t.name,t.rule])),'rule strings equal the approved -05 rules');
+assert.deepEqual(Object.fromEntries(rules.filter(n=>!EVT01.includes(n)&&!(n in BAND)).map(n=>[n,themes.rules[n]])),Object.fromEntries(approved.tokens.map(t=>['--'+t.name,t.rule])),'rule strings equal the approved -05 rules');
 const hexBytes=h=>[1,3,5,7].map(i=>h.length>i?parseInt(h.slice(i,i+2),16):255);
 for(const theme of THEME_IDS)for(const t of approved.tokens){const got=hexBytes(themes.hex(theme,'--'+t.name)),want=hexBytes(t.unified[theme]);
   assert.ok(got.every((v,i)=>Math.abs(v-want[i])<=1),`${theme} --${t.name}: ${themes.hex(theme,'--'+t.name)} vs approved ${t.unified[theme]}`);}
 // Each font stack must start with a family that index.html actually loads from Google Fonts.
 const base=readFileSync(new URL('../docs/styles/base.css',import.meta.url),'utf8');
 const loaded=[...html.matchAll(/fonts\.googleapis\.com\/css2\?([^"]+)"/g)].flatMap(m=>[...m[1].matchAll(/family=([^:&]+)/g)].map(f=>decodeURIComponent(f[1].replace(/\+/g,' '))));
-for(const name of ['sans','mono']){const first=base.match(new RegExp(`--${name}:'([^']+)'`))?.[1];assert.ok(loaded.includes(first),`--${name} first family ${first} is not loaded (${loaded.join(', ')})`);}
-console.log(`Display preferences: theme list, ${THEME_IDS.length*6} combinations, validation, storage failures, isolation, contrast (${contrastPairs} pairs), 17 base colors + 57 derived rules and font loading passed.`);
+for(const name of ['sans','mono','font-display','font-board']){const first=base.match(new RegExp(`--${name}:'([^']+)'`))?.[1];assert.ok(loaded.includes(first),`--${name} first family ${first} is not loaded (${loaded.join(', ')})`);}
+console.log(`Display preferences: theme list, ${THEME_IDS.length*6} combinations, validation, storage failures, isolation, contrast (${contrastPairs} pairs), ${BASE.length} base colors + ${rules.length} derived rules and font loading passed.`);

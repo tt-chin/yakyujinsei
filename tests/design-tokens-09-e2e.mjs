@@ -1,4 +1,5 @@
 import {projectDisplayNameCopy} from './support/display-name-comparison.mjs';
+import {expandBoard} from './support/board-collapse.mjs';
 import {readSourceText} from './support/source-text.mjs';
 // UI 2.0 intentionally replaces the board/sidebar layout. Keep this historical
 // spacing-migration oracle on its last accepted UI runtime, comparing today's
@@ -160,7 +161,7 @@ try{
         await p.locator('#board-menu-toggle').click();await p.locator('#board-preferences').click();await p.locator('#display-preferences').waitFor();}
       await compare(pages,`preferences ${pos}/${width}`,['#display-preferences']);
       for(const p of Object.values(pages)){await p.keyboard.press('Escape');await p.locator('#display-preferences').waitFor({state:'hidden'}).catch(()=>{});
-        await p.locator('#salary-detail-trigger').click();await p.locator('#salary-detail-panel').waitFor();await p.evaluate(dlgFix);}
+        await expandBoard(p);await p.locator('#salary-detail-trigger').click();await p.locator('#salary-detail-panel').waitFor();await p.evaluate(dlgFix);}
       await compare(pages,`salary ${pos}/${width}`,['#salary-detail-panel']);
       for(const p of Object.values(pages)){await p.locator('#salary-detail-close').click();await p.locator('#salary-detail-panel').waitFor({state:'hidden'});}
       for(const v of ['old','new']){const p=pages[v];

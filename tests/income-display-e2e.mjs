@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {expandBoard} from './support/board-collapse.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -36,7 +37,7 @@ try{
    const incomeList=p.locator('#career-content dl');
    assert.deepEqual(await incomeList.locator('dt').allTextContents().then(v=>v.slice(-6)),expected.map(r=>r.label));
    assert.deepEqual(await incomeList.locator('dd').allTextContents().then(v=>v.slice(-6)),expected.map(r=>r.value));
-   await p.locator('#salary-detail-trigger').click();
+   await expandBoard(p);await p.locator('#salary-detail-trigger').click();
    const detail=p.locator('#salary-detail-body dl.income-summary');assert.deepEqual((await detail.locator('dd').allTextContents()).slice(-6),expected.map(r=>r.value));assert.equal((await detail.locator('dt').allTextContents()).at(-1),'生涯総収入');
    assert.doesNotMatch(await detail.innerText(),/固定年俸|社会人給与|買い取り|NaN/);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
