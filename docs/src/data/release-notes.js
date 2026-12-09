@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.7.3｜2026/12/10",
+    "lines": [
+      "- メールアドレスを自動入力した際に、不具合報告を送信できないことがある問題を修正しました。"
+    ]
+  },
+  {
     "title": "2.7.2｜2026/12/05",
     "lines": [
       "- 恋愛・結婚イベントの文章を、より自然な日本語に見直しました。"

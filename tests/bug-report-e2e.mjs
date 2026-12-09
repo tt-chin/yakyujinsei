@@ -62,6 +62,7 @@ try{
     await p.evaluate(()=>history.replaceState(null,'','/?seed=WRONG-URL-SEED'));await open(p);
     const report=p.locator('#bug-report');
     check(await report.locator('output, #bug-report-version, #bug-report-seed').count()===0,'no version or seed output rows');
+    check(await report.locator('input[name="website"]').getAttribute('type')==='hidden','honeypot is not an editable autofill target');
     check(!(await report.innerText()).includes(VERSION)&&!(await report.innerText()).includes('bug-report-fixed'),'metadata values are absent from visible text');
     check(await report.locator('.information-footer .bug-report-attachment-note').innerText()==='ゲームのバージョンとシードは、報告に自動で添付されます。','attachment note next to submission');
     check(await p.evaluate(()=>document.activeElement.id)==='bug-report-title','initial heading focus');

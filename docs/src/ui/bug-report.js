@@ -18,7 +18,7 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
   const description=field('不具合の内容（必須）','bug-report-description','textarea','どの画面で何が起きましたか？');description.required=true;description.maxLength=4000;description.rows=5;
   const reproduction=field('再現手順（任意）','bug-report-reproduction','textarea','不具合が起きるまでの操作');reproduction.maxLength=4000;reproduction.rows=4;
   const email=field('連絡先メールアドレス（任意）','bug-report-email','input');email.type='email';email.maxLength=254;email.autocomplete='email';email.inputMode='email';
-  const trap=node('input');trap.name='website';trap.tabIndex=-1;trap.autocomplete='off';const trapWrap=node('div','bug-report-trap');trapWrap.setAttribute('aria-hidden','true');trapWrap.append(trap);form.append(trapWrap);
+  const trap=node('input');trap.type='hidden';trap.name='website';form.append(trap);
   const status=node('p','bug-report-status');status.id='bug-report-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');form.append(status);
   const fresh=node('button',null,'新しい報告を書く');fresh.type='button';fresh.hidden=true;fresh.id='bug-report-new';form.append(fresh);
   const x=node('a','bug-report-x','Xで報告する ↗');x.href=BUG_REPORT_X_URL;x.target='_blank';x.rel='noopener noreferrer';form.append(x);
