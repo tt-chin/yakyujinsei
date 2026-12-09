@@ -4,6 +4,8 @@
 
 ## 配信と環境分離
 
+D1 の `notification_error` で送信障害を切り分ける。`MAIL_TIMEOUT`／`MAIL_REQUEST_FAILED` は HTTP 応答前、`MAIL_RESPONSE_TIMEOUT_<HTTP>`／`MAIL_RESPONSE_INVALID_<HTTP>` は応答本文処理中。その他の API 診断は `MAIL_HTTP_ERROR`、`MAIL_REJECTED`、`MAIL_ACK_MISSING`、`MAIL_OUTCOME_MISSING` などに HTTP 状態と最大3件の数値エラーコードを付ける。応答本文・例外文言・設定値は記録しない。`unknown` は従来どおり自動再送の対象外。
+
 既存の dev → Pages Preview、承認後の main → publish-site → `tt-chin/yakyujinsei-site` → 本番の順序を維持する。公開 workflow、Production branch、ビルド設定は変更しない。Pages Functions の advanced mode として出力ディレクトリの `docs/_worker.js` と `docs/_routes.json` を配信する。既存の docs 全体同期で本番用ファイルも運ばれる。対象は `/api/bug-reports` と配下のみで、他のリクエストは `env.ASSETS.fetch` へ返す。ルート `/functions` を別途同期する構成ではない。
 
 **正式公開は実機受入と明示承認の後。** 先に dev の固定 Preview `https://dev.yakyujinsei.pages.dev` だけを設定・確認する。本番リポジトリ側の Pages にも、公開前に独立した本番用 binding/secrets が必要。Preview と Production の D1、認証 secret、From/To、Email API token を共有しない。別の Pages プロジェクト間では設定は自動同期されない。

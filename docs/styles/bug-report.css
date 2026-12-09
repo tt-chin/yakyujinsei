@@ -4,7 +4,5 @@
 .bug-report-field textarea,.bug-report-field input{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;font:inherit;font-weight:400;font-size:max(16px,1em);line-height:1.6;color:var(--chalk);background:var(--panel);border:1px solid var(--control-edge);border-radius:var(--radius-md);padding:var(--space-sm)}
 .bug-report-field textarea{resize:vertical;min-height:5em}
 .bug-report-attachment-note{flex:0 0 100%;font-size:var(--fs-sm);overflow-wrap:anywhere}
-.bug-report-x{display:inline-block;margin-block:var(--space-lg) var(--space-xs);min-height:44px;line-height:44px;color:var(--amber);overflow-wrap:anywhere}
-.bug-report-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bug-report-dialog button:disabled{opacity:.65;cursor:default}
 .bug-report-dialog [hidden]{display:none}
