@@ -144,7 +144,10 @@ try{
     await p.locator('#information-'+directKey+' button').click();await settle(p);
     assert.deepEqual(await p.evaluate(()=>[scrollX,scrollY]),directScroll,'direct opening restores its actual nonzero origin');
     assert.deepEqual(await watchers(p),initialWatchers);
-    const open=async key=>{await p.locator('#board-menu-toggle').click();await p.locator('#board-'+key).click();await settle(p);assert.equal(await p.evaluate(()=>document.activeElement.id),'information-'+key+'-title');};
+    // Tap ☰ at its on-screen point like a finger. locator.click() first scrolls the sticky toggle into view over CDP,
+    // which jumps the page to its static position: with the board collapsed near the top (2.8.0) that is scrollY 0,
+    // and the dialog would then save and restore 0 instead of the reading position.
+    const open=async key=>{{const b=await p.locator('#board-menu-toggle').boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);}await p.locator('#board-'+key).click();await settle(p);assert.equal(await p.evaluate(()=>document.activeElement.id),'information-'+key+'-title');};
     for(const key of updatesOnly?['updates']:['help','updates']){
       const original=await p.locator('#information-'+key+' .information-article').textContent();
       if(key==='help'){

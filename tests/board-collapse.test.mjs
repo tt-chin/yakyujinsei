@@ -4,7 +4,7 @@
 // never on the desktop shell. The module is display only (no game state, storage or RNG).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nextBoardCollapseState as next,BOARD_COLLAPSE_TOP_PX,BOARD_COLLAPSE_RESCROLL_PX,BOARD_COLLAPSE_DESKTOP_QUERY,BOARD_COLLAPSE_ALIGNED_EVENT} from '../docs/src/ui/board-collapse.js';
+import {nextBoardCollapseState as next,BOARD_COLLAPSE_TOP_PX,BOARD_COLLAPSE_RESCROLL_PX,BOARD_COLLAPSE_DESKTOP_QUERY,BOARD_COLLAPSE_ALIGNED_EVENT,BOARD_COLLAPSE_RESTORED_EVENT} from '../docs/src/ui/board-collapse.js';
 
 const open={collapsed:false,pinnedOpen:false,anchorY:null},shut={collapsed:true,pinnedOpen:false,anchorY:null};
 const at=(y,extra={})=>({y,expandedHeight:186,active:true,focusInside:false,...extra});
@@ -44,4 +44,8 @@ assert.match(navigation,/initBoardCollapse\(\{documentRef,board,onHeightChange:s
 const decision=readFileSync(new URL('../docs/src/ui/decision-presentation.js',import.meta.url),'utf8');
 assert.ok(decision.includes(`new this.win.CustomEvent('${BOARD_COLLAPSE_ALIGNED_EVENT}'`),'decision-presentation.js dispatches the aligned event');
 assert.equal((decision.match(/this\.announceAligned\(/g)||[]).length,2,'reveal() and the post-choice scrollIntoView both announce');
+// Restoring the saved home position on return announces it under the event name the collapse listens to.
+assert.ok(decision.includes(`new this.win.CustomEvent('${BOARD_COLLAPSE_RESTORED_EVENT}'`),'decision-presentation.js dispatches the restored event');
+assert.ok(decision.includes('this.win.scrollTo(...saved.page);this.announceRestored(saved);'),'the home position restore announces itself');
+assert.match(decision,/board:Boolean\(this\.doc\.getElementById\('board'\)\?\.classList\.contains\('is-collapsed'\)\)/,'the saved home position records the board state');
 console.log(`board-collapse: ${cases} state cases and display-only checks passed.`);

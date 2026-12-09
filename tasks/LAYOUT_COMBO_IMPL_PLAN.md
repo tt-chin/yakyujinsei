@@ -86,9 +86,9 @@
 - 截圖：4 主題 × 390／375／320 × 一般／大字級、PC 1280×800；收合前後；字型讀入失敗。逐張檢視後附於 PR。
 - Preview：iPhone Safari、Android Chrome 實機確認觸控收合、捲動位置不跳動；☰ 選單、表示設定、確認對話框在新記分板下正常（§10.7 第 4 點）。
 
-## 5.1 第一批實作進度（2026-12-09～10，未 commit）
+## 5.1 第一批實作進度（2026-12-09～10）
 
-實作與測試修改都在 `feat/layout-combo-batch1` 的工作區，尚未 commit。本節記錄對話中的追加決定與待辦，供下一個對話接手。
+分支 `feat/layout-combo-batch1`：實作 commit `069be6b`，PR #177（目標 dev）。合併 dev 的 commit 為 `c930f69`（2.8.0 日期改為 12-10）與 `8ca1786`（帶入 dev 的 `6aef9b6`）。本節記錄對話中的追加決定與待辦，供下一個對話接手。
 
 **實作中追加的決定（使用者核准，2026-12-09 對話）**
 
@@ -119,6 +119,25 @@
     - 必須在可捲動狀態檢查到「NPBドラフトへ」，因為頁尾的判斷看不出這個錯誤；內容變動使它移到頁尾時，測試會 FAIL，需改用其他會重繪的選擇。修正後「社会人野球」的選擇都落在頁尾，所以不用它們把關。
   - `board-collapse.test` 加上 `onHeightChange:syncBoardHeight` 的原始碼檢查。
 
+**Full #1 失敗與修正（12-10，run 48348998723，`c930f69`，172 項中 169 PASS）**
+
+- `information-dialog-e2e`（本 PR 造成，測試問題）：390×240 時，在 y=33、記分板已收合的狀態下，用 `locator.click()` 點 ☰。Playwright 會先把 sticky 的 ☰ 捲進畫面，頁面因此跳到 0，對話框記住並還原的也是 0。
+  - 遊戲在這段期間沒有任何捲動，追蹤所有捲動呼叫確認。
+  - 改成用座標點擊（同 `board-collapse-e2e` 的 `tap()`），斷言不變；HEAD 和 dev 都 PASS。
+- `ui-redesign-allocation-e2e`（本 PR 造成，遊戲問題，只在 CI 出現）：首頁 y=261、記分板已收合 → 切到「選手」 → 回首頁，結果停在 132。
+  - 原因：「選手」頁在頂端時記分板會展開。回首頁時在展開狀態下還原位置，接著記分板收合，scroll anchoring 把頁面推回一個高度差。`returnToDecision` 也用展開時的標頭判斷可見範圍，因此再捲動一次。
+  - 本機 Brave 跑原測試會 PASS。在「選手」頁捲回頂端再回首頁即可重現（377→243）。
+  - 修正：
+    - `scrollState()` 記錄記分板是否收合（`board`）。
+    - 回首頁還原位置後，送出 `yakyujinsei:scroll-restored`（`detail.page`、`detail.collapsed`）。
+    - `board-collapse.js` 收到後同步切回當時的狀態，再 `scrollTo` 回還原的位置，不做 anchoring 補正。
+  - reviewer 指出兩點，已修正：
+    - 展開狀態只有在展開時的記分板高度以下才算「手動展開」（`pinnedOpen`）；否則一般展開的記分板回來後，捲 24px 就會收合。
+    - 已在首頁時再按「ホーム」，原本會跳回上次離開時存的位置（既有問題）。改成只在 `previous!=='home'` 時還原（使用者選 (a)）。
+  - `board-collapse-e2e` 新增「回首頁」情境 ×2（有／無 scroll anchoring），涵蓋一般展開、收合、在首頁再按ホーム、手動展開；`board-collapse.test` 加上原始碼檢查。
+- `share-image-intl-e2e`（既有問題，從 2.7.1 起）：共有画像印出的版本號和固定基準 `5c5f281` 的 2.7.0 不同。已由 dev 的 `6aef9b6` 修正（頁尾版本分開驗證），合併後 PASS。本分支自己的修法已放棄。
+- 同時期 dev Full（run 48349597771，`6aef9b6`）的 `kbo-renewal-e2e` 在 180 秒時被強制結束，沒有斷言訊息。同一支在 #1 的 Full 中 94.66 秒 PASS，判斷和本 PR 無關。
+
 **收合規則補充（已寫入 CURRENT_SPEC 2.8.0 節）**
 
 - 會讓記分板保持展開或不判斷收合的情況：
@@ -129,11 +148,14 @@
 - 用按鈕展開後，往下捲超過 24px 會再收合。
 - 收合後如果會落在頂端，就停在 5px，以免立刻又展開。
 - 有焦點的按鈕在頂端也不隱藏。
+- 從其他分頁回首頁時，記分板回到離開時的狀態，還原的位置不動；在首頁再按ホーム不還原位置（12-10）。
 
 **驗證狀態（本機）**
 
 - Quick（12-10，對齊修正後）：138 PASS、0 FAIL（以 `summary.json` 確認）。
-- `board-collapse-e2e`：30 個情境 PASS（含選擇後對齊）。
+- Full #1 修正後（12-10，合併 `6aef9b6` 後）：Quick 138 PASS、0 FAIL；`board-collapse-e2e` 32 個情境 PASS；`ui-redesign-allocation-e2e`、`ui-redesign-decision-e2e`、`information-dialog-e2e`、`share-image-intl-e2e` 個別 PASS。
+  - 追加負向控制 6 個，都在預期的斷言 FAIL：拿掉還原監聽、拿掉送出事件、改用捲動規則判斷狀態（以上 3 個在 Full 修正的第一輪）；`pinnedOpen` 不看高度、拿掉 `previous!=='home'`、只在有 anchoring 時 `scrollTo`（以上 3 個在 reviewer 修正後）。
+- `board-collapse-e2e`（對齊修正時）：30 個情境 PASS（含選擇後對齊）。
 - 負向控制：先前 16 個全部如預期失敗。12-10 追加 4 個，也都如預期 FAIL：
   - 拿掉 `onHeightChange()` 呼叫：在「NPBドラフトへ」失敗，137px 對 −7px。
   - 拿掉呼叫，且只檢查換季選擇：在「社会人野球へ」失敗，160px 對 −7px。
@@ -151,8 +173,9 @@
    - 名字在 1 倍像素密度下看起來糊，3 倍密度下清楚。
    - ↓ 跳轉按鈕蓋住「確定」、PC 標頭的校名排在中間：dev 也一樣，屬既有行為。
 4. ~~更新 BACKLOG UI-LAYOUT-COMBO-01 的狀態~~：完成（12-10，`IMPLEMENTING`）。
-5. commit（不加 trailer；`tests/support/board-collapse.mjs` 尚未被 git 追蹤，commit 時要一併加入）；push 與開 PR 前先詢問使用者。
-6. Full 實行が必要（GitHub 手動・未実行）。
+5. ~~commit、push、PR~~：完成（`069be6b`，PR #177）；截圖以 PR 留言附件上傳。
+6. Full #1 FAIL（見上），修正後 commit、push，重新觸發 Full #2（使用者指定由代理觸發）；結果待確認後留言到 PR #177。
+7. Preview（合併 dev 後）：☰ 選單、表示設定、確認對話框、iPhone Safari／Android Chrome 的觸控收合與捲動位置。
 
 **向使用者說明的已知事項**
 

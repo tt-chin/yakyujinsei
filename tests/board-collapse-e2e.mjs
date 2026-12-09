@@ -125,6 +125,41 @@ try{
     await p.mouse.wheel(0,120);await frames(p);
     assert.equal((await look(p)).collapsed,true,'after the dialog: scrolling keeps the board collapsed');
     await ctx.close();cases++;}
+  // Leaving ホーム saves its page position and coming back restores it (decision-presentation.js navigate). The board
+  // comes back as it was then: at the top of 選手 it expands, and restoring under the expanded board let scroll anchoring
+  // pull the position back by the height change once the board collapsed (allocation 844x390 CI: 261 -> 132), and made
+  // the return alignment measure the expanded header. Expanded (not pinned), collapsed and pinned-open boards are checked,
+  // with and without scroll anchoring; tapping ホーム while on it must not jump back to the position saved earlier.
+  for(const anchoring of [true,false]){const {ctx,p}=await open({width:390,height:844});
+    if(!anchoring)await p.addStyleTag({content:'html{overflow-anchor:none}'});
+    const click=async selector=>{const b=await p.locator(selector).boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);};
+    const view=()=>p.evaluate(()=>({y:scrollY,row:document.querySelectorAll('#act .abrow')[3].getBoundingClientRect().top,collapsed:document.getElementById('board').classList.contains('is-collapsed')}));
+    const roundTrip=async label=>{
+      const before=await view();await click('[data-main-view="player"]');await p.locator('#view-home').waitFor({state:'hidden'});
+      await p.evaluate(()=>scrollTo(0,0));await frames(p);await frames(p);
+      assert.equal((await look(p)).collapsed,false,label+': the board expands at the top of 選手');
+      await click('[data-main-view="home"]');await p.locator('#view-home').waitFor({state:'visible'});for(let i=0;i<3;i++)await frames(p);
+      const after=await view();
+      assert.ok(after.y===before.y&&after.collapsed===before.collapsed&&Math.abs(after.row-before.row)<=1,`${label}: ホーム comes back at the same position and board ${JSON.stringify({before,after})}`);
+      return after;
+    };
+    // An ordinary expanded board (above its own height) comes back unpinned: it still collapses only past its height.
+    const h=(await look(p)).height,y1=Math.round(h*.3),y2=y1+40;assert.ok(y1>4&&y2<h-1,'expanded case fits under the board height '+h);
+    await p.evaluate(y=>scrollTo(0,y),y1);await frames(p);await frames(p);
+    assert.equal((await roundTrip('expanded')).collapsed,false);
+    await p.evaluate(y=>scrollTo(0,y),y2);await frames(p);await frames(p);
+    assert.equal((await look(p)).collapsed,false,'after the return: an unpinned expanded board still waits for its own height');
+    await wheelUntil(p,()=>document.getElementById('board').classList.contains('is-collapsed'));await p.mouse.wheel(0,120);await frames(p);
+    assert.equal((await roundTrip('collapsed')).collapsed,true);
+    await p.mouse.wheel(0,120);await frames(p);await frames(p);const here=await view();
+    await click('[data-main-view="home"]');for(let i=0;i<3;i++)await frames(p);
+    assert.deepEqual(await view(),here,'tapping ホーム while on it keeps the page and the board');
+    await tap(p);await frames(p);const pinned=await look(p);
+    assert.ok(!pinned.collapsed&&pinned.y>pinned.height,'pinned open below the expanded board height '+JSON.stringify(pinned));
+    assert.equal((await roundTrip('pinned open')).collapsed,false);
+    await p.mouse.wheel(0,120);await frames(p);await p.mouse.wheel(0,120);await frames(p);
+    assert.equal((await look(p)).collapsed,true,'after the return: scrolling on collapses the pinned board again');
+    await ctx.close();cases++;}
   {const {ctx,p}=await open({width:1280,height:640});
     await wheelUntil(p,()=>document.getElementById('board').classList.contains('is-collapsed'));const s=await look(p);
     assert.ok(s.shown&&s.expanded==='false'&&synced(s),'1280x640 (mobile layout): collapses');await ctx.close();cases++;}
@@ -163,5 +198,5 @@ try{
     assert.ok(control!==null&&pinnedCollapses>=2&&freeChecks>=1&&draftFree&&seasonChecked,`choice alignment reached: control ${control}, ${pinnedCollapses} collapsing choices (${freeChecks} scrollable), NPBドラフトへ scrollable ${draftFree}, new-season choice ${seasonChecked}`);
     await ctx.close();cases++;}
   assert.deepEqual(errors,[],'console errors / failed JS-CSS');
-  console.log(`board-collapse-e2e: ${cases} contexts PASS (4 themes x 390/375/320 x medium/large, 320 long name, no-anchoring, 1280x800, 1280x640, dialog, choice alignment).`);
+  console.log(`board-collapse-e2e: ${cases} contexts PASS (4 themes x 390/375/320 x medium/large, 320 long name, no-anchoring, 1280x800, home return x2 (anchoring/none), 1280x640, dialog, choice alignment).`);
 }finally{await browser.close();server.close();}

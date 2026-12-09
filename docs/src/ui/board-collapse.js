@@ -3,6 +3,7 @@
 export const BOARD_COLLAPSE_TOP_PX=4;
 export const BOARD_COLLAPSE_RESCROLL_PX=24;
 export const BOARD_COLLAPSE_ALIGNED_EVENT='yakyujinsei:content-aligned';
+export const BOARD_COLLAPSE_RESTORED_EVENT='yakyujinsei:scroll-restored';
 export const BOARD_COLLAPSE_DESKTOP_QUERY='(min-width:1100px) and (min-height:700px)';
 
 // state: {collapsed, pinnedOpen, anchorY}. anchorY null = take the next scroll position as the baseline after a
@@ -33,18 +34,20 @@ export function initBoardCollapse({documentRef=document,board=documentRef.getEle
   // Browsers without scroll anchoring (or with it turned off) would jump the content by the height change.
   const anchors=()=>view.CSS?.supports?.('overflow-anchor','auto')&&view.getComputedStyle(documentRef.scrollingElement||root).overflowAnchor!=='none';
   const syncOvr=()=>{if(ovrCopy&&ovr)ovrCopy.textContent=ovr.textContent;};
-  const apply=next=>{
+  // restoredPage: the page position the game has just restored; the board change keeps that position, not the content.
+  const apply=(next,restoredPage=null)=>{
     const changed=next.collapsed!==state.collapsed;state=next;
     if(changed){
       const before=board.getBoundingClientRect().height,y=view.scrollY;
       // The game has just aligned content under the header (decision-presentation.js reveal / scrollIntoView). A
       // collapse caused by that scroll keeps it at the same gap under the smaller header, not where it was.
-      const nav=documentRef.getElementById('main-nav'),target=state.collapsed&&nav&&alignedTarget?.isConnected&&!board.contains(alignedTarget)?alignedTarget:null;
+      const nav=documentRef.getElementById('main-nav'),target=!restoredPage&&state.collapsed&&nav&&alignedTarget?.isConnected&&!board.contains(alignedTarget)?alignedTarget:null;
       const gap=target?target.getBoundingClientRect().top-nav.getBoundingClientRect().bottom:0;
       board.classList.toggle('is-collapsed',state.collapsed);onHeightChange();
       const shift=board.getBoundingClientRect().height-before;
+      if(restoredPage)view.scrollTo(restoredPage[0],restoredPage[1]);
       // Keep the content in place: browsers with scroll anchoring shift scrollY themselves; otherwise shift it here.
-      if(y>BOARD_COLLAPSE_TOP_PX&&!anchors())view.scrollBy(0,shift);
+      else if(y>BOARD_COLLAPSE_TOP_PX&&!anchors())view.scrollBy(0,shift);
       // That shift is not the player's scroll, so it is not read as one. A collapse near the top (asked for with the
       // toggle) would land on "back at the top" and expand again; it stays just below the top instead.
       const landsAtTop=state.collapsed&&y+shift<=BOARD_COLLAPSE_TOP_PX;
@@ -78,6 +81,15 @@ export function initBoardCollapse({documentRef=document,board=documentRef.getEle
   view.addEventListener(BOARD_COLLAPSE_ALIGNED_EVENT,event=>{
     const node=event.detail?.node;alignedTarget=node||null;
     view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{if(alignedTarget===node)alignedTarget=null;}));
+  });
+  // Back to ホーム, the game restores the page position saved on leaving it (decision-presentation.js). The board comes
+  // back as it was then, at once, so the position shows the same content and the return alignment measures this header.
+  view.addEventListener(BOARD_COLLAPSE_RESTORED_EVENT,event=>{
+    const page=event.detail?.page;if(!Array.isArray(page)||typeof event.detail.collapsed!=='boolean'||locked())return;
+    if(!active()||page[1]<=BOARD_COLLAPSE_TOP_PX)return update();
+    syncOvr();if(!state.collapsed&&shown())expandedHeight=board.getBoundingClientRect().height;
+    // Expanded below its own height means the player had pinned it open; above that it is the ordinary expanded board.
+    apply({collapsed:event.detail.collapsed,pinnedOpen:!event.detail.collapsed&&page[1]>expandedHeight,anchorY:null},page);
   });
   view.addEventListener('scroll',update,{passive:true});
   view.addEventListener('resize',update);

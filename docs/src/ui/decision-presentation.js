@@ -165,6 +165,9 @@ export class DecisionPresentation {
   // Display only: tells the mobile board collapse (board-collapse.js) which content the game just aligned under the
   // header, so a collapse caused by this scroll keeps it there.
   announceAligned(node){try{this.win.dispatchEvent(new this.win.CustomEvent('yakyujinsei:content-aligned',{detail:{node}}));}catch(_){}}
+  // Display only: the saved home position was just restored. The mobile board collapse (board-collapse.js) puts the
+  // board back as it was when the position was saved, so the return alignment below measures the same header.
+  announceRestored(saved){try{this.win.dispatchEvent(new this.win.CustomEvent('yakyujinsei:scroll-restored',{detail:{page:[...saved.page],collapsed:saved.board}}));}catch(_){}}
   jumpForward(){
     if(!this.live())return;
     const b=this.bounds(),r=this.targetHeading.getBoundingClientRect();
@@ -183,17 +186,18 @@ export class DecisionPresentation {
     return this.current&&this.act.children.length?this.act.getBoundingClientRect().top>this.bounds().bottom:Boolean(this.readingHistory);
   }
   toggle(){if(!this.current)return;const opening=this.current.collapsed;if(!opening)this.current.actionScroll=this.act.scrollTop;this.current.collapsed=!this.current.collapsed;this.sync();if(opening)this.act.scrollTop=this.current.actionScroll||0;}
-  scrollState(){return {id:this.current?.id,page:[this.win.scrollX,this.win.scrollY],log:this.log.scrollTop,act:this.act.scrollTop,home:this.doc.getElementById('view-home').scrollTop,host:this.doc.getElementById('view-host').scrollTop};}
+  scrollState(){return {id:this.current?.id,page:[this.win.scrollX,this.win.scrollY],log:this.log.scrollTop,act:this.act.scrollTop,home:this.doc.getElementById('view-home').scrollTop,host:this.doc.getElementById('view-host').scrollTop,board:Boolean(this.doc.getElementById('board')?.classList.contains('is-collapsed'))};}
   navigate({stage,view,previous}){
     if(stage==='before')this.cancelSeasonScroll();
     if(stage==='before'&&previous==='home'&&view!=='home')this.homeScroll=this.scrollState();
     if(stage!=='after')return;
     this.view=view;this.returnButton.hidden=!this.live()||view==='home';
-    if(view==='home'&&this.current&&this.homeScroll?.id===this.current.id){
+    // Only when coming back from another view: tapping ホーム while on it keeps the page (and board) where they are.
+    if(view==='home'&&previous!=='home'&&this.current&&this.homeScroll?.id===this.current.id){
       const saved=this.homeScroll;
       this.log.scrollTop=saved.log;this.act.scrollTop=saved.act;this.doc.getElementById('view-host').scrollTop=saved.host;
       this.doc.getElementById('view-home').scrollTop=saved.home;
-      this.win.scrollTo(...saved.page);
+      this.win.scrollTo(...saved.page);this.announceRestored(saved);
     }
     this.scheduleJump();
   }
