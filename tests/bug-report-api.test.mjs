@@ -62,6 +62,7 @@ try{
     for(const [reply,expected] of [
       [()=>{throw new DOMException('private detail','TimeoutError');},'MAIL_TIMEOUT'],
       [()=>new Response('private detail',{status:502}),'MAIL_RESPONSE_INVALID_502'],
+      [()=>Response.redirect('https://example.invalid/',307),'MAIL_REDIRECT_307'],
       [()=>Response.json({success:false,errors:[{code:10205},{code:'private detail'}]},{status:503}),'MAIL_HTTP_ERROR_503_10205'],
       [()=>Response.json({success:true}),'MAIL_ACK_MISSING_200'],
       [()=>Response.json({success:true,result:{message_id:'provider-id',queued:[]}}),'MAIL_OUTCOME_MISSING_200']
@@ -73,6 +74,17 @@ try{
         assert.deepEqual(sql(env).rows('SELECT notification_state,notification_error FROM bug_reports').map(row=>[row.notification_state,row.notification_error]),[['unknown',expected]]);
       }finally{globalThis.fetch=original;sql(env).close();}
     }
+  });
+  await test('invalid mail authorization header fails before transport',async()=>{
+    const env=reportEnv(),before=deliveries.length;
+    env.BUG_REPORT_EMAIL_TOKEN='private\ninvalid';
+    try{
+      assert.equal((await request(env)).status,200);
+      const row=sql(env).rows('SELECT notification_state,notification_error FROM bug_reports')[0];
+      assert.equal(row.notification_state,'failed');
+      assert.equal(row.notification_error,'MAIL_REQUEST_BUILD_FAILED');
+      assert.equal(deliveries.length,before);
+    }finally{sql(env).close();}
   });
   await test('administrator retry is authenticated, failed-only, and unknown requires reconciliation',async()=>{
     const env=reportEnv(),id=key(),original=globalThis.fetch;globalThis.fetch=async()=>Response.json({success:false},{status:403});await request(env,{id});globalThis.fetch=original;

@@ -82,9 +82,17 @@ export async function notifyReport(db,env,id,fetcher=fetch){
   let message;
   try{message=notificationMessage(row,env);if(!/^[a-f0-9]{32}$/i.test(env.BUG_REPORT_EMAIL_ACCOUNT_ID||'')||!env.BUG_REPORT_EMAIL_TOKEN)throw Error('MAIL_CONFIG');}catch{await finish('failed','MAIL_CONFIG');return;}
   const signal=AbortSignal.timeout(20_000);
+  let options;
+  try{
+    const headers=new Headers({Authorization:'Bearer '+env.BUG_REPORT_EMAIL_TOKEN,'Content-Type':'application/json'});
+    options={method:'POST',headers,body:JSON.stringify(message),signal,redirect:'manual'};
+  }catch{await finish('failed','MAIL_REQUEST_BUILD_FAILED');return;}
   let result;
-  try{result=await fetcher(`https://api.cloudflare.com/client/v4/accounts/${env.BUG_REPORT_EMAIL_ACCOUNT_ID}/email/sending/send`,{method:'POST',headers:{Authorization:'Bearer '+env.BUG_REPORT_EMAIL_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(message),signal,redirect:'error'});}catch(error){
+  try{result=await fetcher(`https://api.cloudflare.com/client/v4/accounts/${env.BUG_REPORT_EMAIL_ACCOUNT_ID}/email/sending/send`,options);}catch(error){
     await finish('unknown',signal.aborted||error?.name==='TimeoutError'?'MAIL_TIMEOUT':'MAIL_REQUEST_FAILED');return;
+  }
+  if([301,302,303,307,308].includes(result.status)){
+    await finish('unknown','MAIL_REDIRECT_'+result.status);return;
   }
   let data;
   try{data=await result.json();}catch{
