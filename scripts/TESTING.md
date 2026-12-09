@@ -1,5 +1,82 @@
 # 統一測試入口
 
+## Tests #359 の遊び方ダイアログ検証
+
+[手動Full #359](https://github.com/tt-chin/yakyujinsei/actions/runs/47469071656)（`5da2d5c89e6fd925f494ede13112b7b5e699c234`）は161／162 PASS。残る `event-fix-e2e` はダイアログ表示直後、共有の攻略本文を非同期で取得している間に文字数を調べて失敗した。2.5.1（`12df90f`）で同じ失敗を再現。修正後は本文の「はじめての方へ」と折りたたみの「セーブと再開」が描画されてから元の文字数、閉じる操作、フォーカス復元を確認する。Chromeで1280／320／390pxすべてPASS、Console・JS/CSS 404は0。製品コードとQuick／Fullの対象は変更しない。
+
+## Tests #357 の修正と Quick の代表ケース
+
+[Tests #357](https://github.com/tt-chin/yakyujinsei/actions/runs/47465450653) は129 PASS／1 FAIL、564.479秒。失敗はタイトルの案内をbuttonだけで数えた旧テスト。4項目の順序、2×2配置、44pxの操作領域を引き続き確認し、同じブラウザーで攻略ページから戻った後に保存データとrevisionが一致することを検証する。
+
+Quickの件数は130入口で維持する。以下の4入口はQuickにだけ `--quick-representative` を渡す。Full／Auditでは追加引数を渡さず、従来の全ケースを実行する。
+
+- `draft-income-e2e`：390pxで支配下と育成の契約、自然進行での入団・辞退、金額と重複支払防止を検証。他の幅、同seedの再走、完全生涯比較はFull。
+- `ui-redesign-allocation-e2e`：P／IF、390px／1280px、サイコロとポイントの配分、Undo／Reset、確定と連打防止、S／RNG比較を維持。128レイアウトとアニメーションの行列はFull。
+- `bug-act-01-02-e2e`：高校・大学・社会人・独立の各1署名ケースをデスクトップ／モバイルで対照し、390pxのP／IF季末結果を検証。48署名の全組み合わせと生涯リプレイはFull。
+- `kbo-renewal-e2e`：390pxで期限切れ・降格・更新、FA無報価、年俸支払1回、RNGを検証。旧2049年の故障再現と生涯対照はFull。
+
+旧CIでは #353 が449.580秒、#355が589.779秒、#357が564.479秒。#357の `tests` job全体は612秒、上記4入口は321.67秒。変更後も同じRunner設定でテスト本体とjob全体を比較する。Quick本体は5分を目標とし、代表ケースの実行時間も含める。GitHub手動Fullでは同じ最終SHAの全ケースを確認する。
+
+## 2.5.0 遊び方
+
+R2。基準は dev `d1982c687aa0c7bcaf51b82152df69877c5ab4a9`。既存の `information-dialog-e2e` で、タイトルからの遷移、保存済みテーマ・文字サイズ、章への直リンク、ダイアログ内の章移動、取得失敗と再試行、フォーカスと読書位置の復元、更新履歴の既存動作を検証した。ローカルChromeで11ケースPASS。320／390／768／1280pxの4テーマ・200%文字拡大で横はみ出しなし。ゲーム状態とRNG呼び出し数は操作前後で一致。Quickはdev push後の自動CI、実機iPhone SafariはPreview受入で確認する。
+
+## 2.4.0 ゲーム内不具合報告
+
+R3（新規の外部永続受付・冪等性と共通bootstrap接続）。比較基準は作業開始時のdev `7485423f3e4e60d9c261386e7898c12cf3878b2f`。ゲーム本体の差分は純粋なVERSION／S.seed読み取りgetterだけ。初期状態・公開workflowは固定基準と完全一致を単体で確認する。許容差分は2.4.0の版号metadata、承認済みメニュー入口とフォーム／API追加だけで、進行・保存形式・状態・主RNGの差分は許可しない。
+
+2026-12-05：画像アップロード削除後はAPI 11グループ、Chrome 90断言PASS。ファイル拒否、D1保存・同じ番号での再試行、通知、画面にファイル操作がないことを確認。以下は削除前の履歴。
+
+- `node tests/bug-report-api.test.mjs`：初回20グループPASS、画像3枚対応後26グループPASS。実SQLiteで本番SQLを実行し、R2／Emailの通信だけを模擬。有無8組、形式／CRC／境界／ストリーム実サイズ／Email／origin／challenge／rate、連打・応答紛失・lease競合、R2前後ACK失敗、D1保存失敗／commit ACK紛失／再確認失敗、削除失敗と遅延uploadの清理、通知拒否／不明／ACK失敗、管理者認証・補送・公開照会拒否・環境分離制限を確認。追加で2～3枚の順序と番号対応、各5 MiBちょうど3枚の受理、4枚拒否、第2／3画像の形式・サイズ不正やupload失敗の全画像補償、全リンクのrollback／ACK紛失と異なるleaseへの誤リンク防止を確認。
+- `node tests/bug-report-e2e.mjs --playwright=<外部Playwright> --browser=chrome`：初回106断言PASS、画像3枚対応後133断言PASS。1280×900、390×844、844×390と短い高さ、4テーマ・拡大文字、P／IF固定seed、native filechooser、PNG／実JPEG／実WebPのpreview・変更・削除、入力不正・無seed、R2／D1故障、応答紛失後再送、通知失敗、キーボード／焦点復元。追加でEmail説明・aria参照の削除、3枚同時選択・個別追加・中間画像のみ変更／削除、4枚拒否時の既存画像保持、全添付と受理番号の対応を確認。同操作前後の完全S・RNG消費数・IndexedDB／localStorage／sessionStorageが一致。実機Safariではない。
+- `node scripts/test-share-url-menu.mjs --playwright=<外部Playwright> --browser=chrome`：325項PASS。原X URLの別タブ、メニューの44px・focus・正確な承認差分だけの歴史投影、既存共有動作、4サイズ、製品module／Console／404エラー0。旧外部リンク専用の期待値を新dialog入口＋フォーム下部Xへ追従し、メニュー見出しの閉じるボタンを項目数に混ぜない。
+- `node tests/information-dialog-e2e.mjs --playwright=<外部Playwright> --browser=chrome`：11 layout/lifecycleケースPASS、12枚のmobile screenshot、S/RNG不変。初回は画面断言後にGoogle FontsのDNS失敗5件でFAIL。ネットワーク許可環境の同一コード再実行でエラー0・exit 0。失敗記録を製品不具合や初回PASSとして書き換えない。
+- `node tests/bug-report-wiring.test.mjs`、`node tests/verify-modularization.mjs`、`node tests/release-notes.test.mjs`、`node scripts/check-syntax.mjs`、`node --check docs/_worker.js`、manifest list、diff整合性：PASS。
+
+本機Quick／Full profileは依頼どおりNOT_RUN。**Full実行が必要（GitHub手動・未実行）**：R3の新しい受付・冪等処理と共有入口変更の統合Gate。ユーザーの最新指示によりcommit／pushもしない。確定SHAは未作成、対象はdevの未commit差分。将来push後に完全SHAを記録し、ユーザーがそのSHAで手動Fullを実施する。dispatch／再実行は行わない。
+
+実D1／Cloudflare Email接続、Previewデプロイ、実機iPhone SafariはNOT_RUN。リソース未設定というユーザー回答に基づき、[設定・運用・Previewチェックリスト](../ops/bug-reports/README.md)を交付する。模擬保存／送信やモバイル幅を実機／実クラウドの合格と扱わない。
+
+## Tests #347：NPB登録の読込時初期化と歴史比較（2.3.6）
+
+R3（存檔読込の移行）。[Tests #347](https://github.com/tt-chin/yakyujinsei/actions/runs/46407834795)（`6fcf4ea`、Full）は143 PASS／15 FAIL。製品1件：読込時に`reconcileNpbRegistration`を常に呼び、NPB所属なら`npbRegistration`を即作成していたため、通常プレイ（季末・契約処理で作成）と年初セーブ再開後のSが一致しなかった（browser-save-routes、home-year-history）。2.3.6では`npbRegistration`がなく`gameVersion`が2.3.4未満のセーブだけを読込時に移行する。RNG・抽値順は変更しない。
+
+歴史比較（2.3.4より前の基準）は既存の`projectVerifiedNpbRegistration`で、旧カウンターから独立に導いた登録値と資格を検証してから投影する。追加：ページ内digest前に使う依存なしの同等版（単体で原版と同じ受理／拒否を固定）、記録全体を基準と同じ位置で投影するwalker（拒否・対応なしのSは差分として残る）。同版replayは投影前の生データで比較する。hof-retirement-policyのoldモードは基準の`career-contract.js`も読み込む（現行版が基準run内で登録状態を作っていた）。game-view-dom／display-preferencesは、先頭差分に隠れていた承認済み表示（2.3.4ヘッダーの「発展途上型」省略、2.3.5アマチュア注記の省略）をcandidate側だけで検証・復元する。
+
+本機（macOS＋Brave、CIではない）：15入口を個別実行し13入口PASS。負向制御：読込修正の撤回でbrowser-save-routesがCIと同じFAIL、読込規則・同等版・walkerの各3変異が単体FAIL。残り2入口（game-view-domのjp3-outfielder-01、contract-salaryのIF生涯）は`lastSalaryDecision.contractStage`が現行CONTROL／基準FAで分岐した。原因は5年旗標でも二軍・育成のみの経歴でもなく、他リーグからNPB一軍へ戻った最初の季末（`svcOrg`≠NPB）に旧版が得ていた`faElig=true`が、2.3.4のNPB季末上書きで失われ、同じ季末のKBO移籍へ持ち越されなくなったこと（IF：2040 NPB1→2041 KBO1、OF：2037 NPB1→2038 KBO1）。下記D1で製品修正した。
+
+D1（code owner承認、PR #162、[設計](../tasks/NPB_FAELIG_CROSS_LEAGUE_DESIGN.md)）：`movement()`がNPB一軍の季末窓（`npbOfferWindow`：他リーグからの復帰季または一軍通算5季目）をstate／yearに結び付けて保持し、同じ季末のKBO／CPBL契約（海外移籍オファー、NPB一軍降格時のCPBL1オファー、海外FA後のFA市場）の`signTo`直前だけ`faElig=true`とする。NPB残留時は登録資格のまま、MLB経路・他年度・他stateは対象外。抽選・存檔欄位の追加なし（セーブは年初のみ、再開は`movement()`を再実行）。`outOfOrg`はNPB一軍から到達しない（総合30未満は先に引退、30以上は常にNPB二軍／育成の降格先がある）ため変更しない。新規`npb-window-carry.test`（原生CareerMovement 15ケース、window条件・carry条件・各呼び出し点の9変異すべてFAIL）。`npb-season-end`はVMへ新関数を追加、`fa-market-policy`／`npb-return-ui`のソース凍結は`tests/support/npb-window-carry-source.mjs`で追加文字列だけを各1回厳密に戻す。本機：contract-salary（基準`origin/main`）381 PASS／0 FAIL、IF「identical to baseline」。game-view-dom 8生涯（4生涯×1280／390、基準`4f39a73`）全PASS。`6baf268`との完全S比較（P×2・IF×2・OF、各ステップ）は手数・`rngState`同一、差分は`faElig`と`contractStage`（`lastSalaryDecision`・`salaryDecisionHistory`）だけで、jp3-pitcher-02（2040）も同類。季末選択中の再読込（jp3-outfielder-01、2037季末で再開→2038 KBO1）はlive一致（差分0）。負向制御：carry無効化でcontract-salary（IF step 258）とgame-view-dom（OF step 190）が元のFAILを再現。Quick 127 PASS／0 FAIL。CI：[Tests #348](https://github.com/tt-chin/yakyujinsei/actions/runs/46672103917)（`c07b167`、手動Full）は159／159 PASS（`{"status":"PASS","expected":159,"acceptedPass":159}`）。devへの併合（`954f23b`、同一ツリー）後のQuick [#349](https://github.com/tt-chin/yakyujinsei/actions/runs/46676655904)は127 PASS／0 FAIL。
+
+## Tests #344／#345：NPB登録状態に対する既存テストの追従
+
+R2（テストfixture・歴史比較・VM依存の修正）。製品コード、版号2.3.5、凍結基準SHA、golden、給与・資格・RNG規則は変更しない。[Quick #344](https://github.com/tt-chin/yakyujinsei/actions/runs/46362759140)は `8b36fd535ff91f0d15f635310c7df4a77aee89d6` で116 PASS／6 FAIL、[Quick #345](https://github.com/tt-chin/yakyujinsei/actions/runs/46366309099)は `84405c2c0e508f1cf282fcb4e6fa761d89e2e6c0` で118 PASS／6 FAIL。同じ6入口の失敗を保持する。NPB登録専用テストは両runでPASS、新規アマチュア表示テストは#345でPASSしており、この結果を全体PASSとしない。
+
+american-service／FA表示fixtureの通算NPB年資と旧進度を一致させ、後者は旧／新の両ページに独立に定義した登録schemaを投入して完全S／RNGを比較する。award-identityは承認済みNPB修正4箇所だけの厳密なソース差分を追加し、元のハッシュと他リーグ／給与係数の凍結を維持。draft-signingのVMは新しいNPB importを明示的に解決し、実際の製品関数を注入する。
+
+american-service／season-summary／KBOの旧状態比較では、未行使で旧カウンターが一致する履歴だけを対象に、新schemaの全フィールドと資格を旧記録から独立検証してから投影する。重複計数、行使済み履歴、欠損・未知フィールドは許可しない。KBOは投影前に旧／新それぞれの元digestを完全S＋callsから検証し、行動・抽値・calls・金額等は従来どおり一致を要求する。同版の再実行比較は投影せず生データで一致を要求。負向単体で登録状態の各フィールド、金額・能力・年資・行動・RNG、元digest、正しく再hashした余分なcallsの改変を検出する。
+
+WindowsでFA表示の64組の断言後にbrowser.closeの一時profile削除が終了しない事象は、既存KBOと同じく切断済みのcleanup timeoutだけを警告として記録する。接続中timeout・他のclose例外はFAILのまま。専用単体で成功／警告／各異常終了を検証。KBOの外部Google Fontsは旧／新両ページで空CSSに置換し、外部DNSに依存させない。製品JS／CSSのエラー検出は維持する。
+
+本機の実行記録：american-service 32案、season-summary 31案＋68レイアウト、FA表示P／IF計64レイアウトはPASS（exit 0）。award-identity 135案、draft-signing、NPB比較の負向単体、browser-cleanup単体はPASS。FA表示の初回は断言通過後cleanup停止により中断exit 1（BLOCKED）、修正後は切断済みcleanup警告付きで正常終了。KBOの初回は外部Fonts DNSエラーでFAIL。隔離後は個別入口の追加P／IF生涯も含めPASS（exit 0）：旧2049年の最初の給与FAILを維持して再現し、現行balanced IFは530 actions／790 RNG、257ステップの歴史prefix一致と同版再実行の完全一致を確認。追加P／IFはそれぞれ652／549抽値を含む全状態・行動・RNG一致。1280／320／390pxの期限／降格／更新／連打／支払1回もPASS、Console／JS・CSS 404は0。既存の切断済みcleanup警告は記録した。manifest listとdiff確認もPASS。これらを過去のCI結果へ上書きしない。
+
+依頼に従い本機Quick／Full profileはNOT_RUN。dev push後の自動Quickは別途確認し、GitHub手動Fullをdispatch／再実行しない。2.3.4のR3変更の最終Gateは引き続き **Full実行が必要（GitHub手動・未実行）**。このテスト修正単独をFull PASSや製品受入完了としない。
+
+## 2.3.5 アマチュア成績回顧の表示統一
+
+R2純表示。formatAmateurResultLineを4箇所だけで共用し、現役の大会カード・保存値・加点規則・職業成績・進行/RNGは変更しない。amateur-result-format.testは全角/半角括弧・同年度の複数大会・能力点なし・0/複数桁・他の備考/非対象文字列・空/欠損・冪等性・P/IFのモデル・生データ不変を検証する。
+
+amateur-result-review-e2eはP/IF×390/1280pxの4組。旧2.3.3メタデータのv2保存を実際にhydrateし、4箇所の表示、当季国内大会カードの原文、職業行、pool/logの不変を確認。CanvasのmeasureText/fillTextを観測し、幅の計測/裁切の前から注記がないこと、PNG生成/再描画で完全Sと全RNG値が不変であることを確認する。固定基準8b36fd535ff91f0d15f635310c7df4a77aee89d6の元のcareer-retirement.jsを別ページで実行し、引退前後の完全S/全RNG値が一致することも確認。既存ui-redesign-review-e2eのソース比較は共用formatterのimportとama-lineの1呼出しだけを正確に戻し、元の基準とその他の実装比較を保持する。
+
+初回E2Eの4FAILはテストselectorが実際のretirementでなくretiredを指定したためのtimeout。selector修正後4PASS/0FAIL/errors0。関連単体7入口はPASS。既存ui-redesign-review-e2e --fixtures-onlyは128レイアウトとP/IFのDOM/S/RNG断言を通過したが、finallyのbrowser.closeがWindowsで終了せず中止（exit 1、BLOCKED: browser cleanup）。この入口全体をPASSとしない。新しい4組E2Eは正常exit 0。本機Quick/Fullは依頼に従いNOT_RUN、Fullを必要とする正式GateはGitHub手動。Chromeの幅模擬でありSafari実機の合格とはしない。
+
+## 2.3.4 NPB FA登録進度とヘッダー
+
+R3。基準は修正前dev d2645a26593342f00853b4ecbc072ea6f306c756。npb-fa-registration.testは旧MovementGateで「8季目に行使後1季で再取得」のFAILを先に再現した後、初回8／9・再行使3／4・未行使残留・宣言残留・取消／市場キャッシュ・海外帰国・端数・有効な複数年契約を検証。P／IFの固定seed・同じ入力で、初回行使前のFAメニュー生成時の完全S・選択順・全RNG値を固定旧CareerMovementと比較する。新しい登録状態の初期化はNPB所属または行使履歴がある場合だけ行い、NPBと無関係の生涯へ状態を追加しない。既存の5年目海外選択窓はFA資格から分離し、残留選択前に更新を実行しない。会計や能力は変更しない。旧NPB最大値による誤資格と5年旗標の上書きを修正するため、NPBの旧5年旗標に対するfaEligの訂正、および再行使待ち期間の登録カウンター・契約段階・延長／FA／海外経路が意図差となる。その資格に依存する抽選（延長判定、候補生成等）から後のRNG順と生涯は変わり得る。基準やgoldenを更新して隠さない。
+
+browser-save-codecは任意の新登録状態、旧カウンターの非合算、行使前端数の最大144日を除いた下限、再保存／再読込の一致、不正値拒否を検証。career-presenterは投手／野手・低能力型／他の型・星の有無を確認。npb-fa-registration-e2eは390px直向、844px横向、1280pxのP／IF 6組でネイティブFA宣言・取消・市場再抽選なし・見出しとボタンの可視／クリック、再描画S／RNG不変、共通posting判定を検証する。Chromeの模擬画面でありSafari実機PASSではない。
+
+本機は依頼どおり関連単体／個別E2Eのみ。Quick／Fullを起動しない。最初のE2Eは6ケースPASSだが外部Google FontsのDNS consoleエラーで入口FAIL、フォントCSSをテスト内だけで空応答にしてネットワーク依存を隔離後、6 PASS／0 FAIL／Console・assetエラー0。初回の製品再現FAILと、資格／取消仕様変更による旧ソース期待値、テストfixtureの不足修正を最終PASSへ上書きしない。歴史比較の変更は認可されたNPB箇所だけを正確に投影し、旧基準と他フィールド／会計／RNG断言を維持。最終本機結果：関連単体13入口すべてPASS、上記ブラウザ6組PASS／0 FAIL／errors 0、spec-source-linksは本地50／歴史8 PASS、diff whitespace正常。Quickは依頼によりNOT_RUN。Full実行が必要（GitHub手動・未実行）。
+
 ## Tests #286：FA操作按鈕與歷史測試前提
 
 [Full #286](https://github.com/tt-chin/yakyujinsei/actions/runs/45549669028)在f9ae156f224790e825a32867957dd2414797fa33為136 PASS／10 FAIL，保留原失敗結果。本次分類R2（測試自動操作／計數與歷史fixture前提修正），產品引擎與RNG不變，不升版。
@@ -38,6 +115,12 @@ fa-market-presentation-e2e驗證64組P／IF版面、三欄雙方向、同值穩�
 `season-summary-e2e`沿用原固定基準`cf88d1a9d621c354d64a2de5c427cd437a8094bf`與完整S／每次RNG／原卡DOM比對，新增手機直橫向／短視窗及桌面實際log捲動容器：首次標題在固定頁首下、同年度重繪／契約更新／次年度不重播、原生季末能力點分配不回跳、原生交易與TJ選項先回答再結算。wheel／touchmove／鍵盤、選手／キャリア、dialog、跨年及DOM移除均在rAF前介入，驗證舊請求取消且重繪不補跳；同年度的新生涯可再次定位，明細手動開關及箭頭條件保持。只以fixture控制測試前提與結算後續，不更改產品流程或抽樣結果。
 
 `event-history-e2e`保留自然年度與原事件展開／橫捲斷言，另用只讀呈現fixture檢查手機／桌面、P／IF、業餘文字／職業數字、四主題及標準／大字的每列四格font-family／font-size／font-weight一致，限定table的text-size-adjust為100%。這是Chromium模擬；Safari原生文字自動放大與工具列遮蔽仍須實機確認。
+
+## 2.2.1 COPY-01 日本語表記の射影
+
+`tests/support/copy-01-comparison.mjs` は承認済みの新しい文言（シード表記、カテゴリー別通算成績、経過シーズン数、衰えカード、私生活、年俸内訳など）を旧文言へ戻す候補側専用の射影。`game-view-dom-e2e` と `display-preferences-e2e` は基準の `docs/src` に新しい衰え文がない場合だけ適用し、その他の文字・DOM・S・RNGは従来どおり厳密に比較する。旧本体を直接比較する `season-phases.test` と `npb-return-ui.test` は衰え文1か所だけを基準側で置換し、`award-identity-policy.test` は凍結ファイルの承認済み文言差分を列挙する。共有画像のcanvas文字（殿堂行の読点・国際大会見出し）は射影しない。
+
+`tests/support/copy-02-comparison.mjs` は COPY-02 第2批（2.4.1）の用語統一（サイコロ・潜在能力上限・来季・全角括弧・引退時年度表の見出し）も同じ契約で戻す。原文比較の `season-phases.test`・`full-power-pitching-e2e`（`season-phases.js`）、`npb-return-ui.test`・`fa-market-policy.test`（`career-movement.js`）、`ui-redesign-review-e2e`・`ui-redesign-allocation-e2e`（`player-ability.js`／`career-retirement.js`）は各組を1回ずつ戻し、DOM比較は `copy02ProjectionSource` で第1・2批を合成して基準に欠ける批だけを適用する。`primaryPos()` の括弧は共有画像のcanvasだけに描かれるため描画側の射影を持たない。COPY-02 第4批（2.7.2）は恋愛・結婚イベント（`player-romance.js`）の承認済み文言を同じ契約で戻す。原文比較は `salary-flow.test` が `a3c6138` の `player-romance.js` と比べ、各組を1回ずつ戻す。描画側はタグを除いた文字にも対応し、名前の前の半角空白と熱愛報道の文（テンプレート値の間の変更）を個別の規則で戻す。`copy02ProjectionSource` は第4批・第2批・第1批の順に合成する。以下は第1批（2.3.2）の承認済み文言（契約・トレード・隠し特性／隠しタイトル本文・引退時リリース・掲示板・第二の人生）を2.3.2以前の文言へ戻す候補側専用の射影。原文比較の `fa-market-policy.test`（`career-movement.js`）と `ui-redesign-review-e2e`（凍結した`career-retirement.js`）は各組を1回ずつ正確に戻し、カード比較の `career-movement-policy` と `hof-retirement-comparison.test`、DOM比較の `season-summary-e2e` と `ui-redesign-review-e2e`（引退画面）は出現した組だけを戻す。基準を指定できる `game-view-dom-e2e` と `display-preferences-e2e` は、COPY-01と同様に基準の `docs/src` に新しい掲示板の文がない場合だけ適用する。殿堂評価理由（N1）は射影しない。その他の文字・DOM・S・RNGは従来どおり厳密に比較する。
 
 ## 2.2.0 ホーム年度履歴と年初セーブ v3
 
@@ -93,7 +176,7 @@ CareerReview只整理回顧，不再改結果卡的原生details.open。review�
 
 `tests/support/allocation-comparison.mjs`只注入E2E回應，不修改產品檔案或歷史基準。它在原生`allocUI`返回後讀取本次起點，先以既有DOM比較器驗證能力／繰越預覽、資源、原說明及無效確認按鈕，再提供原有操作標籤、選項結構與操作區文字。整區`innerText`使用短暫的離屏、inert／ARIA隱藏副本取得真實排版文字，完成即移除；不改動實際遊戲節點、S或RNG。
 
-跨版比較不得直接把整個`.abrow`的新預覽文字當作原操作名稱，也不得不加驗證就忽略新增控制項。姓名測試保留同版原始`choices`比較，只有跨版才使用已驗證的原選項結構；其他入口仍保留原有完整狀態、RNG、歷史特例與輸入／timeout。`ui-redesign-allocation-e2e`以凍結第3批驗證各種原生配點、原DOM／標籤／文字及S／RNG，並要求錯誤預覽、資源及被啟用的假確認一律失敗。這些相關驗證不代替新SHA的GitHub Full。
+跨版比較不得直接把整個`.abrow`的新預覽文字當作原操作名稱，也不得不加驗證就忽略新增控制項。姓名測試保留同版原始`choices`比較，只有跨版才使用已驗證的原選項結構；其他入口仍保留原有完整狀態、RNG、歷史特例與輸入／timeout。`ui-redesign-allocation-e2e`以凍結第3批驗證各種原生配點、原DOM／標籤／文字及S／RNG，並要求錯誤預覽、資源及被啟用的假確認一律失敗。UI-DICE-ALLOC-01（2.3.3）起，`decision-dom-comparison`另以嚴格白名單驗證並移除骰子點數圖、`data-allocated-dice`與能力旁標記（兩者須一致，合計等於已用骰子）、下一顆預覽、新的讀屏標籤（驗證後還原為原標籤）與完成播報區；基準沒有播報區時沿用原本的狀態欄檢查。`player-ability.js`只允許輸出`hist`的那一行，`ui-redesign-review-e2e`與`ui-redesign-allocation-e2e`都驗證它恰好出現一次、移除後與各自基準一致。這些相關驗證不代替新SHA的GitHub Full。
 
 ## 原始碼文字比較的換行契約
 
@@ -133,7 +216,7 @@ CI 的 Full 透過 `scripts/ci-full-batches.mjs` 依 `test-manifest.mjs` 的 `se
 
 本地工具驗證：`node scripts/ci-full-batches.test.mjs`（合成故障案例＋一個明示原生Runner案例；不是完整Full）。Workflow檢查仍使用 `node scripts/check-workflow.mjs --playwright=<外部模組>`。新工具測試是CI工具的獨立驗證，不新增遊戲Full入口。
 
-每批artifact名稱含Run ID、attempt及批次號，保存14天；保留既有tmp證據allowlist，不將全部大型／可能含敏感資料的tmp自動上傳。既有 `D2-CI-ARTIFACT-01 / ARTIFACT_COVERAGE_BLOCKED` 仍有效；summary／log保存不等於完整原始S/RNG可重播封存。Runner突然關閉時，只有之前已完成上傳的批次可期待保留，正在執行的批次及後續批次仍可能遺失；`always()`不能保證失去runner後仍能執行。正常測試失敗後後續批次仍會執行，原失敗step不會被最終彙整或上傳掩蓋。
+每批artifact名稱含Run ID、attempt及批次號，保存14天；保留既有tmp證據allowlist，不將全部大型／可能含敏感資料的tmp自動上傳。既有 `D2-CI-ARTIFACT-01 / ARTIFACT_COVERAGE_BLOCKED` 仍有效；summary／log保存不等於完整原始S/RNG可重播封存。Runner突然關閉時，只有之前已完成上傳的批次可期待保留，正在執行的批次及後續批次仍可能遺失；`always()`不能保證失去runner後仍能執行。正常測試失敗後後續批次仍會執行，原失敗step不會被最終彙整或上傳掩蓋。執行step失敗或被取消（含job逾時；逾時時`failure()`為false）時，另上傳該次tmp的其餘原件（`tests-full-<run_id>-<attempt>-failure-tmp-<N>`；Quick等為`tests-<event>-<run_id>-<attempt>-failure-tmp`），排除已上傳的`yakyujinsei-*`、`runner-contract-*`與`playwright*` browser profile，名稱不含`-batch-`以免被彙整下載。PASS時不上傳（D2-CI-ARTIFACT-01 §5）。
 
 平行執行（2026-10-23起）：Full 以 `full-plan`（`plan`，上傳 `tests-full-<run_id>-<attempt>-plan`）→ `full-batch`（matrix 1～8、`fail-fast: false`，各自下載 plan 後執行 `run N` 並上傳批次證據）→ `full-aggregate`（`always()`，下載 plan 與8批證據後 `aggregate`）三段 job 執行；非 Full 由 `tests` job 執行。上述分批、彙整條件與 artifact 名稱不變。`plan.json` 記錄 `runAttempt`，以「Re-run failed jobs」只重跑部分批次時 attempt 與 plan 不一致而無法彙整；重跑 Full 一律使用「**Re-run all jobs**」。
 
@@ -161,6 +244,10 @@ support/approved-school-oracle僅給歷史正向控制套用已批准高校／CO
 
 `jersey-flow.test`與`player-profile.test`為Quick／Full／Audit（重構第43期，`tasks/GAME_JS_OOP_REFACTOR_PLAN.md` §2uu）：以`159dbf2b293c6087df6a8f3713a19e6e61ad4a74`的舊`game.js`本體對照`JerseyFlow`（`teamName`／`unknownTeam`／`label`）與`PlayerProfile`（`allStars`／`pitcherRole`／`isStarter`），並以spy確認`game.js`的一行包裝委派到對應方法；`jersey-flow.test`另驗證對話框延遲回呼在state被替換後不再提示或寫入。`ovr`／`playerType`／`toolGap`／`abCost`的等價仍由`ability-allocation.test`負責。
 
+## 更新履歴摘要（TEST-RELEASE-NOTES-LIMITS-01）
+
+`release-notes.test`為Quick／Full／Audit的唯讀檢查：`RELEASE_NOTES.md`的標題格式與段落內容（頂層標題前後不得有其他文字；只允許有內容的「- 」條目與空行）、版號／日期與`CHANGELOG.md`一致（1.0.3為已記載的例外）、每版1～3條、每條含「- 」在80 code points以內、不含內部用語、首筆為現行`VERSION`，以及`docs/src/data/release-notes.js`與原稿一致。只回報錯誤、不寫檔；不同步時以`node scripts/update-release-notes.mjs`重新產生。既有`scripts/test-release-notes.mjs`保留原用途，不是入口；其中以Git比對舊CHANGELOG逐位元組不變、對話框檔案與重複產生的檢查只在該手動script，不在CI。
+
 ## 国際大会出場履歴（INT-01）
 
 `international-history.test`與`international-history-e2e`為Quick／Full／Audit（`tasks/INT_01_INTL_HISTORY_PLAN.md`）。單元測試以fixture驗證只列`S.intlTraitResults`的實際出場、依年度與實際日程排序（同年WBC先於プレミア12，自然生涯不會發生，只能在此驗證）、未知大會名「国際大会」、舊結果無個人成績顯示「記録なし」、跳脫、列凍結與狀態不變。E2E（約4秒）以hook注入結果，檢查「キャリア → 実績」與引退「通算成績」卡（緊接国際大会通算表之後）的收合列、展開內容、0屆時不加任何節點、查看與展開前後S（含`rngState`）不變，1280／390 px與4主題。
@@ -171,6 +258,12 @@ support/approved-school-oracle僅給歷史正向控制套用已批准高校／CO
 
 `injury-risk-policy.test`與`injury-risk-e2e`為Quick／Full／Audit（`tasks/INJ_UI_01_INJURY_RISK_PLAN.md`）。以`8a4f765`的`player-injury.js` `injuryProb`本體在vm中與`injuryRiskBreakdown().total`逐格比較（特性7組合×年齡15～48×`injNext`×`tmpInj`），並驗證步驟順序與凍結、年齡邊界、特性規則先於`tmpInj`、3／95%夾限、診斷後（本session記錄）、`phasePre`前（`tmpInj`視為重置）與復健季的顯示，以及`rollInjury`以`total`抽選並在抽選前記錄。E2E（約20秒）以真實賽季打到健康診斷，比對診斷前顯示值與結果卡「故障率」、診斷後「判定済み」，再以hook檢查年初（`phasePre`前）、`phasePre`後、復健季與年初待復健；桌面側欄重繪時細目與「潜在能力について」各自保留展開狀態；查看與展開前後S（含`rngState`）不變，1280／390 px與4主題。
 既有測試的核准差異：`award-identity-policy.test`的`ability-view.js`兩組逐字修改、`career-presenter.test`的condition第1列（fixture只補缺欄）、`phasePre`的`markSeasonStart(S)`一行（`season-phases.test`插入清單、`verify-modularization`建構行、`full-power-pitching.test`／`npb-return-ui.test`的stub、`full-power-pitching-e2e`剝除清單）、`dom-snapshot`驗證並刪除condition的風險列（`game-view-dom-e2e`以`window.__expectInjuryRisk`要求受測版必須有該列）。
+
+## 平台別 node 參數（TEST-EVENT-SIGSEGV-01）
+
+`event-integration.test`在macOS arm64（Node 24.14／24.15）會間歇發生V8 SIGSEGV（`vm.runInContext`→Sparkplug prologue→mark-compact，exit=null、log空）。`NODE_OPTIONS`不接受`--no-sparkplug`，因此由`scripts/test-manifest.mjs`的`nodeArgsByPlatform`只對此入口、只在`darwin-arm64`加上該參數；`scripts/test.mjs`以`nodeArgsFor`放在檔名之前，`list`與summary的`command`會顯示。其他平台（含Linux CI）回傳空陣列，指令不變。`test-runner.test`斷言只有此入口帶參數、只對`darwin-arm64`生效。
+
+量測（darwin-arm64，同一樹、平行32，不加／加`--no-sparkplug`）：`294e4be`為Node 24.14 62／1,280對0／320（Node 24.15不加參數52／1,280）；2026-11-28以`3885d83`的樹、Node 24.14.0為23／1,280對0／1,280。升級Node後若要移除，需先在arm64以相同方式量測不加參數為0。
 
 ## 生涯RNG（`Rng`）
 
@@ -193,6 +286,12 @@ quick 執行全部快速原生／單元入口、JS 語法、KBO quick、ACT 入�
 
 display 的常規 full 執行全部設定／尺寸／DOM 保持矩陣，加 P／IF 各一條每17操作切換設定的完整生涯。其餘4條不重複，原六條完整設定生涯仍可用 `--legacy-careers --only=display-preferences-e2e` 執行。
 
+## 總合能力與導覽（AUD-02 03a～03c、06d、14c）
+
+`ability-evaluation-policy.test`為Quick／Full／Audit：以`CURRENT_SPEC.md` §3的式子精確計算（有理數、四捨五入）寫成固定期望值，直接驗證`overallRatingFor`與`defenseScoreFor`：投手三項排序、sta權重與不入排序、x.5進位；野手打擊排序、sta不計、yips −3；各守位dpScore係數、各dw、DH＝1B−12（以兩組落在.5附近的輸入夾住12）、未知key（dw 0.22、dpScore 99為現行值）、未設定時C／CF／SS。新舊等價仍由`ability-allocation.test`負責。§3以v1.6.2 game.js的ovr為基準，球速＝制球＝変化球＝55時精確值x.5經浮點為x.4999…而捨去，測試固定現行值並註明。以21個產品變異（係數、排序、捨入、dw、DH懲罰11／13與改用SS、未設定守位改為2B／RF／SS、yips量、未知key）確認20個以`ERR_ASSERTION`失敗；非整數懲罰11.5存活（規格為整數12）。yips在捨入前或後扣整數3結果相同，無法由輸出觀測。
+
+`ui-redesign-shell-e2e`另斷言導覽、縮放與選單操作後URL不變（06d），並在320／390／1280px×3字級×2密度量測`#main-nav`：上下padding＝4px×`--nav-scale`、按鈕≥44px、高度不超過最高按鈕＋padding＋邊框、標準中字級約53px（實測標準53、compact 51.78，字級不影響）、`--board-height`／`--game-header-height`與實測border-box一致（14c）。量測後還原viewport與dataset，並再確認S／RNG與URL不變。負向對照（導覽時`history.replaceState`、padding不乘`--nav-scale`、按鈕40px、不觀測nav）均由對應斷言失敗。
+
 ## 依賴與可再現基準
 
 Node.js 24.15.0、Git 完整歷史；瀏覽器入口另需已安裝的 Playwright 1.62.1 及 Chrome 或 Chromium。不會自動安裝套件。
@@ -205,13 +304,15 @@ Node.js 24.15.0、Git 完整歷史；瀏覽器入口另需已安裝的 Playwrigh
 
 ## 輸出與結果
 
-預設寫入忽略的 `test-results/<時間>-<模式>/`。每個入口一個 `.log`，`summary.json` 保存指令、exit code、秒數、環境、HEAD、基準、來源 fingerprint。原 E2E 的 JSON／截圖在同目錄 tmp 中，方便 CI 上傳。
+預設寫入忽略的 `test-results/<時間>-<模式>/`。每個入口一個 `.log`，`summary.json` 保存指令、exit code、秒數、環境、HEAD、基準、來源 fingerprint。原 E2E 的 JSON／截圖在同目錄 tmp 中，方便 CI 上傳。未指定 `--output` 的 E2E 預設寫入 `os.tmpdir()`（Runner 設為該次的 `tmp/`），不寫入 repo 的 `test-results/<name>`。因此 PASS 的 Quick 不再上傳這些入口的 `summary.json`（舊位置偶然符合 `test-results/*/summary.json`），只在失敗或取消時隨 tmp 原件上傳。
+
+實際執行的入口在 `summary.json` 另記 `tmpOutputs` 與執行時間 `startedAtMs`／`endedAtMs`（epoch 毫秒）。`tmpOutputs`：Runner 在該入口執行前後列出 tmp 第一層名稱，記錄新出現的名稱（排序）。入口依序執行，差集通常屬於該入口；但前一入口殘留的程序若在之後才建立新名稱，可能被記到後續入口。限制：寫入已存在的目錄或檔案不會被記錄，子程序結束後才建立的名稱會漏記或記到後續入口；BLOCKED／SKIP 與 `--reuse` 重用的結果沒有這三個欄位。空陣列或缺少欄位都不代表沒有原件。collector 預設不依此縮小保存範圍；只有明示 `--narrow-tmp` 時，失敗 run 中名稱與時間都歸屬同一個 PASS 入口的 tmp 檔才只存索引，任一前提不成立即全部 tmp 必須保存（`tasks/D2_CI_MUST_PRESERVE_LIST.md` §5-5）。
 
 PASS 僅表示入口实际執行 exit 0；FAIL 包含非零 exit／逾時；BLOCKED 表示必要依賴不足；SKIP 是明示非自動項目。FAIL／BLOCKED 令整體 exit 非零；一次失敗仍繼續其餘預定入口。統計是入口數，不是假稱所有唯一斷言／遊戲分支數。
 
-`--output=<路徑>` 指定輸出；`--only=<id,...>` 可獨立執行列出的入口（不受模式預設篩選限制）。`--self-test-failure` 在既定測試後新增 exit 17 的故意失敗；只供 Runner 驗收，不能當一般成功測試。
+`--output=<路徑>` 指定輸出；`--only=<id,...>` 可獨立執行列出的入口（不受模式預設篩選限制）。`--self-test-failure` 在既定測試後新增 exit 17 的故意失敗；`--self-test-tmp-outputs` 新增兩個寫入 tmp 的假入口（新建目錄並以反序建立兩個名稱、寫入同一個已存在的目錄），驗證 `tmpOutputs`。兩者只供 Runner 驗收，不能當一般成功測試。
 
-明示 `--reuse=<summary.json>` 可於 audit 重用同次 full 已實際 PASS 的入口，避免重跑：必須來源 fingerprint、解析基準 SHA、Node／平台／瀏覽器、完整命令與日誌 SHA-256 全相同。報告保留原日誌、原耗時及 `reusedFrom`，另外列 executed／reused；不冒充重新執行。來源不符直接非零；FAIL／BLOCKED 不重用。CI 不使用快取驗收。
+明示 `--reuse=<summary.json>` 可於 audit 重用同次 full 已實際 PASS 的入口，避免重跑：必須來源 fingerprint、解析基準 SHA、Node／平台／瀏覽器、完整命令與日誌 SHA-256 全相同。報告保留原日誌、原耗時及 `reusedFrom`（不帶來源的 `tmpOutputs`、`startedAtMs`、`endedAtMs`），另外列 executed／reused；不冒充重新執行。來源不符直接非零；FAIL／BLOCKED 不重用。CI 不使用快取驗收。
 
 ## 明確不自動執行
 

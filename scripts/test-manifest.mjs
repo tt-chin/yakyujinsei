@@ -4,11 +4,14 @@ import {fileURLToPath} from 'node:url';
 
 // One entry per executable; wider profiles replace, rather than repeat, quick runs.
 const browserProfiles = {
+  'bug-report-e2e': {quick:[],seconds:90,reason:'Report dialog only: real SQLite, mocked Email, desktop/mobile viewport and keyboard/fault/retry cases, unchanged complete S/RNG/save. No real Safari/cloud acceptance.'},
+  'amateur-result-review-e2e': {quick:[],seconds:60,reason:'Four amateur review projections after legacy save hydration; P/IF PC/mobile, canvas formatting before measure/crop, live awards/pro stats/raw state/RNG preserved.'},
+  'npb-fa-registration-e2e': {quick:[],seconds:60,reason:'NPB first/repeated FA qualification, read-only header and registration heading, native declaration/cancel/cache and clickable PC/mobile controls; P/IF at 390/844/1280.'},
   'american-service-e2e': {quick:[],seconds:90,reason:'Native US org/level, service accrual and actual arbitration/FA boundaries; exact declared deltas vs fixed pre-fix source, exact FA entry vs b8bc49, same-league candidate deltas only after entry, cache/no reroll, signing/trade/promotion/renewal.'},
   'season-summary-e2e': {quick:[],seconds:90,reason:'Exact-year unified season income/contract UI: native payment, promotion/demotion/renewal/transfer/retirement, raw complete S/RNG vs frozen pre-change source, historical isolation and mobile/theme/font layouts.'},
   'fa-market-presentation-e2e': {quick:[],seconds:120,reason:'Read-only FA table/sorting/card navigation, retained native choice handlers and exact frozen-baseline state/RNG before and after signing; zero offers unchanged.'},
   'ui-redesign-review-e2e': {quick:['--fixtures-only'],seconds:240,reason:'UI phase 5: native P/IF season and retirement summaries, 128 layouts, missing/signed salary and original DOM/state/RNG; two frozen-phase-4 natural careers in the complete entry.'},
-  'ui-redesign-allocation-e2e': {quick:[],seconds:120,reason:'UI phase 4: dedicated allocation, 128 viewport/theme/font layouts, original nodes/draft/scroll, exact phase-3 S/RNG and original DOM for native dice/point/carry/cap/undo/reset/once-only confirmation; growth core unchanged.'},
+  'ui-redesign-allocation-e2e': {quick:['--quick-representative'],seconds:120,reason:'UI phase 4: dedicated allocation, 128 viewport/theme/font layouts, original nodes/draft/scroll, exact phase-3 S/RNG and original DOM for native dice/point/carry/cap/undo/reset/once-only confirmation; UI-DICE-ALLOC-01 pips, markers, hover/focus preview, fly-in, labels and announcer, seven markers at 320-1280px, four-theme pip colours and projection negative controls; growth core unchanged except the approved read-only hist output line.'},
   'ui-redesign-decision-e2e': {quick:[],seconds:120,reason:'UI phase 3: stable decision identity/return/scroll/collapse, retained allocation nodes, double-click guard, committed result payload boundaries and unchanged error recovery; exact phase-2 S/RNG controls at P/IF allocation and events, 128 viewport/theme/font cases.'},
   'ui-redesign-shell-e2e': {quick:[],seconds:90,reason:'UI 2.0 phase 2: responsive shell, modal focus/inertness, keyboard tabs, allocation DOM identity and complete S/RNG across P/IF, breakpoint/short-window, theme/font matrix.'},
   'player-random-name-e2e': {seconds:120,reason:'Blank/typed names: isolated crypto draws, exact short P/IF state and RNG comparison, same-seed different names, real save/resume/year advance and PNG; no full career.'},
@@ -33,9 +36,9 @@ const browserProfiles = {
   'stage6-ability-e2e': {seconds:120,reason:'Original allocation matrix and stale-callback safety assertions; expectations preserved.'},
   'stage6-state-transaction-e2e': {seconds:40,reason:'Native CORP reentry and explicit signing fault injection; not proof of a naturally reachable UI bug.'},
   'stage7-safety-e2e': {seconds:90,reason:'Current-session callbacks, CORP settlement faults/year boundary, signing redraw retry and next-year payment.'},
-  'bug-act-01-02-e2e': {quick:['--fixtures-only'], seconds:500},
-  'kbo-renewal-e2e': {quick:['--quick'], seconds:40},
-  'draft-income-e2e': {quick:['--quick'], comparison:'baseline', seconds:350},
+  'bug-act-01-02-e2e': {quick:['--quick-representative'], seconds:500},
+  'kbo-renewal-e2e': {quick:['--quick-representative'], seconds:40},
+  'draft-income-e2e': {quick:['--quick-representative'], comparison:'baseline', seconds:350},
   'contract-salary-e2e': {comparison:'compare', seconds:90},
   'display-preferences-e2e': {args:['--only-seed=yakyo-test-001,jp3-infielder-01'], comparison:'baseline', seconds:260},
   'event-system-e2e': {seconds:150},
@@ -45,6 +48,8 @@ const browserProfiles = {
   'international-history-e2e': {quick:[],seconds:10,reason:'INT-01: キャリア → 実績 and the retirement 通算成績 card list played tournaments (collapsed, saved personal stats or 記録なし); none → no node; S unchanged; 1280/390 px, 4 themes.'},
   'injury-risk-e2e': {quick:[],seconds:20,reason:'INJ-UI-01: 選手 → 能力 and the desktop sidebar show 健康診断時の故障リスク (forecast, 判定済み, year start before phasePre, rehab) with a collapsed breakdown; a real season checks the shown value equals the judged 故障率; S unchanged; 1280/390 px, 4 themes.'},
   'event-history-e2e': {quick:[],seconds:40,reason:'EVT-01 E3: real-career キャリア → 年度別 event rows (every occurrence, saved category, 今季 row), collapsed/expanded inside the scroll box, 1280/390 px, 4 themes.'},
+  'stat-layout-e2e': {quick:[],seconds:60,reason:'UI-STAT-LAYOUT-01: real-career P/IF 成績 summary (sidebar and 選手 → 能力) and キャリア → 年度別 table (≥1100px) / season cards equal the saved stats; fixtures for full-rest, traded, AB 0, no level total, amateur; 1280/390/320 px, 2 fonts, 4 themes; width crossing, keyboard, S/RNG unchanged.'},
+  'stat-layout-retirement-e2e': {quick:[],seconds:15,reason:'UI-STAT-LAYOUT-01 batch 2: endGame on P (HOF ballot, not first-ballot) / IF (第二の人生) fixtures at 390/1280 leaves complete S and every RNG value equal to pre-change career-retirement.js (baseline 1e7d62d).'},
   'global-contract-market-e2e': {args:['--quick'], seconds:30},
   'hof-first-ballot-e2e': {seconds:50},
   'jersey-e2e': {seconds:20,reason:'PLY-01 jersey numbers: natural P/C/IF/OF entries, dialog/menu/B1, J2 resume, new career over a save, D4 legacy saves from 5910421 and 75ab10b, B6 tamper, fixture transfers; full R/rngState vs baseline. No Quick profile.'},
@@ -52,15 +57,25 @@ const browserProfiles = {
   'npb-return-e2e': {seconds:90},
   'npb-return-rng-e2e': {args:['--rng-only'], seconds:10},
   'replay-share-theme-e2e': {args:['--ui-only'], seconds:30},
+  'share-image-intl-e2e': {seconds:40,reason:'UI-STAT-LAYOUT-01 batch 2 (PR #165 review): share-image 国際大会通算 table for P/IF, ordinary and 20-digit totals at 1280/390: intlColumns header/order, formatStat values, no overlap, inside margins, right-aligned, 9..13px (extreme totals step down), rule before rates; texts outside the band and image size identical to 5c5f281.'},
+  'salary-detail-posting-fee-e2e': {seconds:30,reason:'COPY-02 batch 3 #18 (2.7.1): 年俸の内訳 posting fee row at 320/390/1280px x medium/large font, ordinary and 11-digit fees: exact label and value+note, value on a full-width row below a one-line label, every contract label one line without overflow, value not clipped and above the next label, inside the dialog content box, no dialog/page horizontal overflow; no row without a fee.'},
   'salary-history-e2e': {args:['--ui-only'], seconds:20},
   'trait-system-e2e': {args:['--ui-only'], seconds:30},
   'championship-intl-e2e': {args:['--ui-only'], seconds:30},
 };
 const nonTests = {
+  'support/representative-test-args.mjs': ['support','Validate representative E2E arguments before starting a browser or server.'],
+  'support/bug-report-env.mjs':['support','Real SQLite schema with simulated Email transport; fault injection for bug-report tests only.'],
+  'support/browser-cleanup.mjs': ['support','Bound only browser-profile cleanup after disconnection; connected timeouts and real close errors remain fatal.'],
+  'support/npb-registration-comparison.mjs': ['support','Pre-2.3.4 unexercised NPB histories only: independently validate every registration field and derived flag before projection; verify original raw digests, preserve other state/money/actions/RNG, never use for same-version replay. A self-contained twin (pinned by its unit test) projects before in-page digests; the career walker projects every game state against the baseline at the same path and leaves rejected/unmatched states visible.'],
   'support/ui-version-comparison.mjs': ['support','Require current release state and birth version stamps; validate frozen 2.0.0 config alignment in UI-only comparisons; retain complete snapshots including all metadata, gameplay and RNG.'],
   'support/reader-disclosure.mjs': ['support','Native summary click and visible original body with complete state/RNG invariance; no forced DOM changes or archived-description bypass.'],
   'support/allocation-comparison.mjs': ['support','Validates phase-4 allocation presentation before legacy action/choice/text comparisons. Original states, RNG and historical baselines remain strict.'],
   'support/decision-dom-comparison.mjs':['support','Validates approved phase-3 reader wrappers, committed event effects and decision metadata before reconstructing historical DOM; no S/RNG projection.'],
+  'support/copy-01-comparison.mjs':['support','COPY-01 batch 2 (2.2.1): maps the approved new Japanese wording back to the old text on the candidate side of historical DOM/text comparisons only; no S/RNG projection, every other string stays strict.'],
+  'support/npb-window-carry-source.mjs':['support','D1 (2.3.6): reverts the NPB1 window carry by exact text, each once, in career-movement.js source freezes; behaviour is tested natively by npb-window-carry.test. No S/RNG projection.'],
+  'support/stat-layout-comparison.mjs':['support','UI-STAT-LAYOUT-01 batch 2: reverts the three approved career-retirement.js edits to the 1e7d62d text, each exactly once, for source freezes; tokenizes the approved retirement stat tables (キャリア年表, 通算成績, 国際大会通算) on both sides of historical DOM compares and reports per-side counts.'],
+  'support/copy-02-comparison.mjs':['support','COPY-02 batch 1 (2.3.2): maps the approved new narrative wording (contract, trade, hidden trait/title bodies, retirement release, fan board, second career) back to the pre-2.3.2 text; source files revert each pair exactly once, rendered text maps the pairs that appear; no S/RNG projection, every other string stays strict. COPY-02 batch 2 (2.4.1): the same contract for the terminology pairs (サイコロ, 潜在能力上限, 来季, full-width parentheses, retirement table title), plus a text-only pair and a 大器晩成-scoped rule in rendered mode; COPY-02 batch 4 (2.7.2): the same contract for the approved romance-event wording in player-romance.js (source freeze in salary-flow.test); rendered mode also maps tag-stripped text, the removed space before a name and the 熱愛報道 sentence between template values. copy02ProjectionSource composes batches 4, 2 and 1 in that order for page injection.'],
   'support/ui-shell-comparison.mjs':['support','Frozen approved UI 2.0 board markup projection; exact new summary/structure validation before historical board comparison. No S/RNG exclusions.'],
   'support/approved-hof-comparison.mjs':['support','Strict approved-retirement comparison used by dedicated unit and E2E tests; not a standalone suite.'],
   'support/source-text.mjs': ['support','Strict UTF-8 source reader; CRLF-to-LF normalization only for source comparisons. Never normalizes frozen hash/binary evidence.'],
@@ -82,6 +97,11 @@ const nonTests = {
   'fixed-seed-regression.json': ['fixture','Historical fixture, not currently imported; preserve for external consumers.'],
   'fixtures/draft-income-routes.json': ['fixture','Recorded positive and negative route choices, consumed by draft-income E2E.'],
 };
+// Node flags by `${process.platform}-${process.arch}` (TEST-EVENT-SIGSEGV-01): Node 24.14/24.15 on macOS arm64 crashes intermittently
+// (SIGSEGV in the Sparkplug prologue under vm.runInContext). Parallel-32 runs without/with --no-sparkplug: 294e4be 62/1,280 vs 0/320;
+// 2026-11-28 (3885d83 tree) 23/1,280 vs 0/1,280; see scripts/TESTING.md. NODE_OPTIONS rejects the flag, and Linux CI gets none.
+const nodeArgsByPlatform = {'event-integration.test':{'darwin-arm64':['--no-sparkplug']}};
+export function nodeArgsFor(entry,key=process.platform+'-'+process.arch){ return entry.nodeArgsByPlatform?.[key]||[]; }
 export function inventory(root) {
   const files = readdirSync(new URL('tests/',root), {recursive:true,withFileTypes:true})
     .filter(f=>f.isFile()).map(f=>path.relative(fileURLToPath(root),path.join(f.parentPath,f.name)).replaceAll('\\','/')).sort();
@@ -94,7 +114,7 @@ export function inventory(root) {
     if(relative.endsWith('.test.mjs') || ['career-movement-policy.mjs','domestic-tournament-policy.mjs','hall-of-fame-policy.mjs','salary-promotion-policy.mjs','verify-modularization.mjs'].includes(relative)) {
       const source=readFileSync(new URL(file,root),'utf8');
       const category=id.includes('fixed-seed')?'fixed-seed / static':/node:vm|runInNewContext|integration|salary-flow/.test(source+' '+id)?'integration / native fixture / static':/\.\.\/docs.*(?:from|import)/.test(source)?'unit / static':'unit / static (see source assertions)';
-      return {id,file,category,modes:['quick','full','audit'],seconds:2,dependencies:'Node + repository files'+(/execFileSync|node:child_process/.test(source)?' + Git history':''),browser:false,network:false};
+      return {id,file,category,modes:['quick','full','audit'],seconds:2,...(nodeArgsByPlatform[id]?{nodeArgsByPlatform:nodeArgsByPlatform[id]}:{}),dependencies:'Node + repository files'+(/execFileSync|node:child_process/.test(source)?' + Git history':''),browser:false,network:false};
     }
     throw Error('Unclassified tests file: '+file);
   });

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {sourceText,readSourceText} from './support/source-text.mjs';
 import assert from 'node:assert/strict';
 import {baseFaOfferCount,buildFaOffer,calculateOfferAnnualSalary,competitionMultiplier,contractTypeMultiplier,generateBidJitters,resolveFaMarket} from '../docs/src/engine/market-policy.js';
@@ -10,6 +11,8 @@ console.log('FA market policy tests passed');
 import {CareerMovement} from '../docs/src/engine/career-movement.js';
 import {leagueTables} from '../docs/src/engine/league-catalog.js';
 import {effectiveMarketOrg} from '../docs/src/engine/cross-league-market-policy.js';
+import {revertCopy02Batch1Source,revertCopy02Batch2Source} from './support/copy-02-comparison.mjs';
+import {revertNpbWindowCarry} from './support/npb-window-carry-source.mjs';
 
 // Reproduce through the connected market, not a second eligibility implementation.
 const {levels:LV}=leagueTables();
@@ -99,16 +102,35 @@ const SEASON_END_HUNKS=[
  ["    let menu=null;\n    const declareFA=type=>{const S=getState();faReturn=menu?{state:S,year:S.year,menu,saved:{faType:S.faType,faUsed:S.faUsed,npbFaSeasons:S.npbFaSeasons}}:null;S.faType=type;S.faUsed=true;S.npbFaSeasons=0;faMarket(o,S.lastD||0);};\n    const opts=[{t:'権利を行使せず残留',main:true,f:()=>renewAndAdvance(1)},{t:'国内FAを宣言',warn:true,f:()=>declareFA('DOMESTIC')}];\n    if(serviceYearsFor('NPB')>=9)opts.push({t:'海外FAを宣言',warn:true,f:()=>declareFA('OVERSEAS')});\n    const title=`FA権取得・登録${serviceYearsFor('NPB')}シーズン`;\n    if(serviceYearsFor('NPB')<9&&S.lv==='NPB1'){\n      const candidate=npbSeasonEndMenu(o,title,opts,[],()=>reportFlowOutcome({kind:'CROSS_OFFER_RESOLVED'}));\n      if(npbSeasonEndHasMoves(candidate)){menu=candidate;showNpbSeasonEndMenu(menu);return;}\n    }\n    choose(title,opts);\n","    const declareFA=type=>{const S=getState();S.faType=type;S.faUsed=true;S.npbFaSeasons=0;faMarket(o,S.lastD||0);};\n    const opts=[{t:'権利を行使せず残留',main:true,f:()=>renewAndAdvance(1)},{t:'国内FAを宣言',warn:true,f:()=>declareFA('DOMESTIC')}];\n    if(serviceYearsFor('NPB')>=9)opts.push({t:'海外FAを宣言',warn:true,f:()=>declareFA('OVERSEAS')});\n    choose(`FA権取得・登録${serviceYearsFor('NPB')}シーズン`,opts);\n","faFlow year-8 menu"],
  ["{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'FA_RETIRED',reason:'FA市場で獲得オファーがなく、現役を引退した。'})},...faCancelOption()]);return;}","{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'FA_RETIRED',reason:'FA市場で獲得オファーがなく、現役を引退した。'})}]);return;}","FA no-bid cancel option"],
  ["    choose('FA市場オファー比較',[...choices,...faCancelOption()]);","    choose('FA市場オファー比較',choices);","FA comparison cancel option"],
+ // Plan §12 (code owner Q4 (a)): the NPB1 extension year opens the season-end menu first.
+ ["      S.ct.extOffered=true; if(S.org==='NPB'&&S.lv==='NPB1')extensionYearMenu(o); else extensionOffer(o); return;","      S.ct.extOffered=true; extensionOffer(o); return;","movement extension year"],
 ];
 const onceText=(s,from,to,label)=>{assert.equal(s.split(from).length,2,label);return s.replace(from,()=>to);};
 const dropBlock=(s,start,end,label)=>{const i=s.indexOf(start),j=s.indexOf(end);assert.ok(i>=0&&j>i&&s.indexOf(start,i+1)<0,label);return s.slice(0,i)+s.slice(j);};
 const revertSeasonEnd=s=>{s=dropBlock(s,'  // NPB season-end menu (MLB-POSTING-DESIGN-01','  function crossOffersRule(o){','season-end helpers');
  s=dropBlock(s,'  function faCancelOption(){','  function showFaMarket(market){','FA cancel option');
  for(const [from,to,label] of SEASON_END_HUNKS)s=onceText(s,from,to,label);return s;};
-const currentSource=revertSeasonEnd(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url)))
+// Approved NPB registration/qualification change, tested through native choices in
+// npb-fa-registration.test. Pin the exact new FA flow before restoring the old
+// flow for this older market-only source oracle; keep its baseline unchanged.
+const revertNpbRegistration=source=>{
+ const pre=sourceText(execFileSync('git',['show','d2645a26593342f00853b4ecbc072ea6f306c756:docs/src/engine/career-movement.js'],{encoding:'utf8'}));
+ const section=s=>s.slice(s.indexOf('  function faFlow(o){'),s.indexOf('  const faOfferText='));
+ assert.equal(createHash('sha256').update(section(source)).digest('hex'),'52fa1be41ea7eeec404e7900cbb6d4673720f5990cc993a8e0e7ba9b309de550','exact approved NPB FA flow');
+ return source.replace(section(source),()=>section(pre))
+  .replace("import {npbFaStatus,npbFaTitle,exerciseNpbFa} from './npb-fa-policy.js';\n",'')
+  .replace("    if(S.org==='NPB')S.faElig=npbFaStatus(S).domestic;\n",'')
+  .replace("    const npbOfferWindow=S.org==='NPB'&&S.lv==='NPB1'&&((S.svc||0)+1>=5||S.svcOrg&&S.svcOrg!=='NPB');\n",'')
+  .replace('if(S.faElig||npbOfferWindow){ faFlow(o); return; }','if(S.faElig){ faFlow(o); return; }')
+  .replace("if(!['MLB','NPB'].includes(S.org)&&S.svcOrg","if(S.org!=='MLB'&&S.svcOrg")
+  .replace("else if(S.org!=='NPB'&&S.svc>=5)S.faElig=true;","else if(S.svc>=5)S.faElig=true;");
+};
+// D1 (2.3.6): the NPB1 window carry is reverted by exact text first; npb-window-carry.test covers it natively.
+const currentSource=revertSeasonEnd(revertNpbRegistration(revertNpbWindowCarry(readSourceText(new URL('../docs/src/engine/career-movement.js',import.meta.url)))))
  .replace("import {effectiveMarketOrg} from './cross-league-market-policy.js';",'')
  .replace("card('info','トレードは成立せず','トレードの噂はあったものの、移籍は実現せず、引き続き同じ球団でプレーすることになった。')","card('info','泊まった','噂はあくまで噂です。新しい野球シーズンでも、同じジャージを着ます。')");
-assert.equal(stripMarket(currentSource).replace(/\n\n\nexport class/,'\n\nexport class'),stripMarket(oldSource),'outside FA market, source and pre-entry RNG sites unchanged except approved copy/import and season-end menu');
+// COPY-02 batch 1 (2.3.2) and batch 2 (2.4.1): the approved strings are reverted by exact text, once each.
+assert.equal(stripMarket(revertCopy02Batch1Source('career-movement.js',revertCopy02Batch2Source('career-movement.js',currentSource))).replace(/\n\n\nexport class/,'\n\nexport class'),stripMarket(oldSource),'outside FA market, source and pre-entry RNG sites unchanged except approved copy/import and season-end menu');
 
 const oldCached=marketFixture({Movement:BeforeMovement}).state.lastFaMarket,reopened=marketFixture({cached:oldCached});
 assert.equal(reopened.state.lastFaMarket,oldCached,'pre-fix same-year cache remains authoritative');

@@ -2,6 +2,7 @@ import {legacyChampionmakerState} from '../tools/development-b/championmaker-sta
 import {assertSameCareer} from './support/first-difference.mjs';
 import assert from 'node:assert/strict';
 import {assertApprovedProducerRenameCareer} from '../tools/development-b/historical-comparison.mjs';
+import {baselinePredatesNpbRegistration,projectVerifiedNpbCareer} from './support/npb-registration-comparison.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {routeHistoricalShareTheme,harness,arg,instrument} from './support/stage6-browser.mjs';
@@ -13,6 +14,8 @@ import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 // NPB-OFFER-WINDOW-01 / MLB-POSTING-DESIGN-01 (approved A1/A3): seasonEndOpening (support/first-difference.mjs) bounds the
 // baseline comparison at the first new NPB1 season-end choice.
 const baseline=execFileSync('git',['rev-parse',(arg('baseline')||'e602174a22d7472e1021d780388ad61adc6b11b6')+'^{commit}'],{encoding:'utf8'}).trim();
+// 2.3.4: pre-registration baselines compare against the candidate with S.npbRegistration verified and projected away.
+const npb234=baselinePredatesNpbRegistration(baseline);
 const prior=withApprovedSchoolChanges(execFileSync('git',['show',baseline+':docs/src/engine/game.js'],{encoding:'utf8',maxBuffer:20e6}));
 const approvedPhoenixPrior=withApprovedPhoenixControl(prior,APPROVED_PHOENIX_ROUTE);
 const h=await harness('international-personal-stats');
@@ -67,11 +70,12 @@ try{
     if(!old){const keys=Object.keys(result.state.intlTraitResults);if(mode===false){wbc+=keys.filter(k=>k.startsWith('WBC:')).length;p12+=keys.filter(k=>k.startsWith('P12:')).length;}for(const r of Object.values(result.state.intlTraitResults))assert.ok(r.personalStats);e.snapshots.push({actions:actions.length,rng:result.rng.length,international:keys});}
     await p.close();
    }
-   if(phoenixCase)e.phoenixComparison=assertApprovedPhoenixCareer(runs[0],runs[1],runs[2],runs[3],'actions',{championmaker:true},APPROVED_PHOENIX_ROUTE);
-   else{const k=seasonEndOpening(runs[0].actions,runs[1].actions);
-    if(k===null)e.d2ProducerRenameComparison=assertApprovedProducerRenameCareer(runs[0],runs[1],{championmaker:true});
+   // 2.3.4: same-version replay is compared raw first; then the candidate is verified against the pre-registration approved control.
+   if(phoenixCase){assertSameCareer(runs[1],runs[3],'Same current engine / seed / strategy exact replay (raw)');const projected=npb234?projectVerifiedNpbCareer(runs[1],runs[2]).career:runs[1];e.phoenixComparison=assertApprovedPhoenixCareer(runs[0],projected,runs[2],projected,'actions',{championmaker:true},APPROVED_PHOENIX_ROUTE);}
+   else{const k=seasonEndOpening(runs[0].actions,runs[1].actions),current=npb234?projectVerifiedNpbCareer(runs[1],runs[0]).career:runs[1];
+    if(k===null)e.d2ProducerRenameComparison=assertApprovedProducerRenameCareer(runs[0],current,{championmaker:true});
     else{assert.ok(k>0,seed+' approved NPB1 season-end choice step');assert.equal(runs[1].actions[k].action,runs[0].actions[k].action,'the opening click is the baseline action');
-     e.d2ProducerRenameComparison=assertApprovedProducerRenameCareer({actions:runs[0].actions.slice(0,k),opening:runs[0].actions[k].beforeState},{actions:runs[1].actions.slice(0,k),opening:runs[1].actions[k].beforeState},{championmaker:true});e.seasonEndStep=k;}}
+     e.d2ProducerRenameComparison=assertApprovedProducerRenameCareer({actions:runs[0].actions.slice(0,k),opening:runs[0].actions[k].beforeState},{actions:current.actions.slice(0,k),opening:current.actions[k].beforeState},{championmaker:true});e.seasonEndStep=k;}}
   });
   await h.test('fixed-career-international-coverage',{natural:true},async()=>{assert.ok(wbc>0,'natural WBC appearance required');assert.ok(p12>0,'natural Premier12 appearance required');});
  }

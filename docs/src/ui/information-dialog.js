@@ -1,3 +1,4 @@
+import {bindGuideNavigation} from './guide-navigation.js';
 import {releaseNotes} from '../data/release-notes.js';
 export {lockBackground,watchScrollPosition};
 
@@ -46,7 +47,7 @@ function watchScrollPosition(dialog,viewport,article,track,thumb,header,footer){
     if(target)listeners.push([target,type]);
   }
   const resize=new ResizeObserver(schedule);
-  for(const element of [viewport,article,header,footer])resize.observe(element);
+  for(const element of [viewport,article,header,footer])if(element)resize.observe(element);
   const mutation=new MutationObserver(schedule);
   mutation.observe(article,{childList:true,subtree:true,characterData:true,attributes:true});
   update();
@@ -59,12 +60,7 @@ function watchScrollPosition(dialog,viewport,article,track,thumb,header,footer){
 
 export function initializeInformationDialogs(){
   const entries={
-    help:{title:'遊び方',sections:[
-      ['はじめに','選手名・ポジション・ワールドシードを選び、野球人生を始めます。同じSeedでも選択やバージョンによって結果は変わります。'],
-      ['育成と選択','画面下の選択肢で進めます。育成では現在値と潜在能力、必要なポイントを確認して配分してください。潜在能力を超える成長には多くのポイントが必要です。'],
-      ['選手とキャリア','「選手」で能力・コンディション・特性、「キャリア」で成績・実績・契約・年度別記録を確認できます。'],
-      ['共有と表示設定','右上のメニューからSeed共有と表示設定を開けます。共有URLは途中の保存データではなく、そのSeedで新しい人生を始めるためのものです。'],
-      ['再開について','各年の開始時に自動セーブされます。ページを閉じたり再読み込みしたりすると、最後にセーブに成功した年の最初から再開します。その年の未保存の操作は、もう一度プレイする必要があります。セーブできない場合は画面にお知らせします。「タイトルに戻る」ではセーブデータを残してタイトルに戻ります。「新しく始める」では元のセーブデータを残したまま選手作成を開きます。新しい人生の開始時に上書きを確認し、キャンセルした場合は入力内容と元のセーブデータを保持します。セーブデータの削除は詳細設定の「セーブデータを削除」から行えます。']]},
+    help:{title:'遊び方',sections:[]},
     updates:{title:'更新履歴',sections:releaseNotes.map(r=>[r.title,r.lines.join('\n')])},
     credits:{title:'クレジット',sections:[
       ['背景写真','「エスコンフィールド北海道」\n撮影：高梨慎太郎'],
@@ -72,9 +68,22 @@ export function initializeInformationDialogs(){
       ['ライセンス','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'],
       ['加工・適用範囲','加工：トリミング・縮小・明るさ調整・WebP形式への変換。\n加工後の写真もCC BY-SA 4.0で提供しています。適用対象は背景写真のみです。ゲーム全体のライセンスは変更しません。']]}
   };
-  let activeDialog=null;
+  let activeDialog=null, guideRequest=null;
+  const guideURL=new URL('../../guide.html',import.meta.url);
+  const loadGuide=()=>guideRequest??=(async()=>{
+    const response=await fetch(guideURL);
+    if(!response.ok)throw Error('Guide unavailable');
+    const content=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('[data-guide-content]');
+    if(!content)throw Error('Guide content unavailable');
+    content.querySelectorAll('[data-guide-page-only]').forEach(node=>node.remove());
+    for(const node of [content,...content.querySelectorAll('[id]')])node.id='dialog-guide-'+node.id;
+    for(const link of content.querySelectorAll('a[href^="#"]'))link.setAttribute('href','#dialog-guide-'+link.hash.slice(1));
+    return content;
+  })().catch(error=>{guideRequest=null;throw error;});
   for(const [key,entry] of Object.entries(entries)){
+    const isGuide=key==='help';
     const dialog=document.createElement('dialog');dialog.id='information-'+key;dialog.className='information-dialog';
+    if(isGuide)dialog.classList.add('guide-dialog');
     dialog.setAttribute('aria-labelledby',dialog.id+'-title');
     const header=document.createElement('header');header.className='information-header';
     const heading=document.createElement('h2');heading.id=dialog.id+'-title';heading.tabIndex=-1;heading.textContent=entry.title;header.append(heading);
@@ -86,7 +95,25 @@ export function initializeInformationDialogs(){
     const track=document.createElement('div');track.className='information-scroll-track';track.hidden=true;track.setAttribute('aria-hidden','true');
     const thumb=document.createElement('div');thumb.className='information-scroll-thumb';track.append(thumb);frame.append(viewport,track);
     const footer=document.createElement('footer');footer.className='information-footer';
-    const close=document.createElement('button');close.type='button';close.textContent='閉じる';footer.append(close);dialog.append(header,frame,footer);document.body.append(dialog);
+    const close=document.createElement('button');close.type='button';close.textContent=isGuide?'ゲームに戻る':'閉じる';
+    if(isGuide){header.append(close);dialog.append(header,frame);bindGuideNavigation(article,viewport);}
+    else{footer.append(close);dialog.append(header,frame,footer);}
+    document.body.append(dialog);
+    let loaded=false;
+    const populateGuide=async()=>{
+      if(loaded)return;
+      article.textContent='読み込み中…';
+      try{
+        const content=await loadGuide();
+        article.replaceChildren(document.importNode(content,true));
+        loaded=true;
+      }catch{
+        const message=document.createElement('p'),link=document.createElement('a');
+        message.textContent='遊び方を読み込めませんでした。';
+        link.href=guideURL.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='遊び方のページを開く';
+        article.replaceChildren(message,link);
+      }
+    };
     let opener=null,unlock=null,unwatch=null;
     const restore=()=>{
       if(!unlock)return;
@@ -105,8 +132,9 @@ export function initializeInformationDialogs(){
       activeDialog=dialog;unlock=lockBackground();
       try{
         dialog.showModal();viewport.scrollTop=0;
-        unwatch=watchScrollPosition(dialog,viewport,article,track,thumb,header,footer);
+        unwatch=watchScrollPosition(dialog,viewport,article,track,thumb,header,isGuide?null:footer);
         heading.focus({preventScroll:true});
+        if(isGuide)void populateGuide();
       }catch(error){if(dialog.open)dialog.close();restore();throw error;}
     }));
   }

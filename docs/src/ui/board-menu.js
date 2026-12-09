@@ -32,7 +32,7 @@ export function initializeBoardMenu({documentRef=document}={}) {
   // Close synchronously before existing action handlers, including native share.
   panel.addEventListener('click',event=>{
     const item=event.target.closest('button,a[href]');if(!item)return;
-    dialogAction=item.id==='board-preferences'?'display-preferences':item.id==='board-share'?'seed-share':null;
+    dialogAction=item.id==='board-preferences'?'display-preferences':item.id==='board-share'?'seed-share':item.id==='board-bug-report'?'bug-report':null;
     close();
   },true);
   panel.addEventListener('click',event=>{
@@ -40,7 +40,7 @@ export function initializeBoardMenu({documentRef=document}={}) {
     const r=panel.getBoundingClientRect();
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();
   });
-  for(const id of ['display-preferences','seed-share'])documentRef.getElementById(id)?.addEventListener('close',()=>{
+  for(const id of ['display-preferences','seed-share','bug-report'])documentRef.getElementById(id)?.addEventListener('close',()=>{
     if(dialogAction===id){dialogAction=null;toggle.focus({preventScroll:true});}
   });
 }

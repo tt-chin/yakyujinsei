@@ -36,7 +36,15 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.equal((ply01Rules.join('\n').match(/var\(--fs-[\w-]+\)/g)||[]).length,1,'PLY-01 #bd-number font site');
   assert.deepEqual([...styles['fa-market.css'].matchAll(/font-size:var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-md','--fs-md'],'FA comparison reuses three font sites after removing the sort select');
   assert.match(styles['fa-market.css'],/\.fa-sort-button\{[^}]*font:inherit;/,'header buttons inherit the shared table font');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
+  const report=styles['bug-report.css'];
+  const attachmentNote=report.match(/(?:^|\n)\.bug-report-attachment-note\{([^}]+)\}/);
+  assert.ok(attachmentNote,'bug report attachment note rule');
+  assert.match(attachmentNote[1],/(?:^|;)font-size:var\(--fs-sm\)(?:;|$)/,'automatic attachment note uses the shared small font');
+  assert.deepEqual([...report.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm'],'one shared bug report font site');
+  const guide=styles['guide.css'];
+  assert.deepEqual([...guide.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-2xl'],'guide uses one shared body font token');
+  assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-xs','--fs-xs','--fs-xs','--fs-xs','--fs-sm'],'2.6.0 stat layout: summary table, its header and row labels, estimate note, C2 key label, C2 event heading');
+  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(styles['stat-layout.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
   const header='#bd-grid[data-pitcher="true"] :is(#bd-sal,#bd-tj-gauge){font-size:clamp(10px,2.8vw,var(--fs-lg))}';
   assert.equal(styles['game-shell.css'].split(header).length,2,'one approved responsive four-column font rule');
   const used=[...original.replace(header,header.replace('var(--fs-lg)','')).matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]);
@@ -92,11 +100,19 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.equal((rule[1].match(/gap:var\(--space-xs\)/g)||[]).length,1,'one explicit existing spacing token');
   const review=styles['career-review.css'];const added=[...review.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);assert.equal(added.length,16,'season disclosures and salary-detail control add five approved spacing-token sites');assert.deepEqual(added.filter(n=>!(n in rootTokens)),[],'undefined phase-5 spacing token');
   assert.equal([...ply01Rules.join('\n').matchAll(/var\((--space-[\w-]+)\)/g)].map(x=>x[1]).filter(isSpace).length,5,'PLY-01 spacing sites');
-  const original=withoutPly01(outsideRoot).replace(review,'').replace(styles['fa-market.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
+  const report=styles['bug-report.css'];
+  const reportSpacing=[...report.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
+  assert.deepEqual(reportSpacing,['--space-sm','--space-md','--space-xs','--space-md','--space-sm'],'bug report uses five shared spacing sites');
+  assert.deepEqual(reportSpacing.filter(n=>!(n in rootTokens)),[],'undefined bug report spacing token');
+  const guide=styles['guide.css'];
+  const guideSpacing=[...guide.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]);
+  assert.deepEqual(guideSpacing,['--space-lg','--space-xs','--space-xl','--space-3xl','--space-sm','--space-md','--space-sm','--space-sm','--space-sm','--space-sm','--space-lg','--space-lg','--space-xs','--space-lg'],'guide spacing uses the shared tokens');
+  assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs'],'2.6.0 stat layout uses fourteen shared spacing-token sites');
+  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(styles['stat-layout.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
   const used=[...original.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.doesNotMatch(styles['decision-presentation.css'],/#decision-summary|#decision-question/,'approved removal of summary placeholder styles');
   assert.match(styles['decision-presentation.css'],/#decision-jump\{[^}]*font-size:calc\(var\(--fs-6xl\) \* \.8\)/,'80% arrow uses the shared size token');
-  assert.equal(used.length,236-7,'removed summary padding (2), reserved jump width (2), old jump position (2), desktop summary padding (1); other spacing sites unchanged');
+  assert.equal(used.length,236-7+2,'removed summary padding (2), reserved jump width (2), old jump position (2), desktop summary padding (1); dice marker gap and offset (2); other spacing sites unchanged');
   assert.equal([...styles['fa-market.css'].matchAll(/var\((--space-[\w-]+)\)/g)].length,9,'FA comparison uses nine shared spacing sites after replacing label/select with header buttons');
   assert.match(styles['allocation-presentation.css'],/padding:0 var\(--space-2xs\);line-height:1\.6;white-space:nowrap/,'approved compact label retains tokenized inline padding');
   assert.deepEqual(used.filter(n=>!(n in rootTokens)),[],'undefined --space token');
@@ -112,7 +128,9 @@ test('index.html keeps only display:none toggles inline',()=>{
 });
 test('career-retirement.js keeps only runtime inline styles',()=>{
   const src=read('docs/src/engine/career-retirement.js');
-  assert.deepEqual([...src.matchAll(/style="([^"]*)"/g)].map(m=>m[1]),['color:var(--bad);font-weight:700;','${cS}','${cS}',"--team-color:'+(TEAM_COLOR[S.mrTeamName]||'#a71930')+'"]);
+  // UI-STAT-LAYOUT-01 batch 2 (E1/F2): the two ${cS} injured-row styles left with the old career table; the shared yearly view marks
+  // injured seasons with the ui-yearly-injured class instead.
+  assert.deepEqual([...src.matchAll(/style="([^"]*)"/g)].map(m=>m[1]),['color:var(--bad);font-weight:700;',"--team-color:'+(TEAM_COLOR[S.mrTeamName]||'#a71930')+'"]);
   assert.doesNotMatch(src,/\.style\.|cssText|style=\\/);
   assert.match(src,/input\.className='replay-url-input'/);
 });

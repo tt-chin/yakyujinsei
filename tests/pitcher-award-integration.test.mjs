@@ -13,6 +13,7 @@ import {calculateMarketAwardAdjustment} from '../docs/src/engine/salary-evaluati
 import {salaryAwardBonus} from '../docs/src/engine/salary-promotion-policy.js';
 import {evaluateIncentive} from '../docs/src/engine/incentive-policy.js';
 import {honorScoreFor} from '../docs/src/engine/hall-of-fame-policy.js';
+import {evaluateLeagueHof} from '../docs/src/engine/hof-evaluation-policy.js';
 import {oldSource,source,stat,state,harness,validate,expectedState,labels} from '../tools/development-b/award-runtime-support.mjs';
 let passed=0;const test=(id,f)=>{f();passed++;console.log('PASS '+id);};
 for(const league of Object.keys(labels))for(const role of ['SP','MR','CL'])test('producer→Decision→Receipt→consumer '+league+'/'+role,()=>{
@@ -47,6 +48,12 @@ test('P08 real producer without P07 or native MVP shares one life-once effect',(
   assert(!h.c.S.awardDecisions.some(d=>d.awardId==='MVP'||d.awardId==='PITCH_TRIPLE_CROWN'),'no native MVP slot or P03 qualification');
   assert(consumers.hasCurrentAwardEffect(h.c.S,'demotion','NPB'));assert(!consumers.hasCurrentAwardEffect({...h.c.S,honors:[]},'demotion','KBO'));
   assert.equal(h.c.S.pool,15);h.run();assert.equal(h.c.S.pool,15);
+  // COPY-02 N1: the HOF floor reason follows the verified awarding identity; Sawamura wins over the legacy award, MVP over both.
+  const th=[8000,5000,2000,500],hof=t=>evaluateLeagueHof(h.c.S,'NPB',t,'NPB'),before=hof(th);
+  assert.deepEqual([before.pureTier,before.i,before.reason],[3,1,'沢村賞受賞による評価']);
+  h.c.S.honors.push('2039 NPB最優秀投手賞');const both=hof(th);assert.equal(both.details.honor.aceN,2);assert.deepEqual([both.i,both.reason],[1,'沢村賞受賞による評価']);
+  h.c.S.honors.push('2039 NPB年間MVP');assert.deepEqual([hof(th).i,hof(th).reason],[1,'MVP受賞による評価']);
+  assert.deepEqual([hof([0,0,0,0]).pureTier,hof([0,0,0,0]).reason],[0,''],'no floor reason when the raw tier already reaches star');
 });
 test('new producer history without a trusted Journal fails closed',()=>{
   for(const id of ['PITCH_WINS','PITCH_ERA','PITCH_STRIKEOUTS','PITCH_WIN_PCT','PITCH_SAVES','PITCH_RELIEF','PITCH_TRIPLE_CROWN','PITCH_SAWAMURA']){

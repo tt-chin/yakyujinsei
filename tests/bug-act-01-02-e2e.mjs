@@ -1,3 +1,4 @@
+import {useRepresentativeCases} from './support/representative-test-args.mjs';
 import {observeBrowserOperation,configureBrowserProgress} from '../tools/test-support/browser-progress.mjs';
 import assert from 'node:assert/strict';
 import {assertSameCareer} from './support/first-difference.mjs';
@@ -11,6 +12,7 @@ import os from 'node:os';
 import {instrumentRng} from './support/rng-instrument.mjs';
 import {withCareerSessionAccess} from './support/career-session-access.mjs';
 import {injectOverlayHook} from './support/overlay-hook.mjs';
+const representative=useRepresentativeCases({flags:['--fixtures-only','--replay-only'],values:['--preview','--output','--diagnostic-seed']});
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=k=>process.argv.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3);
 const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
@@ -68,7 +70,11 @@ async function career(seed,pos,balanced,width,replay=false){
 try{
  console.log('HEAD '+sha+' Chrome '+browser.version()+' target '+target);
  if(arg('preview')){const p=await browser.newPage();await p.goto(target);const files=execFileSync('git',['ls-files','docs'],{encoding:'utf8'}).trim().split(/\r?\n/).filter(f=>/\.(html|js|css)$/.test(f));for(const f of files){const actual=await p.evaluate(async rel=>(await fetch('./'+rel,{cache:'no-store'})).text(),f.slice(5));assert.equal(actual.replace(/\r\n/g,'\n'),(await readFile(path.join(root,f),'utf8')).replace(/\r\n/g,'\n'),f);}await p.close();console.log('PASS latest Preview assets '+files.length);}
- if(!arg('diagnostic-seed')&&!process.argv.includes('--replay-only'))for(const width of [1280,320,390])for(const pos of ['P','IF'])for(const from of ['HS','U','CORP','IND'])for(const development of [false,true]){
+ const signingCases=representative
+  ? [['P','HS',false,390],['IF','U',true,390],['IF','CORP',false,390],['P','IND',true,320]]
+    .flatMap(([pos,from,development,mobile])=>[[1280,pos,from,development],[mobile,pos,from,development]])
+  : [1280,320,390].flatMap(width=>['P','IF'].flatMap(pos=>['HS','U','CORP','IND'].flatMap(from=>[false,true].map(development=>[width,pos,from,development]))));
+ if(!arg('diagnostic-seed')&&!process.argv.includes('--replay-only'))for(const [width,pos,from,development] of signingCases){
   const seed='act-signing-'+from+(development?'-dev':'')+(development&&from==='CORP'&&pos==='IF'?'-1':'');
   const p=await page(width,seed,pos);await p.evaluate(({from,development})=>window.__actAudit.draft(from,development),{from,development});const before=await p.evaluate(()=>window.__actAudit.get());
   console.log('DRAFT fixture '+JSON.stringify({seed,pos,from,development,width,type:before.state.draftRights?.type,dom:before.dom}));
@@ -88,7 +94,7 @@ try{
   await p.screenshot({path:path.join(output,`draft-${from}-${pos}-${width}-${development}.png`)});await writeFile(path.join(output,`draft-${from}-${pos}-${width}-${development}.json`),JSON.stringify({seed,pos,from,development,width,...control}));checks.push({bug:'ACT-02',seed,pos,from,development,width,status:'PASS',nextLabel:next.label,acceptanceRng:after.calls-before.calls,actions:nextAfter.actions-before.actions,continuedYear:continuation.final.state.year});await p.close();console.log(`PASS draft ${from}/${pos}/${width}/${development?'DEVELOPMENT':'CONTROL'} contract/result/next/pointer/listener/single-action/next-year`);
  }
  if(arg('diagnostic-seed'))await career(arg('diagnostic-seed'),'P',false,1280);
- if(!arg('diagnostic-seed')&&!process.argv.includes('--replay-only'))for(const width of [1280,320,390])for(const [seed,pos]of [['k55l221a','P'],['oscuxs1w','IF']]){
+ if(!arg('diagnostic-seed')&&!process.argv.includes('--replay-only'))for(const width of representative?[390]:[1280,320,390])for(const [seed,pos]of [['k55l221a','P'],['oscuxs1w','IF']]){
   const p=await page(width,seed,pos);let checked=false;const history=[];
   for(let i=0;i<150;i++){
    const meta=await p.evaluate(code=>{const b=eval('('+code+')')(false);if(!b)throw Error('NO_ACTION');const kind=b.matches('.abrow')?'.abrow':'button';return{kind,index:[...document.querySelectorAll('#act '+kind)].indexOf(b),label:b.innerText,before:window.__actAudit.get()};},select.toString());
@@ -98,7 +104,7 @@ try{
   }
   assert.ok(checked);await p.close();console.log(`PASS Playwright pointer result/next/stale/navigation ${seed}/${pos}/${width}`);
  }
- if(!arg('diagnostic-seed')&&!process.argv.includes('--fixtures-only')){
+ if(!arg('diagnostic-seed')&&!representative&&!process.argv.includes('--fixtures-only')){
   if(!process.argv.includes('--replay-only')){
   for(const [seed,pos]of [['k55l221a','P'],...['P','C','IF','OF'].map(pos=>['oscuxs1w',pos])])for(const balanced of [false,true])await career(seed,pos,balanced,1280);
   for(const width of [320,390])await career('k55l221a','P',false,width);

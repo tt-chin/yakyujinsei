@@ -1,3 +1,4 @@
+import {projectVerifiedNpbRegistration} from './support/npb-registration-comparison.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -5,16 +6,17 @@ import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import os from 'node:os';
 import {currentUiBaselineVersion} from './support/ui-version-comparison.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(v=>v.startsWith('--'+n+'='))?.slice(n.length+3);
-const baseline='8964d627a1f2dff5f38da31bd3a092eeaa903a6e',output=path.resolve(arg('output')||'test-results/american-service-native');await mkdir(output,{recursive:true});
+const baseline='8964d627a1f2dff5f38da31bd3a092eeaa903a6e',output=path.resolve(arg('output')||path.join(os.tmpdir(),'american-service-native'));await mkdir(output,{recursive:true});
 const hook=`
 window.__usDraws=[];careerRng.onDraw=value=>window.__usDraws.push({value,state:S.rngState});
 flowHooks.advance=()=>{};
 const originalMarket=faMarket;faMarket=(...args)=>{window.__usMarketEntry={state:JSON.parse(JSON.stringify(S)),draws:window.__usDraws.slice()};const list=leagueCatalog.listByOrg;window.__usRoutes=[];leagueCatalog.listByOrg=function(org){window.__usRoutes.push(org);return list.call(this,org);};try{return originalMarket(...args);}finally{leagueCatalog.listByOrg=list;}};
 window.__us={
  get:()=>({state:JSON.parse(JSON.stringify(S)),draws:window.__usDraws.slice(),stage:contractStageFor(S.org),title:document.querySelector('#act > .title')?.textContent||'',buttons:[...document.querySelectorAll('#act > button')].map(n=>n.textContent)}),
- fixture:v=>{actClear();S={rngState:0};seedInit(SEED);S=newState('米国年資検証',v.pos);const org=LV[v.level].org;Object.assign(S,{stage:'PRO',lv:v.level,org:v.org||org,orgTeamId:listByOrg(org)[0].teamId,year:2032,age:28,stageYr:3,role:v.pos==='P'?'SP':null,dpos:v.pos==='P'?null:'SS',lastD:0,lastSt:null,seasonFactor:v.factor??1,skipMid:false,pool:0,currentSalary:salaryFor(v.level,0),americanContractSigned:true,serviceTime:{NPB:4,MLB:v.years||0,KBO:2,CPBL:3},serviceTimeAccruedYear:2031,svc:20,svcOrg:v.org||org});for(const k of Object.keys(S.ab))S.ab[k]=65;S.ct=createContract({contractId:'US-CHECK',org:S.org,teamId:S.orgTeamId,signedYear:2030,startYear:2031,years:v.active?4:2,annualSalary:S.currentSalary});S.ct=markSalaryPaid(S.ct,2031).contract;S.ct=markSalaryPaid(S.ct,2032).contract;careerSession.pendingOffseasonSalary=null;careerSession.seasonEndContext=null;document.getElementById('log').replaceChildren();divider('2032年');window.__usDraws=[];},
+ fixture:v=>{actClear();S={rngState:0};seedInit(SEED);S=newState('米国年資検証',v.pos);const org=LV[v.level].org;Object.assign(S,{stage:'PRO',lv:v.level,org:v.org||org,orgTeamId:listByOrg(org)[0].teamId,year:2032,age:28,stageYr:3,role:v.pos==='P'?'SP':null,dpos:v.pos==='P'?null:'SS',lastD:0,lastSt:null,seasonFactor:v.factor??1,skipMid:false,pool:0,currentSalary:salaryFor(v.level,0),americanContractSigned:true,npbFaSeasons:4,serviceTime:{NPB:4,MLB:v.years||0,KBO:2,CPBL:3},serviceTimeAccruedYear:2031,svc:20,svcOrg:v.org||org});for(const k of Object.keys(S.ab))S.ab[k]=65;S.ct=createContract({contractId:'US-CHECK',org:S.org,teamId:S.orgTeamId,signedYear:2030,startYear:2031,years:v.active?4:2,annualSalary:S.currentSalary});S.ct=markSalaryPaid(S.ct,2031).contract;S.ct=markSalaryPaid(S.ct,2032).contract;careerSession.pendingOffseasonSalary=null;careerSession.seasonEndContext=null;document.getElementById('log').replaceChildren();divider('2032年');window.__usDraws=[];},
  accrue:()=>{const saved=careerMovement.movement;careerMovement.movement=()=>{};try{movement();}finally{careerMovement.movement=saved;}},
  decide:()=>careerMovement.movement(),
  market:()=>faMarket(40,-1),entry:()=>window.__usMarketEntry,routes:()=>window.__usRoutes,
@@ -84,7 +86,7 @@ try{
     assert.deepEqual(base.buttons,[]);assert.deepEqual(base.draws,[]);assert.equal(menu.draws.length,menu.buttons.length-1,'one team draw per window offer, nothing else');
     await p.locator('#act > button').filter({hasText:stay}).click();await p.waitForFunction(text=>![...document.querySelectorAll('#act > button')].some(n=>n.textContent===text),stay);
     const after=await get(p),{rngState:_a,...stayed}=after.state,{rngState:_b,...renewed}=base.state;
-    assert.deepEqual(stayed,renewed,level+' staying gives the same complete state as the immediate CONTROL renewal');assert.deepEqual(after.draws,menu.draws,'the renewal itself draws nothing');
+    assert.deepEqual(projectVerifiedNpbRegistration(stayed,renewed),renewed,level+' staying gives the same complete state as the immediate CONTROL renewal');assert.deepEqual(after.draws,menu.draws,'the renewal itself draws nothing');
     cases.push({pos,level,route:'window offers then stay (A1)',status:'PASS'});continue;
    }
    assert.deepEqual(await get(p),await get(old),level+' complete state, choice labels and every RNG value unchanged');cases.push({pos,level,status:'PASS'});

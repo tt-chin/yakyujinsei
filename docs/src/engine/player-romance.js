@@ -39,7 +39,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
         const k1=pick(POS_AB[S.pos]),k2=pick(POS_AB[S.pos]);
         const g1=addAb(k1,-3),g2=addAb(k2,-3); board(1);
         const ex=L.partner; L.st=L.exes.length?'divorced':'single'; L.partner=null; L.dyrs=0;
-        card('bad','破局',`${cheatPen?'あの夜のことを、彼女は本当はすべて知っていた。':''}交際${y}年、結婚は何度も延期された。<b class="hl">${ex}</b>は最後に『もう待てない』と言い残し、背を向けた。オフシーズン中ずっと抜け殻のように過ごした――<b class="dn">${ABL[k1]} ${g1}、${ABL[k2]} ${g2}</b>。`);
+        card('bad','破局',`${cheatPen?'あの夜のことを、彼女は本当はすべて知っていた。':''}交際${y}年、結婚は何度も延期された。<b class="hl">${ex}</b>は最後に「もう待てない」と言い残し、背を向けた。しばらくは抜け殻のような日々が続いた――<b class="dn">${ABL[k1]} ${g1}、${ABL[k2]} ${g2}</b>。`);
         next(); return; }
       const ask=()=>proposalAsk(next);
       if(chance(30)){ /* 30%で先に短いイベントを挟み、終了後は通常どおりプロポーズ判定。 */
@@ -55,7 +55,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
               const gt=loveGainTxt('sta',1); board(1);
               card('good','正解',`${L.partner}に「すぐ着く」とメッセージを送った――${gt}。`); ask(); }}]); return; }
         if(r<70){ const gt=loveGainTxt('sta',1); board(1);
-          card('good','オールスターで公開いちゃつき',`オールスターのエキシビション。カメラがスタンドの <b class="hl">${L.partner}</b>を映すと、あなたはグラウンド越しに合図。中継には即ハート演出が入り、翌日は尊すぎるとトレンド入り――${gt}。`); ask(); return; }
+          card('good','オールスターで公開いちゃつき',`オールスターのエキシビション。カメラがスタンドの<b class="hl">${L.partner}</b>を映すと、グラウンドから手を振って応えた。中継にはすかさずハートの演出が入り、翌日には「尊すぎる」がトレンド入り――${gt}。`); ask(); return; }
         const gt=loveGainTxt('sta',1); board(1);
         card('good','長年の交際',`交際${y}年目。大ニュースはない。ただ遠征が終わるたび、空港の出口には彼女が買ってくれたホットコーヒーがある――${gt}。`); ask(); return; }
       ask(); return;
@@ -65,7 +65,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
     /* 未婚/離婚：熱愛報道 → 二段階判定 → 交往。 */
     if(L.st==='single'||L.st==='divorced'){
       const p=pick(datePool());
-      card('info','グラウンド外の話題',`あなたと人気${partnerJob(p)}の <b class="hl">${p}</b>が球場外で一緒にいるところを撮られ、熱愛疑惑が芸能面のトップに。${L.exes.length?'（コメント欄：「離婚歴あるのにモテすぎやろ」）':''}`);
+      card('info','グラウンド外の話題',`人気${partnerJob(p)}の<b class="hl">${p}</b>と球場の外で一緒にいるところを撮られ、熱愛疑惑が芸能面のトップに。${L.exes.length?'（コメント欄：「離婚歴あるのにモテすぎやろ」）':''}`);
       choose('記者がマイクを向けてきた。「お二人は付き合っているんですか？」',[
         {t:'堂々と認める：「温かく見守ってください」',s:'相手の所属先が認めるか次第（厳しいイメージ管理の噂）',f:()=>{const S=getState();
           if(chance(65)){ L.st='dating'; L.partner=p; L.dyrs=0; L.datedTimes=(L.datedTimes||0)+1;
@@ -82,7 +82,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
     /* 已婚。 */
     if(L.kids<4&&chance([65,45,30,20][L.kids])){ /* 出産確率は第1子を最も高くし、子どもが増えるほど下げる。 */
       L.kids++; const kk=pick(POS_AB[S.pos]); const gt=loveGainTxt(kk,2); board(1);
-      card('gold','新しい家族',`${L.partner}が第<b class="hl">${L.kids}</b>子を無事出産。${L.kids>1?'何度経験しても':''}父親になった男の目は、以前とは違う――${gt}。`);
+      card('gold','新しい家族',`${L.partner}が第<b class="hl">${L.kids}</b>子を無事出産。${L.kids>1?'何度目でも、わが子を抱く瞬間は格別だ':'父親になった男の目は、以前とは違う'}――${gt}。`);
       next(); return;
     }
     const r=R()*100;
@@ -103,7 +103,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
       card('good','球場に来たパパ',`試合前、防球ネット越しに子どもへグラブの使い方を教える姿が撮影され、「最高の野球教室」としてSNSで拡散。コメント欄は「人生の勝ち組やん」で埋まった――${gt}。`); next(); return; }
     /* 結婚紀念日。 */
     const gt=loveGainTxt('sta',1); board(1);
-    card('good','結婚記念日',`結婚記念日は自主トレを切り上げ、<b class="hl">${L.partner}</b>と式を挙げた会場を訪れた。「来年もまた来ようね」と彼女が笑う。${gt}。`); next();
+    card('good','結婚記念日',`結婚記念日。練習を早めに切り上げ、<b class="hl">${L.partner}</b>と式を挙げた会場を訪れた。「来年もまた来ようね」と彼女が笑う――${gt}。`); next();
   }
   function divorceRec(){ const S=getState(); const L=S.love;
     L.exes.push({name:L.partner,kids:L.kids});
@@ -115,7 +115,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
     let extra='';
     if(L.caught>=2){
       if(!S.traits.scum){ S.traits.scum=true;
-        card('bad','隠し特性解放：クズ男','二度目の浮気現場を押さえられ、ファンからの評価は完全に固まった――<b class="dn">浮気がバレるたびに全能力−5</b>。'); }
+        card('bad','隠し特性解放：クズ男','二度目の浮気現場を押さえられ、ファンからの評価は完全に固まった――<b class="dn">浮気・不倫がバレるたびに全能力−5</b>。'); }
       POS_AB[S.pos].forEach(k=>{ S.ab[k]=clamp(S.ab[k]-5,1,80); });
       extra='<b class="dn">全能力 −5</b>（クズ男の代償）。'; }
     board(1);
@@ -137,9 +137,9 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
       {t:'今こそプロポーズする',s:'スタミナ上昇｜今季の故障率低下',f:()=>{const S=getState();
         L.st='married'; L.kids=0; L.dyrs=0;
         const gTxt=loveGainTxt('sta',2)+'、'; S.tmpInj-=5; board(1);
-        card('gold','結婚式',`本拠地のホームベース後方で片膝をつく。大型ビジョンには「Marry Me」。<b class="hl">${L.partner}</b>は泣きながらうなずいた。オフに結婚し、レッドカーペットにはベースが並んだ――${gTxt}今季の故障率 <b class="up">−5%</b>。`); next(); }},
+        card('gold','結婚式',`本拠地のホームベース後方で片膝をつく。大型ビジョンには「Marry Me」の文字。<b class="hl">${L.partner}</b>は泣きながらうなずいた。オフに挙げた式では、バージンロードに本物のベースが並んだ――${gTxt}今季の故障率 <b class="up">−5%</b>。`); next(); }},
       {t:'もう少し貯金してからにする',main:true,s:'交際が長引くほど破局リスク上昇',f:()=>{
-        card('info','今はまだ','彼女は動画を閉じ、笑顔で「大丈夫」と言った。その目に浮かんだものを、あなたは見なかったことにした。'); next(); }}]);
+        card('info','今はまだ','彼女は動画を閉じ、笑顔で「大丈夫」と言った。その目に浮かんだものには、気づかないふりをした。'); next(); }}]);
   }
   function loveCaughtDating(next){
     const S=getState();
@@ -148,13 +148,13 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
     let extra='';
     if(L.caught>=2){
       if(!S.traits.scum){ S.traits.scum=true;
-        card('bad','隠し特性解放：クズ男','２度目の現行犯で捕まりました。これからファンの心の中にあるあなたのイメージが決定されていくのですが——<b class="dn">浮気・不倫がバレる度に全能力が－5</b>。'); }
+        card('bad','隠し特性解放：クズ男','二度目の浮気がバレ、ファンからの評価は完全に固まった――<b class="dn">浮気・不倫がバレるたびに全能力−5</b>。'); }
       POS_AB[S.pos].forEach(k=>{ S.ab[k]=clamp(S.ab[k]-5,1,80); });
       extra='<b class="dn">全能力 −5</b>（クズ男の代償）。'; }
     board(1);
-    card('bad','浮気発覚',`ドライブレコーダーの画面が流出し、タイムラインも綺麗に揃っていました。<b class="dn">${ABL[kk]} ${g}</b>。${extra}`);
+    card('bad','浮気発覚',`ドライブレコーダーの映像が流出し、日時まできっちり裏付けられてしまった。<b class="dn">${ABL[kk]} ${g}</b>。${extra}`);
     choose(`3日間の既読スルー後、${L.partner}がようやく会うことを承諾した`,[
-      {t:'謝罪してもう一度チャンスを彼女に懇願する',s:'成功＝関係を続ける｜失敗＝能力がさらに低下して別れる',f:()=>{const S=getState();
+      {t:'謝罪し、もう一度チャンスをくれるよう彼女に頼む',s:'成功＝関係を続ける｜失敗＝能力がさらに低下して別れる',f:()=>{const S=getState();
         if(chance(40)){
           card('info','どん底を越えて',`彼女は泣きながら怒りをぶつけ、最後に「これが最後」と言った。関係は続いたが、信頼の亀裂は消えない。`); next(); }
         else{ const k2=pick(POS_AB[S.pos]); const g2=addAb(k2,-2);
@@ -171,7 +171,7 @@ function romanceRules({getState,clamp,POS_AB,ABL,addAb,addAbStat,card,board,choo
     const over=(S.pendStat||0)-before;
     if(g>0&&over>0)return `<b class="up">${ABL[k]} +${g}</b>（上限超過${over}ポイントは今季成績ボーナスへ変換）`;
     if(g>0)return `<b class="up">${ABL[k]} +${g}</b>`;
-    if(over>0)return `<b class="up">今季成績ボーナス＋${over}</b>（${ABL[k]}潜在的な限界に達しました)`;
+    if(over>0)return `<b class="up">今季成績ボーナス＋${over}</b>（${ABL[k]}は潜在能力以上のため、ポイントを変換）`;
     return `${ABL[k]}の能力ポイントを蓄積したが、能力値の上昇には届かなかった`;
   }
   return {loveEvent};

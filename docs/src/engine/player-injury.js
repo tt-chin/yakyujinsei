@@ -30,7 +30,7 @@ function injuryRules({getState,clamp,POS_AB,ABL,addAb,board,card,choose,removeTr
         board(1);
         card('gold','手術成功',`手術は成功。長いリハビリを経て球威がよみがえった――球速 <b class="up">+${gv}</b>、変化球 <b class="up">+${gb}</b>。（今季全休）`);
         afterGamble('surgery',cont); }},
-      {t:'注射で今季を乗り切る',warn:true,s:`成功率 ${succP}%｜失敗＝TJ級の大けが（翌年全休・能力も再低下）`,f:()=>{const S=getState();
+      {t:'注射で今季を乗り切る',warn:true,s:`成功率 ${succP}%｜失敗＝TJ級の大けが（来季全休・能力も再低下）`,f:()=>{const S=getState();
         if(chance(succP)){ S.tj=Math.max(0,S.tj-20); addAb('vel',5); addAb('brk',5); board(1);
           card('good','首の皮一枚で回避',`ブロック注射で持ちこたえ、歯を食いしばってシーズンを完走――TJゲージ <b class="hl">−20</b>、球速・変化球が各 <b class="up">+5</b>。ただし、これは選手生命の前借りだ。`);
           afterGamble('inject',cont); }
@@ -63,7 +63,7 @@ function injuryRules({getState,clamp,POS_AB,ABL,addAb,board,card,choose,removeTr
 
     const vStr = netV > 0 ? `<b class="up">+${netV}</b>` : netV < 0 ? `<b class="dn">${netV}</b>` : `<b>0</b>`;
     const bStr = netB > 0 ? `<b class="up">+${netB}</b>` : netB < 0 ? `<b class="dn">${netB}</b>` : `<b>0</b>`;
-    card('bad','TJ級の大けが',`無理を続けた代償が来た――靱帯がその場で断裂。翌年は<b class="dn">シーズン全休</b>。長い手術とリハビリ（断裂 −5＋手術による回復）の末、球速は ${vStr}、変化球は ${bStr}。完全復活に見えても、実際はどうにか差し引きゼロだ。`);
+    card('bad','TJ級の大けが',`無理を続けた代償が来た――靱帯がその場で断裂。来季は<b class="dn">シーズン全休</b>。長い手術とリハビリ（断裂 −5＋手術による回復）の末、球速は ${vStr}、変化球は ${bStr}。完全復活に見えても、実際はどうにか差し引きゼロだ。`);
     afterGamble('fail',cont);
   }
   function afterGamble(kind,cont){
@@ -92,7 +92,7 @@ function injuryRules({getState,clamp,POS_AB,ABL,addAb,board,card,choose,removeTr
       S.seasonFactor = played / 100; /* 割合を当該シーズンの出場数へ適用。 */
       S.bigInj++; S._majorInjuryThisSeason=true; S.ironStreak=0;
       let txt=`重傷――手術を受けることになった。<b class="dn">今季絶望</b>（今季は出場予定の${played}%を消化）。`;
-      if(chance(20)){ S.rehab=1; txt+=`医師は首を横に振った。<b class="dn">来季開幕にも間に合わない</b>（翌季全休）。`; }
+      if(chance(20)){ S.rehab=1; txt+=`医師は首を横に振った。<b class="dn">来季はシーズン全休</b>となる。`; }
       card('bad','重傷',txt+injStatLoss(true));
       if(S.bigInj>=2&&!S.traits.glass&&S.age<32){ /* 32 歳以降の重傷は加齢扱い、スペランカー判定には使わない。 */
         S.traits.glass=true;

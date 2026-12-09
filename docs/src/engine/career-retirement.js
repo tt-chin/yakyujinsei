@@ -4,12 +4,14 @@
 // function and the R/ri bridge as late-binding lambdas. The tier and honor adapters stay in game.js.
 // The rule bodies are the former game.js roleName3/primaryPos/capTeam/posLegendPhrase/statTable/FAN/retireScene/endGame.
 import { VERSION } from '../config.js';
+import {formatAmateurResultLine} from '../ui/amateur-result-format.js';
 import { JP_DATA } from '../data/jp-data.js';
 import { incomeSummary } from '../ui/income-summary.js';
 import { replayURL, shareReplayURL } from '../ui/seed-share.js';
 import { hasHistoricalDefenseAward } from './award-consumer-policy.js';
 import { smallSchoolEligibility } from './school-policy.js';
 import { removedTraitLabel, traitLabel } from './trait-policy.js';
+import { leagueTotalsHTML, intlTotalsHTML, retirementYearlyModel, RETIRE_YEARLY_MOUNT, mountRetirementYearly } from '../ui/retirement-stats-view.js';
 
 export class CareerRetirement {
   #rules;
@@ -32,7 +34,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
       if(es[0][1]>=tot/2)return roleName3(es[0][0]); /* 済み半数あり。 */
       /* 済み半数なし：スイングマン(主な2役を併記)。 */
       const list=es.map(e=>({SP:'先発',MR:'中継ぎ',CL:'抑え'}[e[0]]||'')).filter(Boolean);
-      return 'スイングマン('+list.slice(0,2).join('、')+')';
+      return 'スイングマン（'+list.slice(0,2).join('、')+'）';
     }
     const dy=S.dposYears||{}; const total=Object.values(dy).reduce((a,b)=>a+b,0);
     if(!total)return S.dpos?DPN[S.dpos]:POSN[S.pos];
@@ -40,7 +42,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     if(entries[0][1]>=total/2)return DPN[entries[0][0]]||entries[0][0]; /* 済み半数あり。 */
     const noDH=entries.filter(e=>e[0]!=='DH'&&e[0]!=='—').map(e=>DPN[e[0]]||e[0]);
     if(!noDH.length)return DPN['DH'];
-    return 'ユーティリティープレーヤー('+noDH.join('、')+')';
+    return 'ユーティリティープレーヤー（'+noDH.join('、')+'）';
   }
   function capTeam(bucket){ /* 当該リーグで最長在籍の球団、殿堂入り時の帽章にする。 */
     const S=getState();
@@ -59,34 +61,14 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     if(hasGlove&&share>=0.12)return `、攻撃的にも守備的にも優れた選手${posN}`;
     return '';
   }
-  function statTable(bucket){
-    const S=getState();
-    const st=S.stats[bucket]; if(!st)return '';
-    let rows;
-    if(S.pos==='P'){
-      const era=st.IP>0?(st.ER*9/st.IP).toFixed(2):'-';
-      const whip=st.IP>0?((st.H+st.BB)/st.IP).toFixed(2):'-';
-      rows=`<tr><th>Yrs</th><th>G</th><th>IP</th><th>W</th><th>L</th><th>SV</th><th>HLD</th><th>SO</th><th>BB</th><th>ERA</th><th>WHIP</th></tr>
-    <tr><td>${st.yr}</td><td>${st.G}</td><td>${fmtIP(st.IP)}</td><td>${st.W}</td><td>${st.L}</td><td>${st.SV||0}</td><td>${st.HLD||0}</td><td>${st.SO}</td><td>${st.BB||0}</td><td>${era}</td><td>${whip}</td></tr>`;
-    }else{
-      const obpN = st.PA>0 ? (st.H+st.BB)/st.PA : 0;
-      const slgN = slgOf(st);
-      const avg = st.AB>0 ? (st.H/st.AB).toFixed(3).replace(/^0/,'') : '-';
-      const obp = st.PA>0 ? obpN.toFixed(3).replace(/^0/,'') : '-';
-      const slg = st.AB>0 ? slgN.toFixed(3).replace(/^0/,'') : '-';
-      const ops = st.AB>0 ? (obpN+slgN).toFixed(3).replace(/^0/,'') : '-';
-      rows=`<tr><th>Yrs</th><th>G</th><th>PA</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th>H</th><th>HR</th><th>RBI</th><th>SB</th><th>DEF</th></tr>
-    <tr><td>${st.yr}</td><td>${st.G}</td><td>${st.PA}</td><td>${avg}</td><td>${obp}</td><td>${slg}</td><td>${ops}</td><td>${st.H}</td><td>${st.HR}</td><td>${st.RBI}</td><td>${st.SB}</td><td>${st.DEF>0?'+':''}${st.DEF||0}</td></tr>`;
-    }
-    const asN=st.AS||0;
-    return `<p class="retire-league"><b>${LG_N[bucket]}</b>${asN?` · オールスター ${asN}回選出`:''}</p><table class="fin">${rows}</table>`;
-  }
+  /* UI-STAT-LAYOUT-01 batch 2 (E3/E4/E5): per-level totals, read-only in ui/retirement-stats-view.js. */
+  function statTable(bucket){ return leagueTotalsHTML(getState(),bucket,LG_N); }
   const FAN={
    0:['{n}引退とか無理…俺の青春も終わった','いつか子どもを球場へ連れてきて、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。','海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。','日本野球を世界へ連れていってくれてありがとう','このクラスは一世代に一人出るかどうかだろ','引退試合のチケット即完売。転売価格5倍で草'],
    1:['{n}引退確定でTLがお通夜状態','オールスター常連がついに引退か…寂しくなるな','通算成績、改めて見るとガチで立派。最高の花道だわ','いつも全力プレーをありがとう。本当にお疲れさまでした','子どもの頃、部屋に貼ってたポスターが{n}だった。俺も年取ったな'],
    2:['スーパースターじゃなくても、中継をつければいつもいた。それで十分なんよ','長年黙々とチームを支えてくれてありがとう','こういういぶし銀がチームの屋台骨なんだよ','数字は嘘をつかない。安定感こそ最大の武器だった'],
    3:['長年ベンチを温め続けた。それもまたプロ野球人生よ','少なくとも本当にプロの舞台に立った。画面の前の俺らより何倍もすごい','泥くさいプレーと大事な一本、忘れないぞ','二軍暮らしが長くても、覚えているファンはちゃんといる'],
-   4:['ねえ、これは誰ですか？ …調べてみたら、実はプロでプレーしていたことが分かりました。','野球は本当に難しいですね、第二の人生も頑張ってください','また夢を追う者が現実に負けて悲しい','掲示板にはメッセージが 3 件しかなく、そのうちの 1 件に本人が返信しました。'],
+   4:['誰これ？って思って調べたら、ちゃんとプロでやってた人だった','野球は本当に難しいですね、第二の人生も頑張ってください','また夢を追う者が現実に負けて悲しい','レスたった3件のスレに、本人が降臨して返信してた'],
   };
   function retireScene(tiers){
     const S=getState();
@@ -105,7 +87,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
       if(i===0)txt=`引退試合の舞台は<b class="hl">台北ドーム</b>。4万人で埋まり、外野にはキャリア各年の写真が並ぶ。9回裏、最後の打席を終えると照明が落ち、スポットライトがあなたを照らした。泣く仲間、脱帽して並ぶ相手選手、二塁後方で流れる応援歌のバラード版。場内を一周し、グラブをホームベースへそっと置いた。この試合は台湾プロ野球史上最高視聴率のレギュラーシーズン戦となった。`;
       else if(i===1)txt=`球団が引退セレモニーを開催。本拠地は満員となり、大型ビジョンには甲子園の夢が破れた高校時代から${S.pos==='P'?'プロ初登板':'プロ初安打'}までの映像が流れた。かつての仲間が各地から花を贈りに戻り、監督は言葉を詰まらせる。最後に帽子を取り、四方のスタンドへ深々と一礼。応援団の太鼓は、ダッグアウトへ消えるまで鳴りやまなかった。`;
       else if(i===2)txt=`${S.pos==='P'?'シーズン最後の本拠地戦、球団はあなたを先発マウンドへ送った。1回を投げ終えて交代すると、観客は総立ちで拍手。仲間はダッグアウト前に二列で並び、ハイタッチで迎えた。花火もライブもない。ただスタンドには「全力の一球一球をありがとう」と手書きした横断幕が掲げられていた。':'シーズン最後の本拠地戦、球団はあなたを一番打者で先発起用。最初の打席後に交代すると、観客は総立ちで拍手。仲間はダッグアウト前に二列で並び、ハイタッチで迎えた。花火もライブもない。ただスタンドには「全力で走った一歩一歩をありがとう」と手書きした横断幕が掲げられていた。'}`;
-      else txt=`チームの公式ウェブサイトのプレスリリースで引退を発表しましたね。あなたがこの投稿を投稿した夜、何十人もの古いファンがあなたのソーシャルメディアに殺到し、「お疲れ様でした」というメッセージを残しました。それがプロ野球の特徴です。誰もが儀式を持っているわけではありませんが、真剣にプレーする人には必ずそれを覚えている人がいます。`;
+      else txt=`球団の公式サイトに、引退を伝える短いリリースが載った。SNSで報告したその夜、古くからのファン数十人がコメント欄に集まり、「お疲れさまでした」と書き込んでいった。誰もが引退セレモニーで送り出されるわけではない。それでも、真剣にプレーした選手のことは、必ず誰かが覚えている。`;
     }else if(lg==='NPB'){
       if(i<=1)txt=`球団が<b class="hl">引退試合</b>を用意した。最後の守備を終えると一人グラウンドに残され、両軍選手が整列。花束、監督との抱擁、そして何度も<b class="hl">胴上げ</b>された。花束を抱えて場内を一周し、満員のファンへ深々と頭を下げた。翌朝、宙を舞う写真が全スポーツ紙の一面を飾った。`;
       else if(i===2)txt=`最終戦後、球団が短い引退セレモニーを開催。花束、額装した記念ユニフォーム、監督との記念撮影。場内放送が通算成績を読み上げると、ビジターのファンも立ち上がって拍手した。会見では、支えてくれたファンと仲間への感謝を語った。`;
@@ -184,7 +166,7 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     if(S.age<25){
       const nm=S.name;
       const second=[
-        `あなたはディビジョン B のアマチュア野球チームに参加します。平日は出勤し、週末にはジャージを着て、昨年のアソシエーションカップでサヨナラヒットを打った動画が話題になった。最も多かったコメントは「このスイングはアマチュアっぽくない」です。 - そうじゃないから。野球を愛するために野球で生計を立てる必要はないことを、あなたは誰よりも知っています。`,
+        `アマチュア野球のBクラスのチームに入った。平日は会社勤め、週末はユニフォーム姿。昨年の協会杯で放ったサヨナラ打の動画が話題になり、いちばん多かったコメントは「このスイング、素人じゃないだろ」。――そりゃそうだ。野球を愛するのに、野球で食べていく必要はない。そのことを誰よりも知っている。`,
         `不動産営業の資格を取った。内見で6階まで上っても顔色ひとつ変えず、客からは「雰囲気が違う」と言われる。16歳で数千人を前に投げた男が、価格交渉を恐れるはずもない。3年後には店の営業トップとなり、名刺の肩書きの下には小さく「元プロ野球選手」と記した。`,
         `叔父のもとで型枠大工になった。現場で春季キャンプ以上に日焼けしたが、体幹の強さと負けん気にベテラン職人も感心。5年後には班を率い、給料も二軍時代に引けを取らない。「ここでは誰も俺を二軍へ落とさない」と笑った。`,
         `シャツ姿で出社し、同僚が知っているのは「昔、野球をやっていた」ことだけ。ところが社内ソフトボール大会で一発を場外へ運び、全員が3秒沈黙。それ以来、相手企業は毎年「あの人、今年も出るんですか？」と先に聞くようになった。`,
@@ -199,42 +181,14 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
       const amaLogs = S.log.filter(r => !r.st);
       const proLogs = S.log.filter(r => r.st);
       if(amaLogs.length > 0){
-        const amaRows = amaLogs.map(r=>`<tr><td class="cell-nowrap">${r.y}</td><td class="cell-nowrap">${r.age}</td><td class="cell-left cell-nowrap">${r.tm}</td><td class="ama-line"${r.inj?' style="color:var(--bad);font-weight:700;"':''}>${r.line}</td></tr>`).join('');
+        const amaRows = amaLogs.map(r=>`<tr><td class="cell-nowrap">${r.y}</td><td class="cell-nowrap">${r.age}</td><td class="cell-left cell-nowrap">${r.tm}</td><td class="ama-line"${r.inj?' style="color:var(--bad);font-weight:700;"':''}>${formatAmateurResultLine(r.line)}</td></tr>`).join('');
         card('','キャリア年表（アマチュア成績）',`<table class="fin"><tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th class="cell-left">成績</th></tr>${amaRows}</table>`);
       }
-      if(proLogs.length > 0){
-        const isP = S.pos === 'P';
-        const head = isP
-          ? `<tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th>G</th><th>IP</th><th>W</th><th>L</th><th>SV</th><th>HLD</th><th>SO</th><th>BB</th><th>ERA</th><th>WHIP</th></tr>`
-          : `<tr><th>年</th><th>年齢</th><th class="cell-left">チーム</th><th>G</th><th>PA</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th>H</th><th>HR</th><th>RBI</th><th>SB</th><th>DEF</th></tr>`;
-        const rows = proLogs.map(r => {
-          const cS = r.inj ? 'color:var(--bad);font-weight:700;' : '';
-          const s = r.st || {G:0,PA:0,AB:0,H:0,HR:0,RBI:0,SB:0,BB:0,W:0,L:0,SV:0,HLD:0,IP:0,SO:0,ER:0,avg:0,era:0,WHIP:0,DEF:0};
-          if(isP){
-            const era = s.IP>0 ? (s.ER*9/s.IP).toFixed(2) : '-';
-            const whip = s.IP>0 ? ((s.H+s.BB)/s.IP).toFixed(2) : '-';
-            return `<tr style="${cS}"><td>${r.y}</td><td>${r.age}</td><td class="career-team"><span>${r.tm}</span></td><td>${s.G}</td><td>${fmtIP(s.IP)}</td><td>${s.W}</td><td>${s.L}</td><td>${s.SV||0}</td><td>${s.HLD||0}</td><td>${s.SO}</td><td>${s.BB||0}</td><td>${era}</td><td>${whip}</td></tr>`;
-          } else {
-            const obpN = s.PA>0 ? (s.H+s.BB)/s.PA : 0;
-            const slgN = slgOf(s);
-            const avg = s.AB>0 ? (s.H/s.AB).toFixed(3).replace(/^0/,'') : '-';
-            const obp = s.PA>0 ? obpN.toFixed(3).replace(/^0/,'') : '-';
-            const slg = s.AB>0 ? slgN.toFixed(3).replace(/^0/,'') : '-';
-            const ops = s.AB>0 ? (obpN+slgN).toFixed(3).replace(/^0/,'') : '-';
-            return `<tr style="${cS}"><td>${r.y}</td><td>${r.age}</td><td class="career-team"><span>${r.tm}${r.p?"·"+r.p:""}</span></td><td>${s.G}</td><td>${s.PA}</td><td>${avg}</td><td>${obp}</td><td>${slg}</td><td>${ops}</td><td>${s.H}</td><td>${s.HR}</td><td>${s.RBI}</td><td>${s.SB}</td><td>${s.DEF>0?'+':''}${s.DEF||0}</td></tr>`;
-          }
-        }).join('');
-        card('','キャリア年表 (キャリアの実績)',`<div class="career-table-scroll"><table class="fin career-table">${head}${rows}</table></div>`);
-      }
+      /* UI-STAT-LAYOUT-01 batch 2 (E1/E2): the 年度別 view mounted read-only (table ≥1100px, cards below). */
+      if(proLogs.length > 0){ card('','キャリア年表（プロ成績）',RETIRE_YEARLY_MOUNT); mountRetirementYearly(document,retirementYearlyModel(S)); }
     }
-    let intlTable='';
-    if(S.intlCount>0){ const IS=S.intlStat;
-      if(S.pos==='P'){ const era=IS.IP>0?(IS.ER*9/IS.IP).toFixed(2):'-';
-        intlTable=`<h4 class="intl-heading">国際大会通算（日本代表・${S.intlCount}大会）</h4><table class="st"><tr><th>出場</th><th>投球回</th><th>勝利</th><th>セーブ</th><th>奪三振</th><th>ERA</th></tr><tr><td>${IS.G}</td><td>${fmtIP(IS.IP)}</td><td>${IS.W}</td><td>${IS.SV}</td><td>${IS.SO}</td><td>${era}</td></tr></table>`;
-      } else { const avg=IS.AB>0?(IS.H/IS.AB).toFixed(3).replace(/^0/,''):'-';
-        intlTable=`<h4 class="intl-heading">国際大会通算（日本代表・${S.intlCount}大会）</h4><table class="st"><tr><th>出場</th><th>打席</th><th>打率</th><th>安打</th><th>本塁打</th><th>打点</th></tr><tr><td>${IS.G}</td><td>${IS.PA}</td><td>${avg}</td><td>${IS.H}</td><td>${IS.HR}</td><td>${IS.RBI}</td></tr></table>`;
-      }
-    }
+    /* UI-STAT-LAYOUT-01 batch 2 (E6). */
+    const intlTable=intlTotalsHTML(S);
     card('','通算成績',jerseyTable(jerseyPeriods?.()||[])+(tables||'<p>（プロレベルの試合実績なし）</p>')+intlTable+(intlHistory?.()||''));
     if(evals.length)card('gold','通算評価',evals.join('<br>'));
     /* タイトルと主要大会成績（グループ化）。 */

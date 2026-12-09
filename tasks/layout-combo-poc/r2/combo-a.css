@@ -1,0 +1,190 @@
+/* Layout combo POC round 2 (R0, 2026-12-08; injected only, data-layout="combo"). Base = mix A (mix/mix-a.css): combo v1 at fb8659c + slow-life event cards, ability rows and main button.
+ Round 2 applies the PR #175 code owner decisions (theme-coloured slow-life blocks in var(--sans), ★ gold tag, dark band separator, title-only stadium photo) and the PR #176 I-1 collapsed board. */
+/* Layout combo POC (R0, injected only). Component grammar here; colours come from the current theme tokens. */
+:root[data-layout="combo"]{
+  --band-bg:color-mix(in oklab,var(--chalk) 88%,black);--band-text:#f6f1e6;--band-dim:#c9c1b2;--band-accent:#f2c14e;--band-rule:color-mix(in oklab,var(--band-text) 22%,var(--band-bg));
+  --rule:color-mix(in oklab,var(--chalk) 28%,var(--bg));--ink:var(--chalk);
+  --f-display:'Dela Gothic One',var(--sans);--f-num:'DotGothic16',var(--mono);
+}
+:root[data-layout="combo"][data-theme="night"]{--band-bg:#05080d;--band-accent:#ffbd59}
+:root[data-layout="combo"][data-theme="scoreboard"]{--band-bg:#081a10;--band-accent:#f0c75e}
+:root[data-layout="combo"][data-theme="night"],:root[data-layout="combo"][data-theme="scoreboard"]{--rule:color-mix(in oklab,var(--chalk) 30%,var(--bg))}
+
+/* flat page: no photo layer, no glow */
+[data-layout="combo"] body{background:var(--bg)!important}
+[data-layout="combo"] body::before,[data-layout="combo"] #start::before{display:none!important}
+[data-layout="combo"] #app{background:var(--bg)!important}
+
+/* ---------- title (image 1) ---------- */
+[data-layout="combo"] #start .wrap{width:100%;max-width:none;padding:0 0 var(--space-2xl)}
+[data-layout="combo"] #start .home-title{max-width:none;min-height:0;text-align:left;align-items:stretch;background:var(--band-bg);color:var(--band-text);text-shadow:none;padding:28px 24px 22px;display:grid;grid-template-columns:1fr auto;column-gap:12px}
+[data-layout="combo"] #start h1{grid-column:1/-1;font-family:var(--f-display);font-weight:400;line-height:1.05;letter-spacing:0}
+[data-layout="combo"] #start h1 em{font-style:normal;display:flex;flex-direction:column;gap:6px}
+[data-layout="combo"] #start h1 em span:first-child{font-size:clamp(44px,12vw,64px);color:var(--band-text)}
+[data-layout="combo"] #start h1 em span:last-child{font-size:clamp(20px,5.5vw,28px);color:var(--band-accent)}
+[data-layout="combo"] #start .home-title #app-version{grid-column:2;grid-row:2;align-self:end;color:var(--band-dim)!important;font-family:var(--f-num);margin:0}
+[data-layout="combo"] #start .sub{grid-column:1/-1;margin:12px 0 0;color:var(--band-dim);font-size:var(--fs-sm);max-width:none}
+[data-layout="combo"] #start .home-controls,[data-layout="combo"] #start #home-settings,[data-layout="combo"] #start .browser-save-panel{max-width:560px;margin:0 auto;padding:20px 24px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+[data-layout="combo"] #start .field label{font-weight:700;color:var(--dim)}
+[data-layout="combo"] #start input{border:1.5px solid var(--ink)!important;border-radius:4px!important;background:var(--panel)!important;box-shadow:none!important}
+[data-layout="combo"] #start .random-name-button{border:1.5px solid var(--ink)!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important}
+[data-layout="combo"] .seg{gap:0!important;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:transparent!important;padding:0!important}
+[data-layout="combo"] .seg button{border:0!important;border-left:1px solid var(--rule)!important;border-radius:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;font-weight:700}
+[data-layout="combo"] .seg button:first-child{border-left:0!important}
+[data-layout="combo"] .seg button.on{background:var(--ink)!important;color:var(--bg)!important}
+[data-layout="combo"] #start #home-settings summary::before{color:var(--ink)}
+[data-layout="combo"] #start .start-information{max-width:560px;margin:24px auto 0;padding:16px 24px 0;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:4px 20px}
+[data-layout="combo"] #start .start-information .btn{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:44px;width:auto;color:var(--ink)!important;text-decoration:underline;text-underline-offset:4px;font-weight:500}
+[data-layout="combo"] #start .home-credit{margin:4px 0 0 24px;padding:0;background:none;text-align:left;color:var(--dim)}
+
+/* ---------- primary button: flat, solid ---------- */
+[data-layout="combo"] .btn.main{background:var(--primary)!important;background-image:none!important;border:0!important;border-radius:4px!important;box-shadow:none!important;color:var(--primary-button-text)!important;text-shadow:none!important}
+
+/* ---------- board (image 4 scoreboard band) ---------- */
+[data-layout="combo"] #board{background:var(--band-bg)!important;background-image:none!important;color:var(--band-text);border:0!important;box-shadow:none!important;padding-bottom:12px}
+[data-layout="combo"] #board #bd-name{font-family:var(--f-display);font-weight:400;color:var(--band-text)!important;font-size:26px;letter-spacing:.02em}
+[data-layout="combo"] #board #bd-name small{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--band-bg)!important;background:var(--band-accent);padding:1px 6px;border-radius:2px;margin-left:8px;vertical-align:middle}
+[data-layout="combo"] #board #bd-team,[data-layout="combo"] #board #bd-team .team-name{color:var(--band-dim)!important;background:none!important;border:0!important;font-weight:700}
+[data-layout="combo"] #board #board-menu-toggle{background:transparent!important;border:1px solid var(--band-rule)!important;border-radius:2px!important;color:var(--band-text)!important;box-shadow:none!important}
+[data-layout="combo"] #board #bd-period{color:var(--band-dim)!important}
+[data-layout="combo"] #board #bd-period b{font-family:var(--f-num);font-weight:400;color:var(--band-accent);font-size:1.15em}
+[data-layout="combo"] #lamps{display:inline-flex;gap:12px}
+[data-layout="combo"] #lamps .lamp:not(.on){display:inline-flex!important;opacity:.45}
+[data-layout="combo"] #lamps .lamp{color:var(--band-text);background:none!important;border:0!important;font-weight:700}
+[data-layout="combo"] #lamps .lamp.on i{background:#4cd07d!important;box-shadow:0 0 6px #4cd07d88}
+[data-layout="combo"] #lamps .lamp i{background:color-mix(in oklab,var(--band-text) 25%,var(--band-bg))!important}
+[data-layout="combo"] #bd-grid{gap:0!important;border:1px solid var(--band-rule);border-radius:0}
+[data-layout="combo"] #bd-grid .bd-cell{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:transparent!important;border:0!important;border-left:1px solid var(--band-rule)!important;border-radius:0!important;box-shadow:none!important;padding:6px 4px 8px}
+[data-layout="combo"] #bd-grid .bd-cell:first-child{border-left:0!important}
+[data-layout="combo"] #bd-grid .bd-cell span{color:var(--band-dim)!important;font-size:11px;border-bottom:1px solid var(--band-rule);padding-bottom:4px;margin-bottom:6px}
+[data-layout="combo"] #bd-grid .bd-cell b{font-family:var(--f-num);font-weight:400;font-size:24px;line-height:1.1;color:var(--band-text)!important}
+[data-layout="combo"] #bd-grid #bd-ovr{color:var(--band-accent)!important;font-size:30px}
+[data-layout="combo"] #bd-grid #bd-tj-gauge{font-size:18px}
+[data-layout="combo"] #save-live,[data-layout="combo"] #save-live p{color:var(--band-dim)!important;background:none!important;border-color:var(--band-rule)!important}
+[data-layout="combo"] #save-live button{background:transparent!important;color:var(--band-text)!important;border:1px solid var(--band-rule)!important;border-radius:2px!important;box-shadow:none!important}
+
+/* ---------- tabs (image 2) ---------- */
+[data-layout="combo"] #main-nav,[data-layout="combo"] #player-tabs,[data-layout="combo"] #career-tabs{gap:0!important;background:var(--bg)!important;border-bottom:3px solid var(--ink)!important;box-shadow:none!important;padding-bottom:0!important}
+[data-layout="combo"] #main-nav button,[data-layout="combo"] #player-tabs button,[data-layout="combo"] #career-tabs button{border:0!important;border-radius:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;font-weight:900;font-size:16px}
+[data-layout="combo"] #main-nav button[aria-current="page"],[data-layout="combo"] #player-tabs button[aria-selected="true"],[data-layout="combo"] #career-tabs button[aria-selected="true"]{background:var(--ink)!important;color:var(--bg)!important}
+
+/* ---------- event log (image 3 timeline) ---------- */
+[data-layout="combo"] #log .yr-head{text-align:left;letter-spacing:.08em;font-size:var(--fs-sm);color:var(--dim);border-bottom:2px solid var(--ink);padding:14px 0 6px;margin:0;background:none!important}
+[data-layout="combo"] #log .yr-body{gap:0!important}
+[data-layout="combo"] #log .card{display:grid;grid-template-columns:5.6em 1fr;column-gap:0;background:transparent!important;border:0!important;border-bottom:1px solid var(--rule)!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important;animation:none}
+[data-layout="combo"] #log .card>*{grid-column:2;padding-left:14px;border-left:1px solid var(--rule)}
+[data-layout="combo"] #log .card>p[data-reader-period]{grid-column:1;grid-row:1/span 9;border:0;padding:14px 8px 0 0;margin:0;font-weight:700;color:var(--ink);font-size:var(--fs-sm);line-height:1.4}
+[data-layout="combo"] #log .card>h4{margin:0;padding-top:12px;font-size:20px;font-weight:900;color:var(--ink)}
+[data-layout="combo"] #log .card>details{padding-bottom:12px}
+[data-layout="combo"] #log .card details summary{font-size:var(--fs-xs);color:var(--dim)}
+
+/* ---------- allocation: ruled rows (dice keep the current rounded pip icons) ---------- */
+[data-layout="combo"] #act{background:var(--bg)!important;background-image:none!important;box-shadow:none!important;border-top:3px solid var(--ink)!important}
+[data-layout="combo"] #act>.title{font-weight:900;color:var(--ink)}
+[data-layout="combo"] #al-rows{gap:0!important;border-top:1px solid var(--ink)}
+[data-layout="combo"] .abrow{background:transparent!important;border:0!important;border-bottom:1px solid var(--rule)!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+[data-layout="combo"] .abrow .val{font-family:var(--f-num);font-weight:400}
+[data-layout="combo"] .abrow .bar,[data-layout="combo"] .abrow .bar i{border-radius:0!important}
+[data-layout="combo"] .abrow .bar i{background:var(--ink)!important;background-image:none!important}
+[data-layout="combo"] .abrow [data-allocation-action]{border-radius:2px!important;border-color:var(--ink)!important;color:var(--ink)!important;background:transparent!important}
+[data-layout="combo"] #act .btn:not(.main){border-radius:4px!important;box-shadow:none!important;background:transparent!important;border:1.5px solid var(--ink)!important;color:var(--ink)!important}
+
+/* fixes after first capture */
+[data-layout="combo"] #board #bd-name small{display:inline-block!important;width:auto!important;margin:4px 0 0!important}
+[data-layout="combo"] #log .card>p[data-reader-period]{word-break:keep-all;overflow-wrap:anywhere}
+[data-layout="combo"] #board #bd-team .team-badge{box-shadow:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+[data-layout="combo"] #log .career-review{background:transparent!important;border:0!important;border-top:3px double var(--ink)!important;border-bottom:3px double var(--ink)!important;border-radius:0!important;box-shadow:none!important;margin:12px 0!important;padding:12px 0!important}
+[data-layout="combo"] #log .career-review h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.3}
+[data-layout="combo"] #log .career-review h3{border-bottom:1px solid var(--rule);padding-bottom:2px}
+[data-layout="combo"] #log .card{grid-template-columns:4.9em 1fr}
+[data-layout="combo"] #log .card:has(table)>*{grid-column:1/-1;grid-row:auto;border-left:0;padding-left:0}
+[data-layout="combo"] #log .card:has(table)>p[data-reader-period]{padding-top:12px}
+[data-layout="combo"] #log .card{grid-template-columns:5.6em 1fr}
+[data-layout="combo"] #start .home-title{padding-inline:max(24px,calc((100% - 512px)/2))}
+[data-layout="combo"] #start .home-credit{margin:4px auto 0;max-width:512px;width:auto}
+[data-layout="combo"] #board{border-radius:0!important}
+[data-layout="combo"] #start .home-credit{max-width:560px;padding:0 24px!important;margin:4px auto 0;box-sizing:border-box}
+/* ---- user picks (2026-12-06): events, gold events, ability rows and main button from the slow-life direction; everything else from combo v1 (fb8659c) ---- */
+/* year heads + event cards: ruled note paper with tape, alternately tilted (resets the combo timeline grid) */
+[data-layout="combo"] #log{padding-inline:12px}
+[data-layout="combo"] #log .yr-head{text-align:center;letter-spacing:.2em;font-weight:700;color:var(--x-dim);border-bottom:0!important;padding:0;margin:18px 0 10px}
+[data-layout="combo"] #log .yr-body{gap:16px!important}
+[data-layout="combo"] #log .card{display:block!important;position:relative;color:var(--x-ink);background-color:var(--x-paper)!important;background-image:repeating-linear-gradient(transparent 0 27px,var(--x-rule) 27px 28px)!important;background-position:0 40px!important;border:2.5px solid var(--x-ink)!important;border-radius:14px!important;box-shadow:none!important;padding:14px 16px 12px!important;transform:rotate(-.8deg);animation:none}
+[data-layout="combo"] #log .card:nth-child(even){transform:rotate(.6deg)}
+[data-layout="combo"] #log .card::after{content:'';position:absolute;left:50%;top:-10px;width:64px;height:18px;margin-left:-32px;background:var(--x-tape);transform:rotate(3deg);pointer-events:none}
+[data-layout="combo"] #log .card,[data-layout="combo"] #log .card *{font-family:var(--x-font)}
+[data-layout="combo"] #log .card>*{grid-column:auto!important;grid-row:auto!important;padding-left:0!important;border-left:0!important}
+[data-layout="combo"] #log .card>p[data-reader-period]{padding:0!important;margin:0;font-size:12px;font-weight:700;color:var(--x-dim);white-space:normal}
+[data-layout="combo"] #log .card>h4{margin:4px 0 2px;padding-top:0;font-weight:900;font-size:20px;color:var(--x-ink)}
+[data-layout="combo"] #log .card h4::before{display:none!important}
+[data-layout="combo"] #log .card>details{padding-bottom:0}
+[data-layout="combo"] #log .card details summary{color:var(--x-dim)}
+[data-layout="combo"] #log .card p,[data-layout="combo"] #log .card li{line-height:2}
+/* ability rows */
+[data-layout="combo"] #al-rows{gap:10px!important;border-top:0!important}
+[data-layout="combo"] .abrow{background:var(--x-paper)!important;color:var(--x-ink);border:2.5px solid var(--x-ink)!important;border-radius:16px!important;box-shadow:none!important;margin:0!important}
+[data-layout="combo"] .abrow,[data-layout="combo"] .abrow *{font-family:var(--x-font)}
+[data-layout="combo"] .abrow .bar{border-radius:999px!important;background:var(--x-track)!important;border:2px solid var(--x-ink)}
+[data-layout="combo"] .abrow .bar i{border-radius:999px!important;background:var(--x-fill)!important;background-image:none!important}
+[data-layout="combo"] .abrow [data-allocation-action]{border:2px solid var(--x-ink)!important;border-radius:999px!important;color:var(--x-ink)!important;background:var(--x-chip)!important}
+/* main button: chunky pill */
+[data-layout="combo"] .btn.main{background:var(--x-btn)!important;background-image:none!important;color:var(--x-btn-text)!important;border:3px solid var(--x-ink)!important;border-radius:999px!important;box-shadow:0 5px 0 var(--x-ink)!important;font-family:var(--x-font);font-weight:900;text-shadow:none!important}
+
+/* ==== Round 2 (2026-12-08, PR #175 code owner decisions 1-8 + PR #176 I-1) ====
+   Mix A (filled tabs, note-paper event cards, current dice) with the slow-life blocks re-coloured from theme tokens
+   and set in var(--sans): only Dela Gothic One and DotGothic16 are added fonts. */
+:root[data-layout="combo"]{
+  --x-paper:var(--panel);--x-ink:var(--chalk);--x-dim:var(--dim);--x-line:var(--chalk);
+  --x-rule:color-mix(in oklab,var(--chalk) 12%,var(--panel));--x-tape:color-mix(in oklab,var(--blue) 50%,transparent);
+  --x-btn:var(--primary);--x-btn-text:var(--primary-button-text);--x-track:var(--panel2);--x-fill:var(--primary);
+  --x-chip:color-mix(in oklab,var(--panel2) 60%,var(--panel));--x-font:var(--sans)
+}
+/* dark themes: --primary is under 3:1 on the dark surfaces, so bar fill uses --amber; outlines a step softer than --chalk */
+:root[data-layout="combo"][data-theme="night"],:root[data-layout="combo"][data-theme="scoreboard"]{--x-fill:var(--amber);--x-line:color-mix(in oklab,var(--chalk) 70%,var(--panel))}
+[data-layout="combo"] #log .card{border-color:var(--x-line)!important}
+[data-layout="combo"] .abrow{border-color:var(--x-line)!important}
+[data-layout="combo"] .abrow .bar{border-color:var(--x-line)}
+[data-layout="combo"] .abrow [data-allocation-action]{border-color:var(--x-line)!important}
+[data-layout="combo"] .btn.main{border-color:var(--x-line)!important;box-shadow:0 5px 0 var(--x-line)!important}
+
+/* decision 8: gold events get a ★ tag (shape + text, not colour alone); other categories keep no marker */
+[data-layout="combo"] #log .card.gold>h4::before{content:'★';display:inline-flex!important;align-items:center;justify-content:center;width:auto;height:auto;transform:none;border-radius:999px;background:var(--amber);color:var(--panel);font-size:.6em;line-height:1;padding:.3em .55em;margin-right:.45em;vertical-align:.2em}
+[data-layout="combo"] #log .card.gold{border-width:3.5px!important}
+
+/* decision 4: stadium photo on the title screen only; in-game pages stay on the flat theme --bg */
+[data-layout="combo"] #start::before{display:block!important}
+[data-layout="combo"] #start .home-title{background:color-mix(in oklab,var(--band-bg) 88%,transparent)}
+[data-layout="combo"] #start .home-controls,[data-layout="combo"] #start #home-settings,[data-layout="combo"] #start .browser-save-panel,[data-layout="combo"] #start .start-information{background:var(--panel);margin-top:12px;padding:16px 24px;border-radius:4px;box-sizing:border-box}
+[data-layout="combo"] #start .start-information{border-top:0}
+[data-layout="combo"] #start .home-credit{background:var(--panel)}
+
+/* decision 3: dark-theme band separation (variants chosen by data-band-sep for the comparison shots; v1 is the default) */
+:root[data-layout="combo"][data-theme="night"],:root[data-layout="combo"][data-theme="scoreboard"]{--band-sep:2px solid var(--band-accent)}
+:root[data-layout="combo"][data-band-sep="none"]{--band-sep:0 solid transparent}
+:root[data-layout="combo"][data-band-sep="v2"]{--band-sep:1px solid color-mix(in oklab,var(--band-text) 45%,var(--band-bg))}
+:root[data-layout="combo"][data-theme="night"][data-band-sep="v3"]{--band-bg:#1c2533;--band-sep:0 solid transparent}
+:root[data-layout="combo"][data-theme="scoreboard"][data-band-sep="v3"]{--band-bg:#1f4630;--band-sep:0 solid transparent}
+[data-layout="combo"] #board{border-bottom:var(--band-sep,0 solid transparent)!important}
+
+/* PR #176 I-1 #4: collapsed one-line board (toggled by collapse.js; name + 総合 + current season + menu) */
+[data-layout="combo"] #board.poc-compact>:not(#bd-top):not(#bd-period){display:none!important}
+[data-layout="combo"] #board.poc-compact{display:flex!important;align-items:center;gap:10px;padding-top:6px!important;padding-bottom:6px!important;cursor:pointer}
+[data-layout="combo"] #board.poc-compact #bd-top{display:contents!important}
+[data-layout="combo"] #board.poc-compact .bd-name-row{order:1;flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+[data-layout="combo"] #board.poc-compact #bd-name{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-layout="combo"] #board.poc-compact #bd-name small{display:none!important}
+[data-layout="combo"] #board.poc-compact #board-menu{order:3}
+[data-layout="combo"] #board.poc-compact #bd-team,[data-layout="combo"] #board.poc-compact #bd-tj,[data-layout="combo"] #board.poc-compact #bd-period>span,[data-layout="combo"] #board.poc-compact .lamp:not(.on){display:none!important}
+[data-layout="combo"] #board.poc-compact #bd-period{order:2;margin:0}
+[data-layout="combo"] #board.poc-compact #lamps{margin:0}
+[data-layout="combo"] .poc-ovr{display:none}
+[data-layout="combo"] #board.poc-compact .poc-ovr{display:inline;font-family:var(--f-num);color:var(--band-accent);white-space:nowrap;font-size:16px}
+
+/* decision 5: player / career tabs and the desktop left column use the same note-paper panel grammar (no tape or tilt: these are reference data, not events) */
+[data-layout="combo"] .ui-panel{background:var(--x-paper)!important;color:var(--x-ink);border:2.5px solid var(--x-line)!important;border-radius:14px!important;box-shadow:none!important}
+[data-layout="combo"] .ui-panel h2{color:var(--x-ink)!important;font-weight:900;border-bottom:1px solid var(--rule);padding-bottom:4px}
+[data-layout="combo"] .ui-panel h3,[data-layout="combo"] .ui-data-list dt{color:var(--x-dim)}
+[data-layout="combo"] .ui-stat-level,[data-layout="combo"] .ui-yearly-table th,[data-layout="combo"] .ui-yearly-table td,[data-layout="combo"] .ui-yearly-events td{border-bottom-color:var(--rule)!important}
+[data-layout="combo"] #decision-return{background:transparent!important;border:1.5px solid var(--ink)!important;border-radius:4px!important;box-shadow:none!important;color:var(--ink)!important}
+/* decision 2: Dela Gothic One only on the retirement title; season summaries keep the body font */
+[data-layout="combo"] #log .career-review:not([data-career-review="retirement"]) h2{font-family:var(--sans);font-weight:900}

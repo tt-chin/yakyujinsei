@@ -2,6 +2,7 @@
 // events, and a trailing 今季（進行中） row for events of the season not yet in S.log. Each row lists every occurrence
 // (no dedup by cardID) with the category saved in S.processedEventIDs. Checked at 1280 and 390 px (collapsed / expanded,
 // no horizontal page overflow) and in all 4 themes. Screenshots go to the OS temp dir for review.
+// UI-STAT-LAYOUT-01 (2.6.0, plan D4/D5): at 390 px the same rows are season cards; a season's events sit inside its card.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
@@ -33,9 +34,17 @@ const step=p=>p.evaluate(()=>{const act=document.querySelector('#act');
   const rows=[...act.querySelectorAll('.abrow')].filter(e=>e.getAttribute('aria-disabled')!=='true'),buttons=[...act.querySelectorAll('button')].filter(e=>!e.disabled&&!/元に戻す|すべてリセット/.test(e.innerText));
   const b=rows[0]||buttons.find(e=>/配分を確定|配分完了|完了/.test(e.innerText))||buttons[0];if(!b)throw Error('No action');b.click();});
 const until=async(p,cond,limit=3000)=>{for(let i=0;i<limit;i++){const s=await state(p);if(s.done)throw Error('career ended before condition');if(cond(s))return s;await step(p);await p.waitForTimeout(10);}throw Error('condition not reached');};
-const openYearly=async p=>{await p.locator('[data-main-view="career"]').click();await p.locator('[data-career-tab="yearly"]').click();await p.locator('#career-content table').waitFor();};
+const openYearly=async p=>{await p.locator('[data-main-view="career"]').click();await p.locator('[data-career-tab="yearly"]').click();await p.locator('#career-content :is(table.ui-yearly-table,ol.ui-yearly-cards)').waitFor();};
 const backHome=p=>p.locator('[data-main-view="home"]').click();
-const rowsOf=p=>p.evaluate(()=>[...document.querySelectorAll('#career-content tbody tr')].map(tr=>tr.classList.contains('ui-yearly-events')?{events:true,summary:tr.querySelector('summary')?.textContent??tr.textContent,open:!!tr.querySelector('details')?.open,items:[...tr.querySelectorAll('li')].map(li=>({id:li.dataset.eventOccurrenceId,badge:li.querySelector('.event-badge')?.className??null,badgeText:li.querySelector('.event-badge')?.textContent??null,title:li.querySelector('strong')?.textContent,line:li.querySelector('p')?.textContent}))}:{year:Number(tr.cells[0].textContent)}));
+const itemsOf=root=>[...root.querySelectorAll('.ui-yearly-events-body li')].map(li=>({id:li.dataset.eventOccurrenceId,badge:li.querySelector('.event-badge')?.className??null,badgeText:li.querySelector('.event-badge')?.textContent??null,title:li.querySelector('strong')?.textContent,line:li.querySelector('p')?.textContent}));
+// Table (≥1100px) and cards (<1100px) read into the same row list: a year row, then that year's event group.
+const rowsOf=p=>p.evaluate(itemsSrc=>{const itemsOf=eval(itemsSrc),yearOf=n=>parseInt(n.querySelector('.ui-yearly-year').textContent,10);
+  const table=document.querySelector('#career-content table.ui-yearly-table');
+  if(table)return [...table.tBodies[0].rows].map(tr=>tr.classList.contains('ui-yearly-events')?{events:true,summary:tr.querySelector('summary')?.textContent??tr.textContent,open:!!tr.querySelector('details')?.open,items:itemsOf(tr)}:{year:yearOf(tr)});
+  return [...document.querySelectorAll('#career-content .ui-yearly-cards > li')].flatMap(li=>{const details=li.querySelector(':scope > details');
+    if(li.classList.contains('ui-yearly-card-current'))return [{events:true,summary:details.querySelector('summary').textContent,open:details.open,items:itemsOf(li)}];
+    const block=li.querySelector('.ui-yearly-card-events');
+    return block?[{year:yearOf(li)},{events:true,summary:block.querySelector('h3').textContent,open:details.open,items:itemsOf(block)}]:[{year:yearOf(li)}];});},itemsOf.toString());
 // Expected rows from saved state: each S.log row, then (after the last row of a year) that year's events; then 今季.
 const expected=s=>{const entries=Object.entries(s.processed).sort(([a,ra],[b,rb])=>ra.year-rb.year||Number(a.split(':')[1])-Number(b.split(':')[1]));
   const last=new Map();s.logYears.forEach((y,i)=>last.set(y,i));const out=[];
@@ -64,22 +73,31 @@ try{
     // 2) several seasons in: year rows with events, a same-card repeat if one happens, and the open toggle.
     s=await until(p,s=>s.logYears.length>=3&&Object.values(s.processed).some(r=>!s.logYears.includes(r.year)));
     await openYearly(p);const groups=verify(await rowsOf(p),s,width+' later');assert.ok(groups>=2,'at least two event rows');
-    const first=p.locator('#career-content tr.ui-yearly-events summary').first();await first.click();
-    assert.equal(await p.locator('#career-content tr.ui-yearly-events details').first().evaluate(d=>d.open),true,'expands');
+    const wide=width>=1100,group=wide?'#career-content tr.ui-yearly-events':'#career-content .ui-yearly-card:has(.ui-yearly-card-events)';
+    assert.equal(await p.locator('#career-content .ui-yearly-scroll').count(),wide?1:0,width+' one layout only');assert.equal(await p.locator('#career-content .ui-yearly-cards').count(),wide?0:1,width+' one layout only');
+    const first=p.locator(group+' summary').first(),firstDetails=p.locator(group+' details').first();await first.click();
+    assert.equal(await firstDetails.evaluate(d=>d.open),true,'expands');
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' no horizontal page overflow when expanded');
-    const tableFits=await p.evaluate(()=>{const sc=document.querySelector('#career-content .ui-yearly-scroll'),body=document.querySelector('.ui-yearly-events-body');return {table:sc.scrollWidth,box:sc.clientWidth,body:body.getBoundingClientRect().width};});
-    // The expanded list stays inside the visible scroll box, also after the wide table is scrolled to the right.
-    for(const left of [0,10000]){const fit=await p.evaluate(x=>{const sc=document.querySelector('#career-content .ui-yearly-scroll');sc.scrollLeft=x;const box=sc.getBoundingClientRect(),body=document.querySelector('.ui-yearly-events-body').getBoundingClientRect();return {l:body.left-box.left,r:box.right-body.right,scroll:sc.scrollLeft};},left);
-      assert.ok(fit.l>=-1&&fit.r>=-1,width+' event list inside the scroll box at scrollLeft '+fit.scroll+': '+JSON.stringify(fit));}
-    await p.evaluate(()=>{document.querySelector('#career-content .ui-yearly-scroll').scrollLeft=0;});
+    let tableFits={table:0,box:0,body:0};
+    if(wide){
+      tableFits=await p.evaluate(()=>{const sc=document.querySelector('#career-content .ui-yearly-scroll'),body=document.querySelector('.ui-yearly-events-body');return {table:sc.scrollWidth,box:sc.clientWidth,body:body.getBoundingClientRect().width};});
+      // The expanded list stays inside the visible scroll box, also after the wide table is scrolled to the right.
+      for(const left of [0,10000]){const fit=await p.evaluate(x=>{const sc=document.querySelector('#career-content .ui-yearly-scroll');sc.scrollLeft=x;const box=sc.getBoundingClientRect(),body=document.querySelector('.ui-yearly-events-body').getBoundingClientRect();return {l:body.left-box.left,r:box.right-body.right,scroll:sc.scrollLeft};},left);
+        assert.ok(fit.l>=-1&&fit.r>=-1,width+' event list inside the scroll box at scrollLeft '+fit.scroll+': '+JSON.stringify(fit));}
+      await p.evaluate(()=>{document.querySelector('#career-content .ui-yearly-scroll').scrollLeft=0;});
+    }else{
+      // Cards: the expanded event list stays inside its card.
+      const fit=await firstDetails.evaluate(d=>{const card=d.getBoundingClientRect(),body=d.querySelector('.ui-yearly-events-body').getBoundingClientRect();return {l:body.left-card.left,r:card.right-body.right,w:body.width};});
+      assert.ok(fit.l>=-1&&fit.r>=-1&&fit.w>0,width+' event list inside the card: '+JSON.stringify(fit));tableFits.body=fit.w;
+    }
     console.log(`${width}px ${pos}: logYears ${s.logYears.join(',')}; event rows ${groups}; table ${tableFits.table}/${tableFits.box}px, list ${Math.round(tableFits.body)}px`);
     await p.screenshot({path:path.join(artifacts,`yearly-${width}-open.png`),fullPage:true});
     for(const theme of THEMES){
       await p.evaluate(t=>{document.documentElement.dataset.theme=t;},theme);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' horizontal overflow');
-      await p.locator('#career-content tr.ui-yearly-events').first().screenshot({path:path.join(artifacts,`events-${width}-${theme}.png`)});
+      await p.locator(group).first().screenshot({path:path.join(artifacts,`events-${width}-${theme}.png`)});
     }
-    await first.click();assert.equal(await p.locator('#career-content tr.ui-yearly-events details').first().evaluate(d=>d.open),false,'collapses');
+    await first.click();assert.equal(await firstDetails.evaluate(d=>d.open),false,'collapses');
     await ctx.close();
   }
   assert.ok(wired.ability>0,'at least one ability effect checked: '+JSON.stringify(wired));
@@ -94,6 +112,24 @@ try{
         {year:2026,age:16,team:'高校',summary:'甲子園出場・ベスト8'},
         {year:2030,age:20,team:'東京の球団',summary:pos==='P'?'登板 31｜投球回 123.2｜12勝4敗｜奪三振 133':'出場 135｜打席 550｜打率 .321｜本塁打 35｜打点 101'}];
         renderCareer(document.getElementById('career-content'),{yearly,events:{status:'ok',current:[],afterRow:{0:[{occurrenceID:'typography',title:'当時のイベント',outcome:'安全成功',effects:[]}]}}},'yearly');},pos);
+      if(width<1100){
+        // Cards (D4/D8): rows without stats keep their result line; only the season with events expands.
+        assert.equal(await p.locator('#career-content .ui-yearly-scroll').count(),0,'one layout only');
+        assert.deepEqual(await p.locator('#career-content .ui-yearly-cards .ui-yearly-line').allTextContents(),['甲子園出場・ベスト8',pos==='P'?'登板 31｜投球回 123.2｜12勝4敗｜奪三振 133':'出場 135｜打席 550｜打率 .321｜本塁打 35｜打点 101']);
+        for(const theme of THEMES)for(const font of ['medium','large']){
+          await p.evaluate(v=>{document.documentElement.dataset.theme=v.theme;document.documentElement.dataset.fontSize=v.font;},{theme,font});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+          const metrics=await p.evaluate(()=>{const font=n=>{const s=getComputedStyle(n);return [s.fontFamily,s.fontSize,s.fontWeight];};
+            return {heads:[...document.querySelectorAll('.ui-yearly-cards .ui-yearly-card-head')].map(h=>[...h.querySelectorAll(':scope > .ui-yearly-who, :scope > .ui-yearly-who > span, :scope > .ui-yearly-line')].map(font)),
+              adjust:getComputedStyle(document.querySelector('.ui-yearly-cards')).getPropertyValue('text-size-adjust'),overflow:document.documentElement.scrollWidth>innerWidth};});
+          // A card's year, team and result line share one type size (the table rows' check above, for cards).
+          assert.equal(metrics.heads.length,2);for(const head of metrics.heads){assert.equal(head.length,4);for(const cell of head)assert.deepEqual(cell,head[0],JSON.stringify({width,pos,theme,font,metrics}));}
+          assert.equal(metrics.adjust,'100%');assert.equal(metrics.overflow,false,JSON.stringify({width,pos,theme,font}));
+        }
+        const card=p.locator('.ui-yearly-cards details');assert.equal(await card.count(),1,'only the season with events expands');
+        assert.equal(await card.evaluate(n=>n.open),false);await card.locator('summary').click();assert.equal(await card.evaluate(n=>n.open),true);
+        assert.equal(await card.locator('.ui-yearly-events-body li').count(),1);await card.locator('summary').click();assert.equal(await card.evaluate(n=>n.open),false);
+        await p.screenshot({path:path.join(artifacts,`yearly-type-${width}-${pos}.png`)});continue;
+      }
       for(const theme of THEMES)for(const font of ['medium','large']){
         await p.evaluate(v=>{document.documentElement.dataset.theme=v.theme;document.documentElement.dataset.fontSize=v.font;},{theme,font});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
         const metrics=await p.evaluate(()=>{const font=n=>{const s=getComputedStyle(n);return [s.fontFamily,s.fontSize,s.fontWeight];},t=document.querySelector('.ui-yearly-table');return {headers:[...t.tHead.rows[0].cells].map(font),rows:[...t.tBodies[0].rows].filter(r=>!r.classList.contains('ui-yearly-events')).map(r=>[...r.cells].map(font)),adjust:getComputedStyle(t).getPropertyValue('text-size-adjust'),overflow:document.documentElement.scrollWidth>innerWidth};});

@@ -45,7 +45,11 @@ const moduleText=await readSourceText(new URL('../docs/src/engine/movement-gate.
 const importLine="import {reconcileAmericanCareer} from './control-period-policy.js';\n";
 const gateCall='if(amateurCareer.seasonEndMovement())return;reconcileAmericanCareer(S);';
 assert.equal(moduleText.split(importLine).length,2);assert.equal(moduleText.split(gateCall).length,2);
-assert.equal(moduleText.replace(importLine,'').replace(gateCall,'if(amateurCareer.seasonEndMovement())return;'),expected,'only the approved US reconciliation changed');
+const npbImport="import {accrueNpbRegistration,npbFaStatus} from './npb-fa-policy.js';\n";
+const oldNpb="if(S.org==='NPB'&&S.lv==='NPB1'&&S.seasonFactor>0){S.npbRosterDays+=Math.round(145*S.seasonFactor);while(S.npbRosterDays>=145){S.npbRosterDays-=145;S.npbFaSeasons++;}S.serviceTime.NPB=Math.max(S.serviceTime.NPB,S.npbFaSeasons);}else ";
+assert.equal(moduleText.split(npbImport).length,2);
+assert.equal(moduleText.split('accrueNpbRegistration(S);').length,2);
+assert.equal(moduleText.replace(npbImport,'').replace('accrueNpbRegistration(S);',oldNpb).replace('S.faElig=npbFaStatus(S).domestic','S.faElig=S.serviceTime.NPB>=8').replace(importLine,'').replace(gateCall,'if(amateurCareer.seasonEndMovement())return;'),expected,'only the explicitly approved US and NPB registration changes');
 assert.doesNotMatch(moduleText,/\b(?:R|ri|chance|pick|pickRecord)\(/,'no draw site');
 
 // ---- Part 2: behaviour, old section (vm) vs module (main realm) ----
@@ -122,6 +126,19 @@ for(const [name,steps] of scenarios){
     const s=JSON.parse(row.state);assert.equal(s.org,'MLB');assert.equal(s.lv,'A3');assert.equal(s.faElig,true);
     s.org='MiLB';s.faElig=false;row.state=JSON.stringify(s);
     row.log=row.log.map(call=>call[0]==='contractStage'?['contractStage','MiLB']:call);
+  }
+  // Registration is an approved persistent-state change. Keep the old guard,
+  // errors, stub calls and all other fields exact. Its independent arithmetic,
+  // FA thresholds and retry assertions are in npb-fa-registration.test.mjs.
+  for(let i=0;i<b.length;i++){
+    const current=JSON.parse(b[i].state),prior=JSON.parse(a[i].state);
+    if(current.npbRegistration){
+      assert.equal(current.serviceTime.NPB,Math.floor(current.npbRegistration.lifetimeDays/145));
+      assert.equal(current.npbRosterDays,current.npbRegistration.lifetimeDays%145);
+      for(const key of ['npbFaSeasons','npbRosterDays'])current[key]=prior[key];
+      current.serviceTime.NPB=prior.serviceTime.NPB;delete current.npbRegistration;
+      b[i].state=JSON.stringify(current);
+    }
   }
   assert.equal(a.length,steps.length,name+': all steps ran');assert.ok(a.some(x=>x.log.length>0),name+': stubs reached');
   assert.equal(JSON.stringify(b),JSON.stringify(a),name);compared++;

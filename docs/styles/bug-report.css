@@ -1,0 +1,8 @@
+.bug-report-dialog .information-footer{gap:var(--space-sm);flex-wrap:wrap}
+.bug-report-form{padding-block:var(--space-md)}
+.bug-report-field{display:flex;flex-direction:column;gap:var(--space-xs);margin-block:var(--space-md);font-weight:700}
+.bug-report-field textarea,.bug-report-field input{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;font:inherit;font-weight:400;font-size:max(16px,1em);line-height:1.6;color:var(--chalk);background:var(--panel);border:1px solid var(--control-edge);border-radius:var(--radius-md);padding:var(--space-sm)}
+.bug-report-field textarea{resize:vertical;min-height:5em}
+.bug-report-attachment-note{flex:0 0 100%;font-size:var(--fs-sm);overflow-wrap:anywhere}
+.bug-report-dialog button:disabled{opacity:.65;cursor:default}
+.bug-report-dialog [hidden]{display:none}

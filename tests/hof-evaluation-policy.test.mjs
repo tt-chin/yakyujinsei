@@ -20,6 +20,15 @@ for(const [lg,level]of Object.entries(levels)){
 const mixed={pos:'P',stats:{NPB:{...blank(),W:999}},statsByLevel:{NPB1:{...blank(),W:10},NPB2:{...blank(),W:989},A3:{...blank(),W:999}},honors:[]};assert.equal(evaluateLeagueHof(mixed,'NPB',th,'NPB').base,130);assert.equal(evaluateLeagueHof(mixed,'MLB',th,'MLB').base,0);count+=2;
 console.log('PASS '+count+' approved HOF policy checks; full input immutable');
 
+// COPY-02 N1: reason selection only; tier, score and thresholds unchanged. Verified Sawamura cases live in pitcher-award-integration.
+{
+ const base={pos:'P',statsByLevel:{NPB1:{...blank(),W:10}},honors:[],traits:{}},ev=(honors,t=th)=>evaluateLeagueHof({...base,honors},'NPB',t,'NPB');
+ const both=ev(['2035 NPB年間MVP','2035 NPB最優秀投手賞']);assert.deepEqual([both.i,both.reason],[1,'MVP受賞による評価']);
+ const star=ev(['2035 NPB最優秀投手賞'],[0,0,0,0]);assert.deepEqual([star.pureTier,star.i,star.reason],[0,0,''],'no floor reason at star or above');
+ const unverified=ev(['2035 NPB沢村賞']);assert.deepEqual([unverified.details.honor.aceN,unverified.i,unverified.reason],[0,4,''],'Sawamura text without a completed Decision grants no floor');
+ console.log('PASS N1 reason: MVP first, no reason without a floor, unverified Sawamura text unchanged');
+}
+
 for(const league of Object.keys(levels)){
  const s={pos:'IF',traits:{franchise:true},honors:[]};assert.equal(hofHonorBreakdown(s,league).honor.sc,0,'old boolean has no inferred league');
  s.franchiseAchievement={year:2035,league:'NPB',teamId:'npb-01'};assert.equal(hofHonorBreakdown(s,league).honor.sc,league==='NPB'?200:0);

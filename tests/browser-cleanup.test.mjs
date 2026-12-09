@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {closeTestBrowser} from './support/browser-cleanup.mjs';
+const warnings=[],options={timeoutMs:5,warn:s=>warnings.push(s)};
+assert.equal(await closeTestBrowser({close:async()=>{},isConnected:()=>false},options),null);assert.deepEqual(warnings,[]);
+assert.match(await closeTestBrowser({close:()=>new Promise(()=>{}),isConnected:()=>false},options),/BROWSER_CLEANUP_WARNING/);assert.equal(warnings.length,1);
+await assert.rejects(closeTestBrowser({close:()=>new Promise(()=>{}),isConnected:()=>true},options),/BROWSER_CLOSE_TIMEOUT/);
+await assert.rejects(closeTestBrowser({close:async()=>{throw Error('CLOSE_FAILED');},isConnected:()=>false},options),/CLOSE_FAILED/);
+await assert.rejects(closeTestBrowser({close:()=>{throw Error('SYNC_CLOSE_FAILED');},isConnected:()=>false},options),/SYNC_CLOSE_FAILED/);
+assert.equal(warnings.length,1,'connected timeout and real errors cannot be converted to warnings');
+console.log('PASS browser cleanup: clean close, disconnected profile timeout, fatal connected timeout and async/sync errors');

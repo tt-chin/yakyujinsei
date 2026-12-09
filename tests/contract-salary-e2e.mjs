@@ -1,16 +1,20 @@
+import {baselinePredatesNpbRegistration,projectVerifiedNpbCareer} from './support/npb-registration-comparison.mjs';
 import {baselineNeedsChampionmakerProjection,legacyChampionmakerState} from '../tools/development-b/championmaker-state-oracle.mjs';
 import assert from 'node:assert/strict';
 import {historicalCareer} from '../tools/development-b/historical-comparison.mjs';
 import {isDeepStrictEqual} from 'node:util';
 // NPB-OFFER-WINDOW-01 / MLB-POSTING-DESIGN-01 (approved A1/A3): a natural career may reach a new NPB1 season-end
 // choice; its new team draw shifts every later RNG value. Compare strictly up to that step, which must be the first
-// difference and must be a step the baseline does not have (a shared offer menu is no excuse); a career that never
-// reaches it must stay identical.
-const approvedSeasonEndChoice=/^(韓国プロ野球への海外移籍：|台湾プロ野球への海外移籍：|ポスティングを申請|現在の球団に残留)/;
+// difference and must be a step the baseline does not have: a baseline season-end choice of the same year at that step
+// (even with another label or team) is no excuse; a career that never reaches it must stay identical.
+import {seasonEndOpening} from './support/first-difference.mjs';
+// seasonEndOpening (support/first-difference.mjs) reads rows shaped {action,beforeState:{year,lv}}.
+const seasonEndRows=records=>records.map(r=>({action:r.action,beforeState:{year:r.year,lv:r.level}}));
 function assertSameUntilSeasonEndChoice(current,old,message){
  const a=current.records,b=old.records;let k=0;while(k<a.length&&k<b.length&&isDeepStrictEqual(a[k],b[k]))k++;
  if(k===a.length&&k===b.length){assertSameCareer(current,old,message);return null;}
- assert.ok(k>0&&k<a.length&&approvedSeasonEndChoice.test(a[k].action)&&a[k].level==='NPB1'&&a[k].year===b[k-1].year&&(k>=b.length||b[k].year!==a[k].year||b[k].action!==a[k].action),message+': first difference at step '+k+' must be an approved NPB1 season-end choice, got '+JSON.stringify([a[k]?.year,a[k]?.level,String(a[k]?.action).slice(0,40)]));
+ const t=seasonEndOpening(seasonEndRows(b),seasonEndRows(a));
+ assert.ok(t!==null&&k===t+1,message+': first difference at step '+k+' must be the first NPB1 season-end choice the baseline lacks (opening step '+t+'), got '+JSON.stringify([a[k]?.year,a[k]?.level,String(a[k]?.action).slice(0,40)]));
  return k;
 }
 import {assertSameCareer} from './support/first-difference.mjs';
@@ -30,6 +34,8 @@ const baseline=arg('baseline');
 const comparison=arg('compare')||'ee0ae9ec863e4be0d1abc345d24080744bb6858c';
 const comparisonHasJersey=(()=>{try{execFileSync('git',['grep','-q','jerseyHistory',comparison,'--','docs/src'],{cwd:root,stdio:'ignore'});return true;}catch{return false;}})(); // PLY-01 number step since 9315543
 const championmaker=baselineNeedsChampionmakerProjection(comparison,root);
+// 2.3.4: pre-registration baselines compare against the candidate with S.npbRegistration verified and projected away.
+const npb234=baselinePredatesNpbRegistration(comparison,root);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const hook=`
 const auditClone=x=>JSON.parse(JSON.stringify(x));
@@ -112,7 +118,7 @@ try{
   for(const level of ['NPB1','MLB','KBO1','CPBL1'])for(const stay of [false,true])await test(`fa-${level}-${stay}`,{level,stay,status:'EXPIRED'},async e=>{e.before=await fixture(p,{id:e.id,level,status:'EXPIRED',health:'NORMAL',ability:65,rating:4});await p.evaluate(()=>window.__contractAudit.fa('OVERSEAS'));e.offer=await get(p);const market=e.offer.state.lastFaMarket,offer=stay?market.stayOffer:market.offers[0];assert.ok(offer);const b=stay?p.locator('#act button:not([data-fa-sort])').filter({hasText:'宣言残留'}):p.locator('#act button:not([data-fa-sort])').first();if(await p.locator('[data-fa-comparison]').count()){const index=stay?market.offers.length:0;await p.locator('tbody tr[data-fa-offer-index="'+index+'"] a').click();}assert.ok((await b.innerText()).includes(money(offer.annualSalary)));e.after=await clickOnce(p,b);assert.equal(e.after.state.currentSalary,offer.annualSalary);assert.equal(e.after.state.ct.guaranteedTotal,offer.guaranteedTotal);assert.equal(e.after.state.lastSalaryDecision.finalSalary,offer.annualSalary);assert.equal(e.after.adv,1);e.payment=await payAndCheck(p);await checkUi(p);});
  }
  await p.close();
- if(!arg('only')||arg('only')==='career')for(const [seed,pos,balanced]of [['yakyo-test-001','P',false],['jp3-infielder-01','IF',true]])await test('career-'+pos,{seed,pos,balanced,comparison},async e=>{e.old=await career(`http://127.0.0.1:${server.address().port}/baseline`,seed,pos,balanced);e.current=await career(target,seed,pos,balanced);const repeated=await career(target,seed,pos,balanced);assertSameCareer(e.current,repeated,'same seed/choice/RNG repeat');e.seasonEndStep=assertSameUntilSeasonEndChoice(historicalCareer(e.current,{championmaker}),historicalCareer(e.old),'baseline full state/choices/RNG unchanged');assert.equal(e.current.final.state.done,true);assert.ok(e.current.starts.filter(s=>s.stage==='PRO').length>0,'must exercise a professional career');assert.ok(e.current.starts.filter(s=>s.stage==='PRO').every(s=>s.due.scheduleIndex>=0&&!s.due.alreadyPaid));console.log(seed+'/'+pos+' actions '+e.current.records.length+' RNG '+e.current.final.calls+' retired '+e.current.final.state.year+(e.seasonEndStep===null?' (identical to baseline)':' (identical to baseline until the approved season-end choice at step '+e.seasonEndStep+')'));});
+ if(!arg('only')||arg('only')==='career')for(const [seed,pos,balanced]of [['yakyo-test-001','P',false],['jp3-infielder-01','IF',true]])await test('career-'+pos,{seed,pos,balanced,comparison},async e=>{e.old=await career(`http://127.0.0.1:${server.address().port}/baseline`,seed,pos,balanced);e.current=await career(target,seed,pos,balanced);const repeated=await career(target,seed,pos,balanced);assertSameCareer(e.current,repeated,'same seed/choice/RNG repeat');e.seasonEndStep=assertSameUntilSeasonEndChoice(historicalCareer(npb234?projectVerifiedNpbCareer(e.current,e.old).career:e.current,{championmaker}),historicalCareer(e.old),'baseline full state/choices/RNG unchanged');assert.equal(e.current.final.state.done,true);assert.ok(e.current.starts.filter(s=>s.stage==='PRO').length>0,'must exercise a professional career');assert.ok(e.current.starts.filter(s=>s.stage==='PRO').every(s=>s.due.scheduleIndex>=0&&!s.due.alreadyPaid));console.log(seed+'/'+pos+' actions '+e.current.records.length+' RNG '+e.current.final.calls+' retired '+e.current.final.state.year+(e.seasonEndStep===null?' (identical to baseline)':' (identical to baseline until the approved season-end choice at step '+e.seasonEndStep+')'));});
  // Additional pointer/UI/payment acceptance on every requested viewport.
  if(!arg('only'))for(const width of [1280,320,390])for(const route of ['return','NPB1','NPB2']){const q=await page(width,route==='return'?'IF':'P');await test('ui-paid-'+width+'-'+route,{width,route},async e=>{const returnOffer=route==='return',ability=route==='NPB2'?50:54;e.before=await fixture(q,{id:e.id,pos:returnOffer?'IF':'P',level:returnOffer?'CPBL1':'A3',status:returnOffer?'EXPIRED':'ACTIVE',paid:true,health:returnOffer?'REHAB':'NORMAL',ability,award:false});await q.evaluate(({returnOffer,ability})=>returnOffer?window.__contractAudit.cross(ability):window.__contractAudit.demote(ability),{returnOffer,ability});const b=q.locator('#act button:not([data-fa-sort])').filter({hasText:returnOffer?'NPBへ復帰':route==='NPB1'?'NPB一軍への移籍':'日本の二軍（支配下）へ移籍'});e.label=await b.innerText();assert.match(e.label,/年俸/);await q.screenshot({path:path.join(output,'offer-'+width+'-'+route+'.png')});e.after=await clickOnce(q,b);await checkUi(q);e.payment=await payAndCheck(q);await checkUi(q);await q.screenshot({path:path.join(output,'ui-'+width+'-'+route+'.png')});});await q.close();}
  const summary={sha,baseline,target,pass:records.filter(r=>r.status==='PASS').length,fail:records.filter(r=>r.status==='FAIL').length,errors,seconds:(Date.now()-started)/1000,cases:records.map(({id,input,status,error})=>({id,input,status,error}))};await writeFile(path.join(output,'summary.json'),JSON.stringify(summary,null,2));console.log(JSON.stringify({pass:summary.pass,fail:summary.fail,consoleErrors:errors.length,seconds:summary.seconds,output}));assert.equal(summary.fail,0);assertSameCareer(errors,[]);

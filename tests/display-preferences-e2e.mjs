@@ -1,9 +1,13 @@
+import {formatAmateurResultLine} from '../docs/src/ui/amateur-result-format.js';
+import {baselinePredatesNpbRegistration,projectVerifiedNpbCareer} from './support/npb-registration-comparison.mjs';
 import {projectLegacyYearHistory} from './support/dom-snapshot.mjs';
 import {allocationComparisonHook} from './support/allocation-comparison.mjs';
 import {TEAM_NICKNAMES} from '../docs/src/data/team-nicknames.js';
 import {projectDisplayNameCopy} from './support/display-name-comparison.mjs';
+import {baselineNeedsCopy01Batch2,projectCopy01Batch2} from './support/copy-01-comparison.mjs';
+import {baselineNeedsCopy02Batch1,baselineNeedsCopy02Batch2,baselineNeedsCopy02Batch4,copy02ProjectionSource} from './support/copy-02-comparison.mjs';
 import {sourceText} from './support/source-text.mjs';
-import {projectHofLog,removeEventBadges,removeJerseyDisplay} from './support/dom-snapshot.mjs';
+import {projectHofLog,removeEventBadges,removeJerseyDisplay,tokenizeRetireTables} from './support/dom-snapshot.mjs';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
 import {openBoardAction} from './support/board-menu.mjs';
 // No project dependency: pass --playwright=<installed package directory> when needed.
@@ -26,9 +30,14 @@ const modulePath=process.argv.find(v=>v.startsWith('--playwright='))?.slice(13);
 const require=createRequire(import.meta.url),{chromium}=require(modulePath||'playwright');
 const preview=process.argv.find(v=>v.startsWith('--preview='))?.slice(10);
 const baselineRef=process.argv.find(v=>v.startsWith('--baseline='))?.slice(11)||'8dd244b';
+// 2.3.4: pre-registration baselines compare against the candidate with S.npbRegistration verified and projected away.
+const npb234=baselinePredatesNpbRegistration(baselineRef);
 const baselineYearHistory=Boolean(execFileSync('git',['ls-tree','--name-only',baselineRef,'docs/src/ui/year-history.js'],{cwd:root,encoding:'utf8'}).trim());
 const championmaker=baselineNeedsChampionmakerProjection(baselineRef,root);
 const projectNames=!execFileSync('git',['show',`${baselineRef}:docs/src/engine/ability-evaluation-policy.js`],{cwd:root}).toString().includes('発展途上型');
+// COPY-01 batch 2 (2.2.1): baselines without the new wording get the approved copy projection on the candidate side only.
+const copy01=baselineNeedsCopy01Batch2(baselineRef,root);
+const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root),baselineNeedsCopy02Batch4(baselineRef,root));// COPY-02 batch 1 (2.3.2), batch 2 (2.4.1) and batch 4 (2.7.2), same rule
 // Only pre-1.16 HOF baselines need the historical display projection.
 // Modern baselines keep all retirement markup strict and load no old oracle.
 const baselineHof=execFileSync('git',['show',`${baselineRef}:docs/src/engine/hall-of-fame-policy.js`],{cwd:root,maxBuffer:20*1024*1024}).toString();
@@ -37,6 +46,8 @@ const legacyHofProjection=!baselineHof.includes("from './hof-evaluation-policy.j
 const eventBadge=!execFileSync('git',['ls-tree','--name-only',baselineRef,'docs/src/ui/event-category-badge.js'],{cwd:root,encoding:'utf8'}).trim();
 // PLY-01 (jersey numbers): baselines without #bd-number get the approved number projection on the candidate side only.
 const jersey=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="bd-number"');
+// 2.3.5: review-only removal of amateur ability-point notes; candidate retirement cells are verified and restored to the saved line.
+const amateur235=!execFileSync('git',['ls-tree','--name-only',baselineRef,'docs/src/ui/amateur-result-format.js'],{cwd:root,encoding:'utf8'}).trim();
 const baselineDecisionPresentation=!!execFileSync('git',['ls-tree','--name-only',baselineRef,'docs/src/ui/decision-presentation.js'],{cwd:root,encoding:'utf8'}).trim();
 let hofOracleRequests=0;
 const server=createServer(async(req,res)=>{
@@ -122,7 +133,11 @@ try{
   assert.ok(await page.locator('#act .abrow').count()>0,'training allocation reached');
   await page.locator('#act .abrow[aria-disabled="false"]').first().click();
   const trainingMarkup=await page.locator('#act').evaluate(el=>el.innerHTML);
-  await openBoardAction(page,'board-preferences');await setPreferences(page,'classic','large','compact');await page.keyboard.press('Escape');
+  await openBoardAction(page,'board-preferences');await setPreferences(page,'classic','large','compact');
+  // The dialog's close event is queued after Escape and board-menu.js moves focus to the menu toggle there;
+  // wait for it so the row focus below is not taken back before Enter (TEST-DISPLAY-ENTER-TIMEOUT-01).
+  await page.evaluate(()=>{window.__preferencesClosed=false;document.getElementById('display-preferences').addEventListener('close',()=>{window.__preferencesClosed=true;},{once:true});});
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>window.__preferencesClosed===true,null,{timeout:5000});
   assert.equal(await page.locator('#act').evaluate(el=>el.innerHTML),trainingMarkup,'training DOM was rebuilt');
   await page.locator('#act .abrow[aria-disabled="false"]').first().focus();await page.keyboard.press('Enter');
   await page.waitForFunction(markup=>document.querySelector('#act').innerHTML!==markup,trainingMarkup,{timeout:5000}).catch(e=>{if(e.name!=='TimeoutError')throw e;});
@@ -181,7 +196,7 @@ try{
             await openBoardAction(p,'board-preferences');await setPreferences(p,THEME_IDS[step%THEME_IDS.length],['small','medium','large'][step%3],step%2?'compact':'standard');await p.keyboard.press('Escape');
             assertSameCareer(await p.evaluate(()=>window.__displayRegression()),before,'preferences mutate game/RNG');
           }
-          const result=await p.evaluate(({labels,texts,copySource,badgeSource,jerseySource})=>{
+          const result=await p.evaluate(({labels,texts,copySource,copy01Source,copy02Source,badgeSource,jerseySource,amateurSource,retireSource})=>{
             // PLY-01: the year-start number prompt is the only approved new step; confirm it with its main button, unrecorded.
             const jb=[...document.querySelectorAll('#act button:not([data-fa-sort])')].find(e=>!e.disabled&&/^背番号 \S+ (で入団する|にする)$/.test(e.innerText.trim()));if(jb){jb.click();return {skip:true};}
             const snapshot=window.__displayRegression();delete snapshot.state.version;if(snapshot.state.birthHighSchool)delete snapshot.state.birthHighSchool.createdVersion;
@@ -191,11 +206,14 @@ try{
             // explanation lifetime/summary changes are normalized on a detached clone.
             let log=window.__displayLegacyYearLog?.()??document.querySelector('#log').cloneNode(true);
             if(window.__projectDecisionPresentation){const template=document.createElement('template');template.innerHTML=window.__projectDecisionPresentation(log.outerHTML,'log',snapshot.state);log=template.content.firstElementChild;}
+            // Both sides: the approved UI-STAT-LAYOUT-01 batch 2 retirement stat tables become one comment each (no text).
+            eval('('+retireSource+')')(log);
             const removeBadges=badgeSource?eval('('+badgeSource+')'):null;if(removeBadges)removeBadges(log);
             // #act stays live (innerText needs layout): strip the one verified title badge from the text only.
             let choices=window.__allocationComparison.areaText();if(removeBadges){const [label,...more]=removeBadges(action.cloneNode(true));if(more.length)throw Error('EVENT_BADGE_UNEXPECTED');if(label){if(!choices.startsWith(label+'イベント｜'))throw Error('EVENT_BADGE_TEXT');choices=choices.slice(label.length);}}
             // Candidate only: validate, remove the approved number display, then drop jerseyHistory (the only new state).
             const jerseyCounts=jerseySource?eval('('+jerseySource+')')(log,snapshot.state):null;if(jerseySource)delete snapshot.state.jerseyHistory;
+            if(amateurSource){const fmt=eval('('+amateurSource+')'),ama=(snapshot.state.log||[]).filter(r=>!r.st),cells=[...log.querySelectorAll('td.ama-line')];if(cells.length){if(cells.length!==ama.length)throw Error('AMATEUR_235_ROWS');cells.forEach((cell,i)=>{if(cell.textContent!==fmt(ama[i].line))throw Error('AMATEUR_235_CELL');cell.textContent=`${ama[i].line}`;});}}
             const pro=snapshot.state.stage==='PRO';
             if(window.__hofDisplay&&snapshot.state.done)window.__projectHofLog(log,window.__hofDisplay());
             // Only the approved per-event statistics block; old result copy remains compared.
@@ -217,14 +235,15 @@ try{
                 }
               }
             }
-            const state={...snapshot,text:(copySource?eval('('+copySource+')')(log.textContent,window.__displayMrPair()):log.textContent).replace(/\s+/g,''),choices};
+            const copy01Only=copy01Source?eval('('+copy01Source+')'):text=>text,copy02=copy02Source?eval('('+copy02Source+')'):text=>text,copy01=text=>copy01Only(copy02(text));
+            const state={...snapshot,text:(copySource?eval('('+copySource+')')(copy01(log.textContent),window.__displayMrPair()):copy01(log.textContent)).replace(/\s+/g,''),choices:copy01(choices)};
             if(snapshot.state.done)return {state,done:true,pro,jerseyCounts};
             const rows=[...action.querySelectorAll('.abrow')].filter(el=>el.getAttribute('aria-disabled')!=='true'&&!el.classList.contains('capped'));
             const buttons=[...action.querySelectorAll('button:not([data-fa-sort])')].filter(el=>!el.disabled&&!/元に戻す|すべてリセット/.test(el.innerText));
             const button=buttons.find(el=>el.innerText.trim().startsWith('通常投球'))||rows[0]||buttons.find(el=>/配分を確定|配分完了|次へ|完了/.test(el.innerText))||buttons.find(el=>/NPBドラフト|プロ志望|オファーを受ける|契約を結|指名を受け|入団/.test(el.innerText))||buttons[0];
             if(!button)throw new Error('No actionable choice');
             button.click();return {state,done:false,pro,jerseyCounts};
-          },{labels:TRAIT_LABELS,texts:TRAIT_TEXT,copySource:variant==='candidate'&&projectNames?projectDisplayNameCopy.toString():null,badgeSource:variant==='candidate'&&eventBadge?removeEventBadges.toString():null,jerseySource:variant==='candidate'&&jersey?removeJerseyDisplay.toString():null});
+          },{labels:TRAIT_LABELS,texts:TRAIT_TEXT,retireSource:tokenizeRetireTables.toString(),copySource:variant==='candidate'&&projectNames?projectDisplayNameCopy.toString():null,copy01Source:variant==='candidate'&&copy01?projectCopy01Batch2.toString():null,copy02Source:variant==='candidate'?copy02:null,badgeSource:variant==='candidate'&&eventBadge?removeEventBadges.toString():null,jerseySource:variant==='candidate'&&jersey?removeJerseyDisplay.toString():null,amateurSource:variant==='candidate'&&amateur235?formatAmateurResultLine.toString():null});
           if(result.skip){jerseyTotals.skips++;continue;}
           if(result.pro)jerseyTotals.pro++;if(result.jerseyCounts){jerseyTotals.table+=result.jerseyCounts.table;jerseyTotals.season+=result.jerseyCounts.season;}
           records.push(result.state);
@@ -236,7 +255,8 @@ try{
         else{assert.equal(jerseyTotals.skips>0,jerseyTotals.pro>0,seed+' number step appears exactly when the career reaches a professional team');if(variant==='candidate'&&jersey&&jerseyTotals.pro>0){assert.ok(jerseyTotals.season>0&&jerseyTotals.table>0,seed+' number display projection ran');}}
         snapshots.push(records);await ctx.close();
       }
-      assertSameCareer(historicalCareer(snapshots[1],{championmaker,franchiseProof:franchiseComparisonProof(snapshots[1])}),historicalCareer(snapshots[0]),`${seed} gameplay/RNG differs`);
+      const current=npb234?projectVerifiedNpbCareer(snapshots[1],snapshots[0]).career:snapshots[1];
+      assertSameCareer(historicalCareer(current,{championmaker,franchiseProof:franchiseComparisonProof(current)}),historicalCareer(snapshots[0]),`${seed} gameplay/RNG differs`);
       const last=snapshots[0].at(-1);assert.ok(last.calls>0,'Actual game RNG must be instrumented');console.log(`Fixed career ${seed}/${pos}: ${snapshots[0].length} actions, RNG ${last.calls}, retirement ${last.state.year}, exact match`);
     }
   }

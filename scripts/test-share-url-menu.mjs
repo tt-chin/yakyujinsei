@@ -12,6 +12,7 @@ const output=path.resolve(arg('output')||'test-results/share-url-menu-1137');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const server=createServer(async(req,res)=>{
   try{
+    if(req.url==='/api/bug-reports/config'){res.setHeader('Content-Type','application/json');res.end('{"available":false}');return;}
     const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\//,'')||'index.html';
     const file=path.resolve(root,rel);if(!file.startsWith(root))throw Error('path');
     const body=await readFile(file);
@@ -44,7 +45,7 @@ try{
     await p.locator('#board-menu-toggle').click();
     const names=['遊び方','更新履歴','不具合報告','クレジット','背番号変更','表示設定','共有','開発を応援','タイトルに戻る'];
     const panel=p.locator('#board-menu-panel');
-    const items=await panel.locator('button,a').evaluateAll(nodes=>nodes.map(n=>{
+    const items=await panel.locator('.board-menu-items button,.board-menu-items a').evaluateAll(nodes=>nodes.map(n=>{
       const bullet=n.querySelector('.menu-bullet'),r=bullet?.getBoundingClientRect();
       const range=document.createRange();range.selectNodeContents(n.childNodes[1]);const text=range.getBoundingClientRect();
       return{bullet:bullet?.textContent,hidden:bullet?.getAttribute('aria-hidden'),x:r?.x,textX:text.x,height:n.getBoundingClientRect().height};
@@ -54,8 +55,8 @@ try{
       check(items[i].bullet==='•'&&items[i].hidden==='true','decorative uniform bullet');
       check(Math.abs(items[i].x-items[0].x)<1&&Math.abs(items[i].textX-items[0].textX)<1,'bullet/text alignment');
       check(items[i].height>=44,'touch target');
-      const expectedName=names[i]+([2,7].includes(i)?' 別タブ ↗':'');
-      check(await panel.getByRole([2,7].includes(i)?'link':'button',{name:expectedName,exact:true}).count()===1,'accessible name excludes bullet: '+expectedName+' '+await panel.ariaSnapshot());
+      const expectedName=names[i]+(i===7?' 別タブ ↗':'');
+      check(await panel.getByRole(i===7?'link':'button',{name:expectedName,exact:true}).count()===1,'accessible name excludes bullet: '+expectedName+' '+await panel.ariaSnapshot());
     }
     check(await p.locator('#board-menu-toggle').innerText()==='☰'||(await p.locator('#board-menu-toggle').innerText()).replace(/\s/g,'')==='☰','top menu unchanged');
     const preserved=await p.evaluate(()=>{
@@ -67,16 +68,19 @@ try{
     check(await p.locator('#btn-restart').evaluate(n=>{const probe=document.createElement('span');probe.style.color='var(--bad)';n.append(probe);const same=getComputedStyle(probe).color===getComputedStyle(n).color;probe.remove();return same;}),'restart warning color');
     const bugURL='https://x.com/dog_cat_150/status/2108694851286122963?a=2e3RG90AIYfT3G0SNBs&s=20';
     const bug=p.locator('#board-bug-report');
-    check(await bug.getAttribute('href')===bugURL,'complete report URL and query');
-    check(await bug.getAttribute('target')==='_blank'&&await bug.getAttribute('rel')==='noopener noreferrer','report opens securely in new tab');
+    check(await bug.evaluate(n=>n.tagName==='BUTTON'&&n.getAttribute('aria-controls')==='bug-report'),'report opens native dialog');
     const boardMarkup=await p.locator('#board').evaluate(n=>n.outerHTML),projected=projectMenu1163(boardMarkup);
     check(!projected.includes('board-bug-report')&&projected.includes('クレジット・使用素材</button>'),'exact historical menu projection');
-    for(const broken of [boardMarkup.replace('不具合報告','別の報告'),boardMarkup.replace('s=20','s=21'),boardMarkup.replace('クレジット</button>','資料</button>'),boardMarkup.replace('</header>',await bug.evaluate(n=>n.outerHTML)+'</header>')])assert.throws(()=>projectMenu1163(broken),'tampered menu must not be normalized');
+    for(const broken of [boardMarkup.replace('不具合報告','別の報告'),boardMarkup.replace('aria-controls="bug-report"','aria-controls="other"'),boardMarkup.replace('クレジット</button>','資料</button>'),boardMarkup.replace('</header>',await bug.evaluate(n=>n.outerHTML)+'</header>')])assert.throws(()=>projectMenu1163(broken),'tampered menu must not be normalized');
+    await bug.click();await p.locator('#bug-report[open]').waitFor();
+    const x=p.locator('#bug-report .bug-report-x');
+    check(await x.getAttribute('href')===bugURL&&await x.getAttribute('target')==='_blank'&&await x.getAttribute('rel')==='noopener noreferrer','original X URL retained securely');
     await context.route('https://x.com/**',route=>route.abort());
     const navigation=context.waitForEvent('request',{predicate:r=>r.isNavigationRequest()&&r.url()===bugURL});
-    const [popup]=await Promise.all([p.waitForEvent('popup'),bug.click()]);
+    const [popup]=await Promise.all([p.waitForEvent('popup'),x.click()]);
     await navigation;check(await popup.opener()===p,'report link actually opens separate tab');await popup.close();
     check(await panel.isHidden(),'report closes menu');
+    await p.locator('#bug-report-close').click();
     await p.locator('#board-menu-toggle').click();await p.locator('#board-credits').click();
     await credits.waitFor({state:'visible'});check(await credits.locator('h2').innerText()==='クレジット','menu credits title');
     check(await credits.getByRole('button',{name:'閉じる',exact:true}).isVisible(),'credits close accessible in short viewport');
@@ -109,7 +113,7 @@ try{
     const status=p.locator('#seed-share-status'),copy=p.locator('#share-url-copy');
     await mock();await copy.click();await p.waitForFunction(()=>document.querySelector('#seed-share-status').textContent==='リプレイURLをコピーしました。');
     assert.deepEqual(await p.evaluate(()=>window.__copies),[url]);check(await p.evaluate(()=>window.__shares.length)===0,'copy never calls native share');
-    await p.locator('#share-copy-seed').click();await p.waitForFunction(()=>document.querySelector('#seed-share-status').textContent==='Seedをコピーしました。');
+    await p.locator('#share-copy-seed').click();await p.waitForFunction(()=>document.querySelector('#seed-share-status').textContent==='シードをコピーしました。');
     assert.equal((await p.evaluate(()=>window.__copies)).at(-1),seed);cases++;
     await mock('failed');await copy.click();await p.waitForFunction(()=>document.querySelector('#seed-share-status').textContent.includes('選択してコピー'));
     check(await copy.isEnabled(),'failure unlocks copy');

@@ -438,6 +438,7 @@ export const SAVE_STATE_CONTRACT = {
     "npbDevYears": [
       "number"
     ],
+    "npbRegistration": ["object"],
     "npbFaSeasons": [
       "number"
     ],

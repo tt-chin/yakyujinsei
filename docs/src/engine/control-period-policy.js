@@ -1,3 +1,4 @@
+import {npbFaStatus} from './npb-fa-policy.js';
 import {effectiveMarketOrg} from './cross-league-market-policy.js';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number(value)||0));
 
@@ -22,16 +23,16 @@ export function reconcileAmericanCareer(state){
   return state;
 }
 
-export function getContractStage({org,level,serviceYears=0,faEligible=false}){
+export function getContractStage({org,level,serviceYears=0,faEligible=false,npbState}){
   if(['MLB','MiLB'].includes(org))org=effectiveMarketOrg(level,org);
   const years=Math.max(0,Number(serviceYears)||0);
   if(org==='MLB')return years>=6?'FA':years>=3?'ARBITRATION':'CONTROL';
-  if(org==='NPB')return faEligible||years>=8?'FA':'CONTROL';
+  if(org==='NPB')return getNpbFaRights(npbState??years).domestic?'FA':'CONTROL';
   if(org==='KBO'||org==='CPBL')return faEligible?'FA':'CONTROL';
   return 'CONTROL';
 }
 
-export function getNpbFaRights(serviceYears=0){const years=Math.max(0,Number(serviceYears)||0);return{domestic:years>=8,overseas:years>=9};}
+export function getNpbFaRights(state=0){const {domestic,overseas}=npbFaStatus(state&&typeof state==='object'?state:{serviceTime:{NPB:Math.max(0,Math.floor(Number(state)||0))}});return {domestic,overseas};}
 
 export function applyForcedCutProtection(candidate,previousSalary,floorRate=.75){
   return Math.max(Number(candidate)||0,(Number(previousSalary)||0)*clamp(floorRate,0,1));

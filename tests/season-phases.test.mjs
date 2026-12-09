@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createContext,runInContext} from 'node:vm';
 import {readSourceText,sourceText} from './support/source-text.mjs';
+import {revertCopy02Batch2Source,projectCopy02Batch2} from './support/copy-02-comparison.mjs';
 import {SeasonPhases} from '../docs/src/engine/season-phases.js';
 
 // Phase 34 (OOP plan §2mm): phasePre and phaseMid moved verbatim from game.js into the SeasonPhases factory. Part 1
@@ -33,6 +34,7 @@ pre=once(pre,'    let afterAsk=()=>{\n','    let afterAsk=()=>{'+G+'\n','trainin
 pre=once(pre,'      afterAsk=()=>{\n','      afterAsk=()=>{'+G+'\n','pitching plan');
 for(const effort of ['全力投球','通常投球','省エネ投球'])pre=once(pre,`f:()=>{S.effort='${effort}';preAsk();}`,`f:()=>{${G}S.effort='${effort}';preAsk();}`,effort);
 pre=once(pre,"f:()=>{\n          const returnLv=","f:()=>{"+G+"\n          const returnLv=",'return to NPB');
+pre=once(pre,'これまでどおり追加トレーニングはできますが、体が元に戻ることはありません。','年齢による衰えは進みますが、追加トレーニングで能力を補うことはできます。','COPY-01 batch 2 decline copy');
 pre=once(pre,"s:'現役を引退する',f:()=>{buyoutRemaining();","s:'現役を引退する',f:()=>{"+G+"buyoutRemaining();",'retirement');
 // INJ-UI-01: the session-only season-start mark right after the tmpInj reset (no S write, no RNG).
 pre=once(pre,"S.prevD=S.lastD||0; S.lastD=0; /* 先保持上季 d 供投手定位判定。 */\n","S.prevD=S.lastD||0; S.lastD=0; /* 先保持上季 d 供投手定位判定。 */\n    markSeasonStart(S); /* INJ-UI-01：tmpInj リセット済みの印（本セッションのみ、S 不変）。 */\n",'INJ-UI-01 season start mark');
@@ -53,7 +55,8 @@ ${mid}
 }
 `;
 const moduleText=readSourceText(new URL('../docs/src/engine/season-phases.js',import.meta.url));
-assert.equal(moduleText,expected,'module = base section plus the listed edits');
+// COPY-02 batch 2 (2.4.1): the approved 天才 wording is mapped back before the strict comparison.
+assert.equal(revertCopy02Batch2Source('season-phases.js',moduleText),expected,'module = base section plus the listed edits');
 assert.equal(moduleText.split(G).length,11,'ten state reads');
 assert.deepEqual(['R','ri','chance','pick','pickRecord'].map(f=>(moduleText.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[2,6,1,0,0],'draw sites moved verbatim');
 
@@ -90,7 +93,7 @@ function oldHarness(){
   const run={log:[],cfg:{},S:null,choices:[],used:{}},stubs=makeStubs(run);
   const context=createContext({...stubs,POS_AB,ABL,LV,clamp});
   Object.defineProperty(context,'S',{get:()=>run.S});// the game.js global, read live like the real binding
-  runInContext("'use strict';\n"+oldPre+'\n'+oldMid+'\nglobalThis.__pre=()=>phasePre();globalThis.__mid=()=>phaseMid();',context);
+  runInContext("'use strict';\n"+once(oldPre,'これまでどおり追加トレーニングはできますが、体が元に戻ることはありません。','年齢による衰えは進みますが、追加トレーニングで能力を補うことはできます。','COPY-01 batch 2 decline copy (behaviour)')+'\n'+oldMid+'\nglobalThis.__pre=()=>phasePre();globalThis.__mid=()=>phaseMid();',context);
   return {run,pre:()=>context.__pre(),mid:()=>context.__mid()};
 }
 function newHarness(source=SeasonPhases){
@@ -168,7 +171,7 @@ let compared=0;
 for(const [name,steps] of scenarios){
   const a=play(oldHarness(),steps),b=play(newHarness(),steps);
   assert.equal(a.length,steps.length,name+': all steps ran');assert.ok(a.every(x=>x.log.length>0),name+': stubs reached on every step');
-  assert.equal(JSON.stringify(b),JSON.stringify(a),name);compared++;
+  assert.equal(projectCopy02Batch2(JSON.stringify(b)),JSON.stringify(a),name);compared++; // COPY-02 batch 2 wording mapped back.
 }
 assert.equal(compared,scenarios.length);
 // INJ-UI-01: every phasePre call marks the season start once, for the current state (also before the age-limit exit).
@@ -189,6 +192,6 @@ assert.ok(all.some(x=>x.log.length===2&&x.log[0][0]==='board'&&x.log[1][0]==='ne
 const mutated=moduleText.replace("S.effort='省エネ投球';preAsk();","S.effort='通常投球';preAsk();");
 assert.notEqual(mutated,moduleText,'mutation applied');
 const {SeasonPhases:Mutated}=await import('data:text/javascript,'+encodeURIComponent(mutated));
-const caught=scenarios.filter(([,steps])=>JSON.stringify(play(newHarness(Mutated),steps))!==JSON.stringify(play(oldHarness(),steps))).map(([name])=>name);
+const caught=scenarios.filter(([,steps])=>projectCopy02Batch2(JSON.stringify(play(newHarness(Mutated),steps)))!==JSON.stringify(play(oldHarness(),steps))).map(([name])=>name);
 assert.deepEqual(caught,['pitching plan energy saving','veteran pitcher tries, then plans'],'negative control caught by the effort scenarios only');
 console.log(`season-phases checks passed (${compared} scenarios).`);

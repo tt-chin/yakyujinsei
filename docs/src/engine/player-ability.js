@@ -35,6 +35,7 @@ function allocationView({getState,$,careerSession,choiceViews,POS_AB,ABL,abCost,
       keys.forEach(k=>{ const v=S.ab[k],cap=v>=80;
         const available=!cap&&remaining()>0;
         const r=document.createElement('div'); r.className='abrow'+(cap?' capped':'');r.dataset.abilityKey=k;r.setAttribute('role','button');r.setAttribute('aria-label',dice?`${ABL[k]}に現在のサイコロを割り当てる`:`${ABL[k]}に1ポイント配分`);r.setAttribute('aria-disabled',String(!available));r.tabIndex=available?0:-1;
+        if(dice)r.dataset.allocatedDice=hist.filter(h=>h.abilityKey===k).map(h=>h.spent).join(',');
         const pk=(S.pot&&S.pot[k])||62, cst=abCost(k), cr=(S.carry&&S.carry[k])||0;
         const info=document.createElement('div');info.className='abrow-info';info.innerHTML=`<span class="nm">${ABL[k]}</span><span class="bar"><i style="width:${v/80*100}%"></i><em style="left:${pk/80*100}%"></em></span><span class="val" style="line-height:1.1">${v}<small style="opacity:.5">/${pk}</small><span class="progress">${cr}/${cst}</span></span>`;r.appendChild(info);
         const allocate=()=>{if(!live(r)||S.ab[k]>=80||remaining()<=0)return;const before={abilityKey:k,beforeAbility:S.ab[k],beforeCarry:(S.carry&&S.carry[k])||0,beforePool:pool,beforeDiceIndex:idx,beforeTouched:copyTouched()};const spend=dice?dice[idx]:1;if(spend<=0)return;archiveTraitResults();const got=addAb(k,spend);touchedKeys[k]=(touchedKeys[k]||0)+spend;hist.push({...before,spent:spend,gained:got});if(dice)idx++;else pool--;render(k);board(0);};
@@ -109,7 +110,7 @@ function abilityRules({getState,clamp,POS_AB,ABL,ovr,traitCard,card,board,rng:{R
       else { S.samePickKey=null; S.samePick=0; }
       if(S.samePick>=3&&!S.traits.combo){ S.traits.combo=true; S.samePickBonus=true;
         S.comboKey=S.samePickKey; /* 鎖定解鎖當下的能力、之後以後はしない変化動作。 */
-        traitCard('combo','小細工無用',`3年連続、ひとつの武器だけを磨き続けた――<b class="hl">シーズン前にダイスを1個自動で振り、得点を得意能力「${ABL[S.comboKey]}」へ必ず加算する</b>。一点突破こそ正義や。`); }
+        traitCard('combo','小細工無用',`3年連続、ひとつの武器だけを磨き続けた――<b class="hl">シーズン前にサイコロを1個自動で振り、得点を得意能力「${ABL[S.comboKey]}」へ必ず加算する</b>。一点突破こそ正義や。`); }
     }
     /* 遅咲き：25歳以降の単年能力増加合計 >=8。 */
     const gain=Object.values(touched).reduce((a,b)=>a+b,0);
@@ -120,8 +121,8 @@ function abilityRules({getState,clamp,POS_AB,ABL,ovr,traitCard,card,board,rng:{R
       for(let i=cands.length-1;i>0;i--){const j=Math.floor(R()*(i+1));const t=cands[i];cands[i]=cands[j];cands[j]=t;}
       const boost=cands.slice(0,2), bl=[];
       boost.forEach(k=>{ S.pot[k]=Math.min(80,(S.pot[k]||62)+10); S.ab[k]=clamp(S.ab[k]+5,1,80);
-        bl.push(`${ABL[k]} <b class="up">+5</b>(最大潜在力+10 →${S.pot[k]}）`); });
-      card('gold','隠し特性解放：大器晩成',`周囲はもう伸びしろがないと思っていた。だが、今季のあなたは別人だった――今後、トレーニングダイスは<b class="hl">永久に3以上</b>、イベントカード成功率は<b class="hl">70%</b>になる。`+(bl.length?`潜在能力を再評価：${bl.join('、')}。`:'')+'物語は、ここからや。');
+        bl.push(`${ABL[k]} <b class="up">+5</b>（潜在能力上限 +10 → ${S.pot[k]}）`); });
+      card('gold','隠し特性解放：大器晩成',`周囲はもう伸びしろがないと思っていた。だが、今季のあなたは別人だった――今後、トレーニングのサイコロは<b class="hl">永久に3以上</b>、イベントカード成功率は<b class="hl">70%</b>になる。`+(bl.length?`潜在能力を再評価：${bl.join('、')}。`:'')+'物語は、ここからや。');
       board(1); }
   }
   return {addAb,addAbStat,allocDone};

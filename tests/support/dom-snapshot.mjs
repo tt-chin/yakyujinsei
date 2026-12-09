@@ -17,10 +17,25 @@ export function projectLegacyYearHistory(history,source){
   return log;
 }
 
+// Approved UI-STAT-LAYOUT-01 batch 2 (tasks/STAT_LAYOUT_BATCH2_PLAN.md E1/E3-E6, F1/F2): the retirement キャリア年表, 通算成績
+// and 国際大会通算 tables are replaced by one comment per table on both sides, before any other retirement projection.
+// Runs in the page: captureGameView reads it from window.__tokenizeRetireTables (GAME_VIEW_HOOK); other tests pass its source.
+// Both sides first match the batch-2 markup, then the pre-batch-2 markup on what is left, so any baseline works. A table
+// either side fails to match stays in the DOM, so the compare fails. Content is covered by retirement-stats-view.test and stat-layout-retirement-e2e.
+export function tokenizeRetireTables(root){
+  const swap=(el,kind)=>el.replaceWith(document.createComment('retire-'+kind));
+  const intl=[...root.querySelectorAll('table.st')].filter(t=>t.previousElementSibling?.tagName==='H4'&&t.previousElementSibling.textContent.startsWith('国際大会通算（'));
+  root.querySelectorAll('section[data-retire-yearly]').forEach(el=>swap(el,'yearly'));
+  root.querySelectorAll('table.ui-retire-totals').forEach(t=>{const wrap=t.parentElement;if(!wrap?.classList.contains('career-table-scroll')||wrap.children.length!==1)throw Error('STAT_LAYOUT_RETIRE_TOTALS_WRAP');swap(wrap,'totals');});
+  root.querySelectorAll('.career-table-scroll > table.fin.career-table').forEach(t=>swap(t.parentElement,'yearly'));
+  [...root.querySelectorAll('table.fin')].filter(t=>t.querySelector('tr > th')?.textContent==='Yrs').forEach(t=>swap(t,'totals'));
+  // The 国際大会出場履歴 contract needs table.st as its previous sibling: keep the element, replace only its rows.
+  intl.forEach(t=>{if(t.attributes.length!==1)throw Error('STAT_LAYOUT_RETIRE_INTL_ATTRS');t.replaceChildren(document.createComment('retire-intl'));});
+}
 // GameView refactor regression (OOP plan §2d.4): one step's #log/#act/#board DOM, S and RNG count;
 // since §2g.4 also the player/career view models (read-only; every baseline since 08d0759 has these builders).
 // game.js must be served with instrumentRng(...,'__rngCalls') and GAME_VIEW_HOOK appended.
-export const GAME_VIEW_HOOK='\nwindow.__gameViewState=()=>({state:JSON.parse(JSON.stringify(S)),calls:window.__rngCalls||0,views:JSON.parse(JSON.stringify({player:buildPlayerViewModel(),career:buildCareerViewModel()}))});';
+export const GAME_VIEW_HOOK='\nwindow.__gameViewState=()=>({state:JSON.parse(JSON.stringify(S)),calls:window.__rngCalls||0,views:JSON.parse(JSON.stringify({player:buildPlayerViewModel(),career:buildCareerViewModel()}))});'+'\nwindow.__tokenizeRetireTables='+tokenizeRetireTables.toString()+';';
 
 // Browser-side; passed by source. Waits for scrollBottom's rAF and a following setTimeout(0)
 // before reading. Returns only a digest unless full is set, so long careers stay small in memory.
@@ -155,8 +170,31 @@ export async function captureGameView(full){
       if(!r||x.year!==r.year||x.rank!==String(r.rank??'')||typeof x.name!=='string'||!x.name||JSON.stringify(x.personalStats)!==JSON.stringify(r.personalStats??null)||(i&&x.year<intlRows[i-1].year))throw Error('INTL_HISTORY_VIEW_CONTRACT');});
     delete views.career.international;
   }
+  // Approved UI-STAT-LAYOUT-01 delta (2.6.0): player().statSummary, career().yearlyColumns and career().yearly[].stats;
+  // batch 2: career().yearly[].injured (=== !!S.log[i].inj).
+  // Check each against S with the shared column table and formatter (rules pinned by stat-columns.test), then drop them.
+  if(window.__expectStatLayout&&(views.player.statSummary===undefined||views.career.yearlyColumns===undefined||!views.career.yearly.every(r=>'stats' in r)))throw Error('STAT_LAYOUT_VIEW_MISSING');
+  if(views.player.statSummary!==undefined||views.career.yearlyColumns!==undefined||views.career.yearly.some(r=>'stats' in r)){
+    const base=document.baseURI,{yearlyColumns,summaryColumns,keyColumns,formatStat}=await import(new URL('src/ui/stat-columns.js',base)),{levelLabel}=await import(new URL('src/ui/career-record.js',base));
+    const isP=rawState.pos==='P',seasons=Array.isArray(rawState.log)?rawState.log:[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    const cellsOf=(cols,st)=>cols.map(({key,label})=>({key,label,value:st?formatStat(key,st):'—'}));
+    const level=rawState.stage==='PRO'?levelLabel(rawState.lv):null;let summary=null;
+    if(level){const cols=summaryColumns(isP),row=[...seasons].reverse().find(r=>r?.st&&typeof r.st==='object'),total=rawState.statsByLevel?.[rawState.lv];
+      summary={isPitcher:isP,latest:row?{label:`${row.y}年 ${row.tm}`,fullRest:row.st.G>0?null:(row.line||''),cells:cellsOf(cols,row.st)}:null,total:{label:level+'通算',cells:cellsOf(cols,total&&typeof total==='object'?total:null)}};}
+    if(!same(views.player.statSummary,summary))throw Error('STAT_SUMMARY_VIEW_CONTRACT');
+    if(!same(views.career.yearlyColumns,yearlyColumns(isP)))throw Error('YEARLY_COLUMNS_VIEW_CONTRACT');
+    if(views.career.yearly.length!==seasons.length)throw Error('YEARLY_STATS_VIEW_ROWS');
+    views.career.yearly.forEach((row,i)=>{const st=seasons[i].st,want=st&&typeof st==='object'&&st.G>0?{cells:cellsOf(yearlyColumns(isP),st),keyCells:cellsOf(keyColumns(isP),st)}:null;
+      if(!same(row.stats,want))throw Error('YEARLY_STATS_VIEW_CONTRACT');delete row.stats;
+      if('injured' in row){if(row.injured!==!!seasons[i].inj)throw Error('YEARLY_INJURED_VIEW_CONTRACT');delete row.injured;}});
+    delete views.player.statSummary;delete views.career.yearlyColumns;
+  }
   let log=document.getElementById('log')?.cloneNode(true);
   if(window.__projectDecisionPresentation){const template=document.createElement('template');template.innerHTML=dom.log;log=template.content.firstElementChild;}
+  // dom.log may already carry string projections, so it is tokenized on its own; later blocks rebuild it from log.
+  const tokenizeRetireTables=window.__tokenizeRetireTables;if(typeof tokenizeRetireTables!=='function')throw Error('STAT_LAYOUT_RETIRE_TOKENIZER_MISSING');
+  if(log)tokenizeRetireTables(log);
+  if(dom.log!==null){const template=document.createElement('template');template.innerHTML=dom.log;tokenizeRetireTables(template.content);dom.log=template.innerHTML;}
   const jerseyHistory=rawState.jerseyHistory,jerseyNumbers=new Set(),jerseyCounts=window.__jerseyCounts=window.__jerseyCounts||{board:0,season:0,table:0,yearly:0,pro:0};
   if(window.__expectJersey){
     // Approved PLY-01 delta (1.17.0): jerseyHistory is the only new state. Shape-check it first; every projection below
@@ -366,6 +404,9 @@ export function projectHofLog(log,hofModels){
 export function projectMenu1163(markup){
   const bug='\n        <a id="board-bug-report" href="https://x.com/dog_cat_150/status/2108694851286122963?a=2e3RG90AIYfT3G0SNBs&amp;s=20" target="_blank" rel="noopener noreferrer"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告<span class="menu-external">別タブ ↗</span></a>';
   const credits='<button type="button" id="board-credits" data-information="credits" aria-haspopup="dialog"><span class="menu-bullet" aria-hidden="true">•</span>クレジット</button>';
+  // Exact approved 2.4.0 entry only; modal behavior has its own focused tests.
+  const report='<button type="button" id="board-bug-report" aria-haspopup="dialog" aria-controls="bug-report"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告</button>';
+  if(typeof markup==='string')markup=markup.replace(report,bug.trimStart());
   if(typeof markup!=='string'||markup.split(bug).length!==2||markup.split(credits).length!==2||markup.split('id="board-bug-report"').length!==2||markup.split('id="board-credits"').length!==2)throw Error('MENU_1163_CONTRACT');
   return markup.replace(bug,'').replace(credits,credits.replace('クレジット</button>','クレジット・使用素材</button>'));
 }

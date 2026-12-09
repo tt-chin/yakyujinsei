@@ -20,12 +20,15 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/ui-navigation.css">
+<link rel="stylesheet" href="./styles/stat-layout.css">
 <link rel="stylesheet" href="./styles/jp-theme.css">
 <link rel="stylesheet" href="./styles/themes.css">
 <link rel="stylesheet" href="./styles/preferences.css">
 <link rel="stylesheet" href="./styles/seed-share.css">
 <link rel="stylesheet" href="./styles/board-menu.css">
 <link rel="stylesheet" href="./styles/information.css">
+<link rel="stylesheet" href="./styles/guide.css">
+<link rel="stylesheet" href="./styles/bug-report.css">
 <link rel="stylesheet" href="./styles/stadium-background.css">
 <link rel="stylesheet" href="./styles/browser-save.css">
 <link rel="stylesheet" href="./styles/game-shell.css">
@@ -52,12 +55,12 @@
     <button class="btn" type="button" id="save-back" hidden>セーブ選択に戻る</button>
     </section>
     <details id="home-settings"><summary>詳細設定</summary>
-    <p class="seedline"><label for="seed-show">ワールドシード</label>
+    <p class="seedline"><label for="seed-show">シード</label>
       <input id="seed-show" maxlength="24">
       · <a href="#" id="seed-re">新しいシード</a><br>同じシード＋同じ選択＝同じ野球人生</p>
     <button class="btn warn" type="button" id="save-delete" hidden>セーブデータを削除</button>
     </details>
-  <nav class="start-information" aria-label="ゲーム案内"><button class="btn" type="button" data-open-preferences aria-haspopup="dialog">表示設定</button><button class="btn" type="button" data-information="help">遊び方</button><button class="btn" type="button" data-information="updates">更新履歴</button><button class="btn" type="button" data-information="credits">クレジット</button></nav>
+  <nav class="start-information" aria-label="ゲーム案内"><button class="btn" type="button" data-open-preferences aria-haspopup="dialog">表示設定</button><a class="btn guide-home-link" href="./guide.html">遊び方</a><button class="btn" type="button" data-information="updates">更新履歴</button><button class="btn" type="button" data-information="credits">クレジット</button></nav>
     <footer class="home-credit">Produced by <a href="https://x.com/dog_cat_150" target="_blank" rel="noopener">犬猫（@dog_cat_150）</a></footer>
   </div>
 </div>
@@ -70,7 +73,7 @@
         <div class="board-menu-items">
         <button type="button" id="board-help" data-information="help" aria-haspopup="dialog"><span class="menu-bullet" aria-hidden="true">•</span>遊び方</button>
         <button type="button" id="board-updates" data-information="updates" aria-haspopup="dialog"><span class="menu-bullet" aria-hidden="true">•</span>更新履歴</button>
-        <a id="board-bug-report" href="https://x.com/dog_cat_150/status/2108694851286122963?a=2e3RG90AIYfT3G0SNBs&amp;s=20" target="_blank" rel="noopener noreferrer"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告<span class="menu-external">別タブ ↗</span></a>
+        <button type="button" id="board-bug-report" aria-haspopup="dialog" aria-controls="bug-report"><span class="menu-bullet" aria-hidden="true">•</span>不具合報告</button>
         <button type="button" id="board-credits" data-information="credits" aria-haspopup="dialog"><span class="menu-bullet" aria-hidden="true">•</span>クレジット</button>
         <button type="button" id="board-number" aria-haspopup="dialog" disabled><span class="menu-bullet" aria-hidden="true">•</span>背番号変更</button>
         <button type="button" id="board-preferences" data-open-preferences aria-haspopup="dialog"><span class="menu-bullet" aria-hidden="true">•</span>表示設定</button>
@@ -88,7 +91,7 @@
     </div></div>
     <div id="bd-grid">
       <div class="bd-cell"><b id="bd-ovr">30</b><span>総合</span></div>
-      <div class="bd-cell" id="salary-detail-trigger" role="button" tabindex="0" aria-label="年俸、単位は万円。年俸の内訳を見る" aria-haspopup="dialog"><b id="bd-sal">0</b><span>年俸（万）</span><small>年俸の内訳を見る</small></div>
+      <div class="bd-cell" id="salary-detail-trigger" role="button" tabindex="0" aria-label="年俸、単位は万円。年俸の内訳を見る" aria-haspopup="dialog"><b id="bd-sal">0</b><span>年俸（万円）</span><small>年俸の内訳を見る</small></div>
       <div class="bd-cell"><b id="bd-risk">0%</b><span>故障リスク</span></div>
       <div class="bd-cell" id="bd-tj-gauge-cell" hidden><b id="bd-tj-gauge"></b><span>TJゲージ</span></div>
     </div>
