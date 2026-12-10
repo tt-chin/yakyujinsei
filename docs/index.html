@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="./assets/baseball-icon.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/ui-navigation.css">
 <link rel="stylesheet" href="./styles/stat-layout.css">
@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="./styles/allocation-presentation.css">
 <link rel="stylesheet" href="./styles/career-review.css">
 <link rel="stylesheet" href="./styles/fa-market.css">
+<link rel="stylesheet" href="./styles/board-layout.css">
 </head>
   <body>
 <div id="start">
@@ -66,7 +67,7 @@
 </div>
 <div id="app">
   <header id="board" style="display:none">
-    <div id="bd-top"><div class="bd-name-row"><span id="bd-number" hidden></span><div id="bd-name"></div></div><div id="bd-team"></div><span id="bd-tj"></span><div id="board-menu">
+    <div id="bd-top"><div class="bd-name-row"><span id="bd-number" hidden></span><div id="bd-name"></div></div><div id="bd-team"></div><span id="bd-tj"></span><button type="button" id="board-collapse" aria-expanded="true" aria-controls="bd-grid" hidden><span class="board-collapse-ovr">総合 <b></b></span><span class="board-collapse-label">スコアボードの詳細</span></button><div id="board-menu">
       <button type="button" id="board-menu-toggle" aria-label="メニュー" aria-haspopup="dialog" aria-expanded="false" aria-controls="board-menu-panel"><span aria-hidden="true">☰</span></button>
       <dialog id="board-menu-panel" aria-labelledby="board-menu-title" hidden>
         <div class="board-menu-heading"><h2 id="board-menu-title">メニュー</h2><button type="button" id="board-menu-close" aria-label="メニューを閉じる">閉じる</button></div>

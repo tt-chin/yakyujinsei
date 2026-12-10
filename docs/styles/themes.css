@@ -1,4 +1,4 @@
-/* Theme blocks hold the 17 base colours. They may also override a non-colour token of the base.css / preferences.css :root blocks (radius, shadow, font, spacing; UI-DESIGN-TOKENS-06, DESIGN_SYSTEM_PLAN §14). */
+/* Theme blocks hold the 20 base colours (17 + the scoreboard band --band-bg/--band-text/--band-accent, UI-LAYOUT-COMBO-01). They may also override a non-colour token of the base.css / preferences.css :root blocks (radius, shadow, font, spacing; UI-DESIGN-TOKENS-06, DESIGN_SYSTEM_PLAN §14). */
 :root,
 :root[data-theme="standard"] {
   color-scheme:light;
@@ -6,6 +6,7 @@
   --chalk:#3a1017;--dim:#875d64;--amber:#a71930;--clay:#c94b5d;
   --good:#216c3d;--bad:#c62828;--blue:#356f9f;--control-edge:#ad717d;
   --gold:#c79520;--primary:#b62a42;--shadow-base:#3a101780;--focus-ring:#a71930;--potential-marker:#ffc95c66;
+  --band-bg:#2f0c12;--band-text:#f6f1e6;--band-accent:#f2c14e;
   --disabled-opacity:.45;
 }
 :root[data-theme="night"] {
@@ -14,6 +15,7 @@
   --chalk:#f0f3f6;--dim:#aab4c0;--amber:#ff7187;--clay:#d9485f;
   --good:#59c982;--bad:#ff7b78;--blue:#74b5f0;--control-edge:#718197;
   --gold:#b8902a;--primary:#92253d;--shadow-base:#000;--focus-ring:#ffbd59;--potential-marker:#ffbd59;
+  --band-bg:#05080d;--band-text:#f6f1e6;--band-accent:#ffbd59;--board-separator-width:2px;
 }
 :root[data-theme="classic"] {
   color-scheme:light;
@@ -21,6 +23,7 @@
   --chalk:#302719;--dim:#6f6048;--amber:#8b2f22;--clay:#b45d3b;
   --good:#2f6b3e;--bad:#a62f2f;--blue:#315f85;--control-edge:#927749;
   --gold:#c79520;--primary:#8b2f22;--shadow-base:#30271980;--focus-ring:#315f85;--potential-marker:#8b2f22;
+  --band-bg:#271f13;--band-text:#f6f1e6;--band-accent:#f2c14e;
 }
 :root[data-theme="scoreboard"] {
   color-scheme:dark;
@@ -28,10 +31,12 @@
   --chalk:#f4f0d9;--dim:#b8c2ae;--amber:#f0c75e;--clay:#de8c4a;
   --good:#78d49a;--bad:#ff8078;--blue:#7ab8ed;--control-edge:#7a9d85;
   --gold:#b8962e;--primary:#665010;--shadow-base:#000;--focus-ring:#f0c75e;--potential-marker:#f0c75e;
+  --band-bg:#081a10;--band-text:#f6f1e6;--band-accent:#f0c75e;--board-separator-width:2px;
 }
 
 /* Component colours are derived from each theme's base colours above (UI-DESIGN-TOKENS-05, DESIGN_SYSTEM_PLAN §13). */
 :root {
+  --band-dim:color-mix(in oklab,var(--band-text) 78%,var(--band-bg));--band-rule:color-mix(in oklab,var(--band-text) 22%,var(--band-bg));
   --body-glow:color-mix(in oklab, var(--panel2) 85%, var(--control-edge));
   --start-glow:color-mix(in oklab, var(--panel2) 85%, var(--control-edge));
   --board-bg-start:var(--panel);

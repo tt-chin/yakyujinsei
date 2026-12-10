@@ -160,7 +160,14 @@ export class DecisionPresentation {
     }
     const r=node.getBoundingClientRect(),b=this.bounds(),delta=block==='start'?r.top-b.top-8:Math.max(0,r.bottom-b.bottom+8);
     this.win.scrollBy({top:delta,behavior:'instant'});
+    this.announceAligned(node);
   }
+  // Display only: tells the mobile board collapse (board-collapse.js) which content the game just aligned under the
+  // header, so a collapse caused by this scroll keeps it there.
+  announceAligned(node){try{this.win.dispatchEvent(new this.win.CustomEvent('yakyujinsei:content-aligned',{detail:{node}}));}catch(_){}}
+  // Display only: the saved home position was just restored. The mobile board collapse (board-collapse.js) puts the
+  // board back as it was when the position was saved, so the return alignment below measures the same header.
+  announceRestored(saved){try{this.win.dispatchEvent(new this.win.CustomEvent('yakyujinsei:scroll-restored',{detail:{page:[...saved.page],collapsed:saved.board}}));}catch(_){}}
   jumpForward(){
     if(!this.live())return;
     const b=this.bounds(),r=this.targetHeading.getBoundingClientRect();
@@ -179,17 +186,18 @@ export class DecisionPresentation {
     return this.current&&this.act.children.length?this.act.getBoundingClientRect().top>this.bounds().bottom:Boolean(this.readingHistory);
   }
   toggle(){if(!this.current)return;const opening=this.current.collapsed;if(!opening)this.current.actionScroll=this.act.scrollTop;this.current.collapsed=!this.current.collapsed;this.sync();if(opening)this.act.scrollTop=this.current.actionScroll||0;}
-  scrollState(){return {id:this.current?.id,page:[this.win.scrollX,this.win.scrollY],log:this.log.scrollTop,act:this.act.scrollTop,home:this.doc.getElementById('view-home').scrollTop,host:this.doc.getElementById('view-host').scrollTop};}
+  scrollState(){return {id:this.current?.id,page:[this.win.scrollX,this.win.scrollY],log:this.log.scrollTop,act:this.act.scrollTop,home:this.doc.getElementById('view-home').scrollTop,host:this.doc.getElementById('view-host').scrollTop,board:Boolean(this.doc.getElementById('board')?.classList.contains('is-collapsed'))};}
   navigate({stage,view,previous}){
     if(stage==='before')this.cancelSeasonScroll();
     if(stage==='before'&&previous==='home'&&view!=='home')this.homeScroll=this.scrollState();
     if(stage!=='after')return;
     this.view=view;this.returnButton.hidden=!this.live()||view==='home';
-    if(view==='home'&&this.current&&this.homeScroll?.id===this.current.id){
+    // Only when coming back from another view: tapping ホーム while on it keeps the page (and board) where they are.
+    if(view==='home'&&previous!=='home'&&this.current&&this.homeScroll?.id===this.current.id){
       const saved=this.homeScroll;
       this.log.scrollTop=saved.log;this.act.scrollTop=saved.act;this.doc.getElementById('view-host').scrollTop=saved.host;
       this.doc.getElementById('view-home').scrollTop=saved.home;
-      this.win.scrollTo(...saved.page);
+      this.win.scrollTo(...saved.page);this.announceRestored(saved);
     }
     this.scheduleJump();
   }
@@ -223,7 +231,7 @@ export class DecisionPresentation {
       const card=[...this.log.querySelectorAll('.card')].find(node=>!node.hidden&&!selected.before.has(node));
       const error=[...this.log.querySelectorAll('[data-reader-error]')].find(node=>!selected.before.has(node));
       const target=(error||card)?.querySelector('h4')||this.targetHeading;
-      this.win.requestAnimationFrame(()=>{if(this.view==='home'&&revision===this.scrollRevision&&this.latestSelection===selected&&target?.isConnected&&!this.doc.querySelector('dialog[open],.salary-detail-panel:not([hidden])')){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}});
+      this.win.requestAnimationFrame(()=>{if(this.view==='home'&&revision===this.scrollRevision&&this.latestSelection===selected&&target?.isConnected&&!this.doc.querySelector('dialog[open],.salary-detail-panel:not([hidden])')){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});this.announceAligned(target);}});
     });
   }
   decorateCard(node,{hasTitle,title}){

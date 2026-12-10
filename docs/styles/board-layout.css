@@ -1,0 +1,83 @@
+/* UI-LAYOUT-COMBO-01 batch 1: scoreboard band, filled tabs, title band, title-only stadium photo, mobile collapse.
+   Colours come from themes.css (--band-* base colours, --board-separator-width); fonts from base.css (--font-display, --font-board). */
+
+/* Stadium photo stays on the title screen (#start::before); in-game pages use the flat theme background. */
+body{background-color:var(--bg)}
+body::before{content:none}
+#app{background:var(--bg)}
+
+/* Title band over the photo; reading panels are opaque. */
+#start .home-title{min-height:0;text-align:left;background:color-mix(in oklab,var(--band-bg) 88%,transparent);color:var(--band-text);text-shadow:none;padding:var(--space-2xl) var(--space-2xl) var(--space-xl);border-radius:var(--radius-lg)}
+#start h1{font-family:var(--font-display);font-weight:400;letter-spacing:0;line-height:1.1;margin:0}
+#start h1 em{display:flex;flex-direction:column;gap:var(--space-2xs);color:var(--band-text)}
+#start h1 em span:first-child{font-size:clamp(40px,11vw,60px)}
+#start h1 em span:last-child{font-size:clamp(20px,5.5vw,28px);color:var(--band-accent)}
+#start .home-title #app-version{color:var(--band-dim)!important;font-family:var(--font-board);margin:var(--space-xs) 0 0}
+#start .sub{color:var(--band-dim);margin:var(--space-md) 0 0;max-width:none}
+#start .home-controls,#start .browser-save-panel,#start #home-settings,#start .start-information .btn{background:var(--panel)}
+
+/* Scoreboard band. */
+#board{background:var(--band-bg);color:var(--band-text);border-bottom:var(--board-separator-width) solid var(--band-accent);box-shadow:none}
+#board #bd-name{font-family:var(--font-display);font-weight:400;font-size:var(--fs-4xl);line-height:1.2;letter-spacing:.02em;color:var(--band-text)}
+#board #bd-name small{font-family:var(--sans);font-weight:700;color:var(--band-dim)}
+#board #bd-team,#board #bd-tj{color:var(--band-dim)}
+#board #bd-team .team-name:not(.team-badge){color:var(--band-accent)}
+#board #board-menu-toggle{background:transparent;border-color:var(--band-dim);color:var(--band-text)}
+#board #bd-period{color:var(--band-dim)}
+#board #bd-period b{font-family:var(--font-board);font-weight:400;font-size:var(--fs-2xl);color:var(--band-accent)}
+#board .lamp{color:var(--band-dim)}
+#board .lamp.on{color:var(--band-text)}
+#board .lamp i{background:var(--band-rule);border-color:var(--band-rule)}
+#board .lamp.on i{background:var(--band-accent);border-color:var(--band-accent);box-shadow:none}
+#board #bd-grid{gap:0;border:1px solid var(--band-rule);margin-top:var(--space-3xs)}
+#board #bd-grid .bd-cell{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:transparent;border:0;border-left:1px solid var(--band-rule);border-radius:0;padding:var(--space-4xs)}
+#board #bd-grid .bd-cell:first-child{border-left:0}
+#board #bd-grid .bd-cell span{color:var(--band-dim);border-bottom:1px solid var(--band-rule);margin-bottom:var(--space-4xs)}
+/* Sizes stay with game-shell.css (clamped by viewport width, so long salaries fit at 320px); only the face changes. */
+#board #bd-grid .bd-cell b{font-family:var(--font-board);font-weight:400;line-height:1.2;color:var(--band-text);text-shadow:none}
+#board #bd-grid #bd-ovr{color:var(--band-accent)}
+#board #save-live p{color:var(--band-dim)}
+#board #save-live button{background:transparent;color:var(--band-text);border-color:var(--band-dim)}
+
+/* Filled tabs: colours only, so tab height, padding and button size stay as before. */
+#main-nav{border-bottom-color:var(--chalk);box-shadow:none}
+#main-nav button,#player-tabs button,#career-tabs button{background:transparent;border-color:transparent;color:var(--chalk)}
+#main-nav button[aria-current="page"],#player-tabs button[aria-selected="true"],#career-tabs button[aria-selected="true"]{background:var(--chalk);border-color:var(--chalk);color:var(--bg);box-shadow:none}
+
+/* Collapse toggle (shown by board-collapse.js only after the page has scrolled, on the mobile layout). */
+#board-collapse{display:inline-flex;align-items:center;gap:var(--space-2xs);min-width:44px;min-height:44px;padding:var(--space-xs) var(--space-sm);border:1px solid var(--band-dim);border-radius:var(--radius-md);background:transparent;color:var(--band-text);font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}
+#board-collapse[hidden]{display:none}
+#board-collapse::after{content:'▴';content:'▴' / '';color:var(--band-dim)}
+#board-collapse[aria-expanded="false"]::after{content:'▾';content:'▾' / ''}
+#board-collapse b{font-family:var(--font-board);font-weight:400;font-size:var(--fs-2xl);color:var(--band-accent)}
+/* Expanded: 総合 is already in the grid, so the toggle shrinks to its caret. */
+#board-collapse[aria-expanded="true"] .board-collapse-ovr{display:none}
+.board-collapse-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:1099px),(max-height:699px){
+ /* The dark-theme separator line takes its 2px from the bottom padding, so every theme keeps the same board height. */
+ #board{padding-bottom:calc(var(--space-2xs) - var(--board-separator-width))}
+ #bd-top{grid-template-columns:minmax(0,1fr) auto auto}
+ #board-collapse{grid-column:2;grid-row:1 / 3}
+ /* Hidden at the top but still holding its column, so showing it never re-wraps the name and team (no height jump). */
+ #board-collapse[hidden]{display:inline-flex;visibility:hidden}
+ #board-menu{grid-column:3}
+ #board.is-collapsed{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs);padding-top:var(--space-3xs);padding-bottom:var(--space-3xs)}
+ #board.is-collapsed #bd-top{display:contents}
+ #board.is-collapsed .bd-name-row{order:1;flex:1 1 5em;min-width:0}
+ /* One step smaller, and a long name wraps rather than being cut (320px, large font). */
+ #board.is-collapsed #bd-name{font-size:var(--fs-2xl)}
+ #board.is-collapsed #board-collapse{order:2;padding:var(--space-2xs) var(--space-xs)}
+ #board.is-collapsed #bd-period{order:3;white-space:nowrap}
+ #board.is-collapsed #board-menu{order:4}
+ #board.is-collapsed :is(#bd-name small,#bd-team,#bd-tj,#bd-period>span,#bd-grid){display:none}
+ /* The routine save notice waits for the expanded board; a notice with an action (continue unsaved) stays. */
+ #board.is-collapsed #save-live{order:5;flex-basis:100%;margin-top:0}
+ #board.is-collapsed #save-live:not(:has(#save-continue-unsaved:not([hidden]))){display:none}
+}
+@media(max-width:359px){
+ #board.is-collapsed #bd-period{display:none}
+}
+@media(min-width:1100px) and (min-height:700px){
+ #board{border-color:var(--band-bg);border-bottom:var(--board-separator-width) solid var(--band-accent)}
+ #board-collapse{display:none}
+}
