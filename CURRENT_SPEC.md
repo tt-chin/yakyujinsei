@@ -1,8 +1,14 @@
-# 現行規格（v2.9.0）
+# 現行規格（v2.10.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.10.0 共有画像の見出し帯と字体（UI-LAYOUT-COMBO-01 第3批）
+
+引退の共有画像（`docs/src/ui/share-image.js`）は、上部の見出し（「野球人生シミュレーター・引退記念」、選手名、ポジション｜タイプ｜在籍年｜引退時年齢、特性タグ）を枠の内側いっぱいの帯に描く。帯の色は画面のスコアボード帯と同じ`--band-bg`、文字は`--band-text`、見出し上段は`--band-dim`。選手名は`--font-display`（Dela Gothic One）46px、在籍年と引退時の年齢は`--font-board`（DotGothic16）・`--band-accent`で、行全体が画像幅を超えるときは従来どおり一つの倍率で縮小する。特性タグの色は従来どおり。帯の中では選手名を4px上（y48）、経歴行と特性タグを16px下に描き、帯の下端はその見出しの下端から6px下（従来の見出しの下端より22px下）とする。帯より下の内容はすべて34px下へずれ、画像の高さも34px増える。
+
+各区切りは`--chalk`の1px線2本（計3px）の二重線とし、区切りの間隔は従来どおり。通算評価の各行は先頭の「★ 」を、`--amber`地・`--bg`字の丸型★ラベル（高さ18px）に替え、その右に評価文を描く。収入欄の金額は`--font-board`で描き、項目名（太字の`--sans`）と金額を合わせて欄に収まるまで0.25px刻みで縮小する（最小6px）。外枠、表、年表、通算タイトル、seed／VERSION、文字の内容と順序、920px論理幅・2倍出力・ファイル名、生成手順は変えず、画像生成でRNGを消費しない。年数・試合などを並べる数値の帯は追加しない。
 
 ## 2.9.0 付箋風のイベントカードと重要イベントの★（UI-LAYOUT-COMBO-01 第2批）
 
@@ -858,10 +864,10 @@ C01～C10、I01～I10、R01～R03の受入条件と旧版比較結果は[整理�
 - 共用shareReplayURLはclickの直接呼出鎖でnavigator.shareを呼ぶ。title「野球人生シミュレーター」、text「この野球人生をプレイしてみよう！」、既存replayURLのurlを渡す。現在origin／pathnameとencodeURIComponent(seed)を保持し、query／hashを除いてseedのみ。空／特殊Seed、旧rv／rules URLも同じ編碼政策。ゲームS／RNG／保存には触れない。
 - API非対応時のみ同一clickでClipboard API→execCommand→手動選択へ回退。コピー成功は「リプレイURLをコピーしました。」、失敗は「URLを長押し／選択してコピーしてください。」。AbortErrorは取消として成功／エラー／自動コピーを行わず、他エラーは「共有できませんでした。URLを長押し／選択してコピーしてください。」で手動選択を提示し、自動コピーしない。resolveで送達を宣言しない。ボタンdisabledで重入を防止しfinallyで復元。閉じた／再開したdialogへ古い共有結果を反映しない。
 - 引退URLのstatus／手動選択欄はsh-url-statusへ分離し、sh-outの画像・保存／画像共有・ダウンロード操作を破棄しない。
-- 共有画像の色はPNG生成時に現在テーマのCSS token（docs/styles/themes.css）から読む（v1.16.2、UI-DESIGN-TOKENS-03）。bg＝--bg、edge＝--share-edge、text＝--chalk、dim＝--dim、accent＝--amber、soft＝--share-soft、bad＝--bad。透明なhost内の隠しprobe要素でvar()を解決する。rgb()／rgba()、color(srgb …)、oklab()、oklch()（%・alphaを含む）は`parseComputedColor()`がCSS Color 4の式でsRGBへ換算し、canvasを使わない（v1.16.5、color-mix()で導出したtokenがBrave等の指紋対策によるcanvas読戻しの±1変動を受けないため）。それ以外の計算値だけを1×1 canvasへ描いてsRGBの#rrggbbとして読み戻す。token欠落・無効値・不透明でない色は例外とし、文字色の継承や直前の色で代用しない。share-theme.jsは色盤を持たずshareTagPaletteだけを保持する（凍結ファイルへの承認overlay）。night／scoreboardのdim／badは画面の--dim／--badに揃う。v1.16.5で`--share-*`・タグ色が導出値になり、4テーマとも画像の配色が変わる（版面・文字・座標は不変。1.16.4の色をtokenへ書き込むとstandard／classicは1.16.1と同一）。
-- 共有画像の字体はPNG生成時に`--sans`（本文・見出し・収入）・`--mono`（成績表・年表・seed・VERSION）の計算値から読む（v1.16.6、UI-DESIGN-TOKENS-07）。px値は従来どおり固定（2.7.0以降、通算成績・国際大会通算・プロ年表の表だけは12／13pxから表が収まるまで1px刻みで縮小し、最小9px）で、`--font-scale`（文字サイズ設定）を読まない。token欠落は例外とする。描画前に、画像で描く文字を太さ・字族ごとにまとめて`document.fonts.load()`で読み込み、読込後に文字幅を測って改行・自動縮小・高さを決める。読込失敗（reject）は捕捉してそのまま描画し、3秒以内に終わらなければ描画へ進み、以後同じページでは待たない。同じ表示先への描画が重なった場合は最後に開始したものだけが表示先を書き換える。生成は非同期で、「キャリア画像を作成」は画像の表示後に「作成しました」へ変わる。1.16.5の字体（`sans-serif`／`monospace`）をtokenへ書き込むと、PNGは1.16.5と同一。
+- 共有画像の色はPNG生成時に現在テーマのCSS token（docs/styles/themes.css）から読む（v1.16.2、UI-DESIGN-TOKENS-03）。bg＝--bg、edge＝--share-edge、text＝--chalk、dim＝--dim、accent＝--amber、soft＝--share-soft、bad＝--bad。透明なhost内の隠しprobe要素でvar()を解決する。rgb()／rgba()、color(srgb …)、oklab()、oklch()（%・alphaを含む）は`parseComputedColor()`がCSS Color 4の式でsRGBへ換算し、canvasを使わない（v1.16.5、color-mix()で導出したtokenがBrave等の指紋対策によるcanvas読戻しの±1変動を受けないため）。それ以外の計算値だけを1×1 canvasへ描いてsRGBの#rrggbbとして読み戻す。token欠落・無効値・不透明でない色は例外とし、文字色の継承や直前の色で代用しない。share-theme.jsは色盤を持たずshareTagPaletteだけを保持する（凍結ファイルへの承認overlay）。night／scoreboardのdim／badは画面の--dim／--badに揃う。v1.16.5で`--share-*`・タグ色が導出値になり、4テーマとも画像の配色が変わる（版面・文字・座標は不変。1.16.4の色をtokenへ書き込むとstandard／classicは1.16.1と同一）。2.10.0以降、見出し帯は`--band-bg`／`--band-text`／`--band-dim`／`--band-accent`を同じprobeで読む（2.10.0節）。
+- 共有画像の字体はPNG生成時に`--sans`（本文・見出し・収入の項目名）・`--mono`（成績表・年表・seed・VERSION）の計算値から読む（v1.16.6、UI-DESIGN-TOKENS-07）。2.10.0以降は`--font-display`（選手名）・`--font-board`（在籍年・引退時年齢・収入の金額）も読み、どちらも末尾が`--sans`／`--mono`なのでWebフォントが読めない場合はそれらで描く。px値は従来どおり固定（2.7.0以降、通算成績・国際大会通算・プロ年表の表だけは12／13pxから表が収まるまで1px刻みで縮小し、最小9px）で、`--font-scale`（文字サイズ設定）を読まない。token欠落は例外とする。描画前に、画像で描く文字を太さ・字族ごとにまとめて`document.fonts.load()`で読み込み、読込後に文字幅を測って改行・自動縮小・高さを決める。読込失敗（reject）は捕捉してそのまま描画し、3秒以内に終わらなければ描画へ進み、以後同じページでは待たない。同じ表示先への描画が重なった場合は最後に開始したものだけが表示先を書き換える。生成は非同期で、「キャリア画像を作成」は画像の表示後に「作成しました」へ変わる。1.16.5の字体（`sans-serif`／`monospace`）をtokenへ書き込むと、PNGは1.16.5と同一。
 - PNG生成時のgetDisplayPreferences().themeを採用。単一yakyujinsei:displaychange listenerで接続中の生成済みプレビューだけを主題変更時に同期再生成する。字級／密度のみの変更では再生成せず、未生成画像を勝手に生成しない。切離したプレビューは登録から除く。非同期生成競争を新規導入しない。
-- 同じ生成PNGのdata URLをプレビュー・ダウンロード・画像原生共有で共用。既存画像の文字／統計／評価／座標／寸法／920px論理幅・2倍出力／ファイル名を維持。タグ配色は金（歴史的選手・Team Taiwan）＝--tag-legend-*、黄＝--tag-goldcloth-*、銀＝--tag-genius-*、負面＝--tag-negative-*、一般＝--share-tag-*、削除済み＝--share-tag-removed-*（各bg／edge／text）、球団ゆかり＝白地＋球団色（無色時はaccent）。standard／classicは従来色、night／scoreboardは暗色（v1.16.2）。standard以外は4.5:1未満の文字色のみ#302719へ調整。削除線は調整後文字色を使う。
+- 同じ生成PNGのdata URLをプレビュー・ダウンロード・画像原生共有で共用。既存画像の文字／統計／評価／920px論理幅・2倍出力／ファイル名を維持（座標・寸法は2.10.0の見出し帯で34px下へずれる。2.10.0節）。タグ配色は金（歴史的選手・Team Taiwan）＝--tag-legend-*、黄＝--tag-goldcloth-*、銀＝--tag-genius-*、負面＝--tag-negative-*、一般＝--share-tag-*、削除済み＝--share-tag-removed-*（各bg／edge／text）、球団ゆかり＝白地＋球団色（無色時はaccent）。standard／classicは従来色、night／scoreboardは暗色（v1.16.2）。standard以外は4.5:1未満の文字色のみ#302719へ調整。削除線は調整後文字色を使う。
 - 薪資・契約・能力・イベント・成績・引退・殿堂・Seed／RNG・URL・DOMのゲーム内容は変更しない。保存／續玩、旧版エンジン、全面Canvas改写は追加しない。旧1.8草案のAPI／事件名は適用しない。
 
 ### 検収条件への参照
