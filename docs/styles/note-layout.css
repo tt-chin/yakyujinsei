@@ -1,0 +1,45 @@
+/* UI-LAYOUT-COMBO-01 batch 2: note-paper event cards and panels, year headings, ability rows, pill primary button,
+   the ★ tag of gold events (event-important.js) and the retirement title font. Colours come from the theme tokens;
+   the dark themes soften the outlines and fill the ability bars with --amber (tasks/LAYOUT_COMBO_BATCH2_PLAN.md D2). */
+:root{--note-line:var(--chalk);--note-fill:var(--primary);--note-rule:color-mix(in oklab,var(--chalk) 12%,var(--panel));--note-tape:color-mix(in oklab,var(--blue) 50%,transparent);--note-chip:color-mix(in oklab,var(--panel2) 60%,var(--panel))}
+:root[data-theme="night"],:root[data-theme="scoreboard"]{--note-line:color-mix(in oklab,var(--chalk) 70%,var(--panel));--note-fill:var(--amber)}
+
+/* Event cards: ruled note paper with tape, alternately tilted over the visible cards; cards holding a table stay level
+   (D3). A very tall tilted card reaches past the log padding, so the log clips horizontally (clip keeps sticky intact). */
+#log{overflow-x:clip}
+#log .card{--note-tilt:-.8deg;position:relative;background-color:var(--panel);background-image:repeating-linear-gradient(transparent 0 27px,var(--note-rule) 27px 28px);background-position:0 40px;border:2.5px solid var(--note-line);border-radius:14px;box-shadow:none;transform:rotate(var(--note-tilt));animation-name:note-pop}
+#log .card:nth-child(even of .card:not([hidden])):not(:has(table)){--note-tilt:.6deg}
+#log .card.card:has(table){--note-tilt:0deg}
+@keyframes note-pop{from{opacity:0;transform:translateY(8px) rotate(var(--note-tilt))}to{opacity:1;transform:rotate(var(--note-tilt))}}
+#log .card::after{content:'';position:absolute;left:calc(50% - 32px);top:-10px;width:64px;height:18px;background:var(--note-tape);transform:rotate(3deg);pointer-events:none}
+#log .card>h4{color:var(--chalk);font-weight:900}
+#log .card h4::before{content:none}
+#log .card p,#log .card li{line-height:2}
+#log .card.gold{border-width:3.5px}
+#log .yr-body>*+.card{margin-top:var(--space-lg)}
+
+/* Gold events: ★ tag with a screen-reader word, so the category is not shown by colour alone (§10.7 point 2). */
+.event-important{display:inline-flex;align-items:center;flex:none;border-radius:999px;background:var(--amber);color:var(--panel);font-size:.6em;line-height:1;letter-spacing:0;padding:.3em .55em}
+.event-important-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Year headings. */
+#log .yr-head{letter-spacing:.2em;font-weight:700;padding:0;margin:var(--space-lg) 0 var(--space-sm)}
+
+/* Ability rows. */
+#act .abrow{border:2.5px solid var(--note-line);border-radius:16px}
+#act .abrow .bar{border-radius:999px;background:var(--panel2);border:2px solid var(--note-line)}
+#act .abrow .bar i{border-radius:999px;background:var(--note-fill)}
+#act .abrow [data-allocation-action]{border:1px solid var(--note-line);border-radius:999px;color:var(--chalk);background:var(--note-chip)}
+
+/* Pill primary button (D7); the event choice keeps its plain look (decision-presentation.css). */
+/* The 3px outline replaces the 1px edge inside the same height (padding 2px less), so sticky footers keep their size. */
+.btn.main{background:var(--primary);color:var(--primary-button-text);border:3px solid var(--note-line);border-radius:999px;box-shadow:0 5px 0 var(--note-line);font-weight:900;padding-block:calc(var(--space-sm) - 2px)}
+.btn.main:hover{border-color:var(--amber)}
+#act[data-event-choice="true"]>.btn.main{border-width:1px;border-radius:var(--radius-lg);box-shadow:none;font-weight:700;padding-block:var(--space-sm)}
+
+/* Note-paper panels (desktop left column, player / career tabs): no tape, no tilt. */
+.ui-panel{border:2.5px solid var(--note-line);border-radius:14px;box-shadow:none}
+.ui-panel h2{color:var(--chalk);font-weight:900;border-bottom:1px solid var(--edge);padding-bottom:var(--space-3xs)}
+
+/* Retirement title in the display face; season summaries keep the body font. */
+.career-review[data-career-review="retirement"] h2{font-family:var(--font-display);font-weight:400;font-size:var(--fs-5xl);line-height:1.3}

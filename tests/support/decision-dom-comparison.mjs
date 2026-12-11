@@ -3,6 +3,13 @@
 export function projectDecisionPresentation(markup,area,state){
   const fail=code=>{throw Error('PHASE3_'+code);};
   const t=document.createElement('template');t.innerHTML=markup;const root=t.content.firstElementChild;
+  // UI-LAYOUT-COMBO-01 batch 2 (event-important.js): the ★ tag is exactly this markup, once, at the start of a gold card
+  // heading; validate and remove it so the original heading compares unchanged.
+  for(const tag of root.querySelectorAll('.event-important')){
+    const heading=tag.parentElement,card=heading?.parentElement;
+    if(heading?.tagName!=='H4'||heading.firstChild!==tag||!card?.classList.contains('card')||!card.classList.contains('gold')||heading.querySelectorAll('.event-important').length!==1||tag.outerHTML!=='<span class="event-important"><span aria-hidden="true">★</span><span class="event-important-label">重要イベント</span></span>')fail('IMPORTANT_TAG');
+    tag.remove();
+  }
   const only=(node,names)=>{if([...node.attributes].some(a=>!names.includes(a.name)))fail('ATTRIBUTES');};
   // Phase 5 adds read-only summaries alongside the unchanged original cards.
   // Numeric/source correctness is covered by career-review unit/native fixtures;
