@@ -187,7 +187,7 @@
 | run 48910450062 batch 8 | 65 | 17 | 48 | 0／0 |
 
   `UNREVIEWED_BINARY` 的 PNG 132 檔、`FILE_LIMIT` 14 檔全部包含在內。(b)／(c) 位置的原件在 `failure-tmp-N`，log、`summary.json` 與 (a) `yakyujinsei-*` 在 `batch-N`。
-- **剩餘限制（接受）**：原件 artifact 只保留 14 天（`retention-days: 14`），逾期後只剩 GitHub 上的 log；Re-run 過的 run（例：第二批 run 48803551120），API 的 artifact 清單只列出最後一次 attempt，前一次失敗 attempt 的原件本次未能取得；tmp 內有非一般檔案時不產生 bundle（§5-6 已知限制）在 CI 上仍未發生；`--restore` 不適用於失敗 batch，取用失敗原件需直接下載上述 artifact。
+- **剩餘限制（接受）**：原件 artifact 只保留 14 天（`retention-days: 14`），原件逾期後無法再從該次 run 的 artifact 下載；Re-run 過的 run（例：第二批 run 48803551120），API 的 artifact 清單只列出最後一次 attempt，前一次失敗 attempt 的原件本次未能取得；tmp 內有非一般檔案時不產生 bundle（§5-6 已知限制）在 CI 上仍未發生；`--restore` 不適用於失敗 batch，取用失敗原件需直接下載上述 artifact。
 
 ## 附錄：入口 → 輸出位置 → 內容
 
