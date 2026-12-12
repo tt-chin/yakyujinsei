@@ -116,7 +116,7 @@
 - [ ] **QA-REPLAY-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
-  - 第一階段計畫草案：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，待使用者核准Q1～Q3）。
+  - 第一階段計畫草案：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
 - [ ] **QA-FUZZ-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
@@ -126,7 +126,7 @@
 
 - [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
   - I-1 #4頂部收合已由UI-LAYOUT-COMBO-01第一批實作（2.8.0，PR #177），驗收依該項。
-  - 待決：code owner留言「I-1優先」，但未逐項決定I-1其餘#1～#3、#5～#8（縮放限制、最小12px、44px觸控目標、返回手勢、`theme-color`、manifest、`#log`讀屏）的範圍與順序。I-2中斷續玩屬R3，接在QA-REPLAY-01之後。
+  - 範圍：I-1其餘#1～#3、#5～#8（縮放限制、最小12px／特大字級、44px觸控目標、返回手勢、`theme-color`、manifest、`#log`讀屏）全部納入（使用者，2026-12-12）。完成條件：先提出實作計畫（分批、檔案範圍、順序）經核准；#8先以VoiceOver／TalkBack實測再決定做法；各批R2、PC／320／390px與大字級驗收、Preview與實機確認。I-2中斷續玩屬R3，接在QA-REPLAY-01之後。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 I、附錄A。
 
 ## 3. 文件與歷史索引
