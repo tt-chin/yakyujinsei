@@ -65,6 +65,7 @@ const browserProfiles = {
   'championship-intl-e2e': {args:['--ui-only'], seconds:30},
 };
 const nonTests = {
+  'support/replay.mjs': ['support','QA-REPLAY-01 choice-sequence format, validation, shared record/replay page hook and state diff; consumed by qa-replay-e2e.'],
   'support/representative-test-args.mjs': ['support','Validate representative E2E arguments before starting a browser or server.'],
   'support/bug-report-env.mjs':['support','Real SQLite schema with simulated Email transport; fault injection for bug-report tests only.'],
   'support/browser-cleanup.mjs': ['support','Bound only browser-profile cleanup after disconnection; connected timeouts and real close errors remain fatal.'],
@@ -110,6 +111,7 @@ export function inventory(root) {
   const entries=files.map(file=>{
     const relative=file.slice(6), id=relative.replace(/\.mjs$|\.json$/,'');
     if (nonTests[relative]) return {id,file,category:nonTests[relative][0],modes:[],reason:nonTests[relative][1],dependencies:'data/consumer',seconds:0,network:false,browser:false};
+    if (relative==='qa-replay-e2e.mjs') return {id,file,category:'fixed-seed/full-career replay',modes:['audit'],args:[],seconds:60,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Playwright + browser',reason:'QA-REPLAY-01 phase 1: record P/IF careers, replay the choice sequence, require identical state/RNG; audit only (user decision 2026-12-12).'};
     if (relative==='retirement-hof-pilot.mjs') return {id,file,category:'fixed-seed/full-career analysis',modes:['audit'],args:['--seeds=hof111-pilot-01,hof111-pilot-04','--strategy=balanced-stay'],seconds:60,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Git + Playwright + browser',reason:'Two P/IF careers plus replay; not the 4,000-career balance acceptance.'};
     const profile=browserProfiles[id];
     if(profile) return {id,file,category:'Playwright E2E / integration / fixed-seed',modes:profile.quick?['quick','full','audit']:['full','audit'],browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Git full history + Playwright + browser; UI requests external Google Fonts',...profile};
