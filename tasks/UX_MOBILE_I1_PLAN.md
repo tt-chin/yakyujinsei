@@ -108,4 +108,4 @@
 
 **驗收**：PC 1280／320／390px × 4主題、本機相關測試＋Quick；Full 依 merge gate（GitHub 手動）；Preview；實機 Android Chrome 返回鍵、iOS 右滑。
 
-**已知限制**：對話框開啟中重新整理後，殘留的 history 在返回時會重新載入同一 URL（Q4）。非使用者操作開啟的對話框可能被 Chrome 的 history intervention 略過；目前7個皆由點擊開啟。關閉對話框後按「前進」會移到退掉的那筆（同一 URL，`entries` 為0不處理），下一次「返回」看不出變化；再開對話框時該筆被覆蓋（reviewer 指出，使用者決定比照 Q4 列為已知限制，2026-12-12）。
+**已知限制**：對話框開啟中重新整理後，殘留的 history 在返回時會重新載入同一 URL（Q4）。非使用者操作開啟的對話框可能被 Chrome 的 history intervention 略過；目前7個皆由點擊開啟。關閉對話框後按「前進」會移到退掉的那筆（同一 URL，`entries` 為0不處理），下一次「返回」看不出變化；再開對話框時該筆被覆蓋（reviewer 指出，使用者決定比照 Q4 列為已知限制，2026-12-12）。以按鈕／Escape／點背景關閉後、退回完成前（數毫秒）開始的重新載入或導航會被瀏覽器中止（`ERR_ABORTED`）；確認對話框在退回後才 resolve 故不受影響。Full [Tests #412](https://github.com/tt-chin/yakyujinsei/actions/runs/48997944753) 的 `display-preferences-e2e` 因此 FAIL，測試端改為先等 `history.state` 不再是對話框那筆（使用者核准，2026-12-13）。

@@ -119,6 +119,9 @@ try{
   }
   await page.locator('#preferences-close').click();await checkName('dialog-close');assert.equal(await page.locator('#in-name').inputValue(),'長い名前テスト');
   assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-open-preferences')),true);
+  // 2.13.0: closing a dialog takes its history entry back one task later; a reload started before that
+  // traversal completes is aborted (ERR_ABORTED), so wait until the entry is gone (no-op on older baselines).
+  await page.waitForFunction(()=>!history.state?.dialogHistory);
   await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'scoreboard');
   await page.locator('#btn-start').click();await openBoardAction(page,'board-preferences');
   await page.locator('#preferences-close').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.name),'theme');
