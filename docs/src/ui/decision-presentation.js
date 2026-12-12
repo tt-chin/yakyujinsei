@@ -128,6 +128,11 @@ export class DecisionPresentation {
     return bounds;
   }
   controls(){return [...this.act.querySelectorAll('button,.abrow[role="button"]')].filter(e=>!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&!e.hidden&&e.getClientRects().length);}
+  // Buttons in #log (e.g. the retirement share actions) are not choice options; the float avoids their whole box.
+  logControlRects(b){
+    const first=this.log.firstElementChild,v=first?this.visibleBounds(first):b;
+    return [...this.log.querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).filter(r=>r.bottom>v.top&&r.top<v.bottom);
+  }
   lowestControl(){return this.controls().filter(node=>node.getBoundingClientRect().bottom>this.visibleBounds(node).bottom+1).sort((a,b)=>a.getBoundingClientRect().bottom-b.getBoundingClientRect().bottom).at(-1);}
   remaining(){
     if(!this.live()||this.view!=='home'||this.doc.getElementById('view-home').hidden)return false;
@@ -146,9 +151,11 @@ export class DecisionPresentation {
     const desired=Math.max(b.top,b.bottom-size-8),x=parseFloat(this.jump.style.left);
     // Prefer the nearest inter-button boundary when a dense choice fills the screen.
     // The circular control must leave native action centers available for activation.
-    const rects=this.controls().map(e=>e.getBoundingClientRect()),candidates=[desired];
+    const rects=this.controls().map(e=>e.getBoundingClientRect()),logRects=this.logControlRects(b),candidates=[desired];
     for(const r of rects)candidates.push(r.top-size/2-4,r.bottom-size/2+4);
-    const safe=y=>y>=b.top&&y+size<=b.bottom-8&&!rects.some(r=>Math.abs(x-(r.left+r.width/2))<size/2+2&&r.top+r.height/2>=y-2&&r.top+r.height/2<=y+size+2);
+    for(const r of logRects)candidates.push(r.top-size-4,r.bottom+4);
+    const safe=y=>y>=b.top&&y+size<=b.bottom-8&&!rects.some(r=>Math.abs(x-(r.left+r.width/2))<size/2+2&&r.top+r.height/2>=y-2&&r.top+r.height/2<=y+size+2)
+      &&!logRects.some(r=>r.left<x+size/2&&r.right>x-size/2&&r.top<y+size&&r.bottom>y);
     this.jump.style.top=(candidates.filter(safe).sort((a,c)=>Math.abs(a-desired)-Math.abs(c-desired))[0]??desired)+'px';
   }
   reveal(node,block='start'){
