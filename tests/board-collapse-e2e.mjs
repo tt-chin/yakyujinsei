@@ -170,13 +170,14 @@ try{
   // new-season choice (社会人野球へ / 続ける). Re-rendering choices collapsed the board in the same frame as that scroll
   // and left the heading at the expanded height (NPBドラフトへ: 137px, 社会人野球へ: 160px, control -7px). The page-end
   // check cannot see that, so the run must check NPBドラフトへ with the page still scrollable; if a content change moves
-  // it to the page end, this fails and needs another re-rendering choice.
-  {const {ctx,p}=await open({width:320,height:568,fontSize:'large'});
+  // it to the page end, this fails and needs another re-rendering choice. UI-LAYOUT-COMBO-01 batch 2: with the taller
+  // note cards no single run reaches both, so 320x568 large checks NPBドラフトへ and 375x667 large the new-season choice.
+  for(const run of [{width:320,height:568,fontSize:'large',need:'draft'},{width:375,height:667,fontSize:'large',need:'season'}]){const {ctx,p}=await open(run);
     const pick=()=>p.evaluateHandle(()=>{const rows=[...document.querySelectorAll('#act .abrow')].filter(e=>e.getAttribute('aria-disabled')!=='true'&&!e.classList.contains('capped')),buttons=[...document.querySelectorAll('#act button:not([data-fa-sort])')].filter(e=>!e.disabled&&!/元に戻す|すべてリセット/.test(e.innerText));return buttons.find(e=>e.innerText.trim().startsWith('通常投球'))||rows[0]||buttons.find(e=>/配分を確定|配分完了|次へ|完了/.test(e.innerText))||buttons.find(e=>/NPBドラフト|プロ志望|オファーを受ける|契約を結|指名を受け|入団/.test(e.innerText))||buttons[0]||null;});
     // The new card settles over a few frames; read the heading once its position holds for 3 frames.
     const settled=async()=>{let last=null,same=0;for(let i=0;i<90&&same<3;i++){await frames(p);const r=await p.evaluate(()=>{const a=document.activeElement,nav=document.getElementById('main-nav').getBoundingClientRect().bottom;return a?.tagName==='H4'?{gap:Math.round(a.getBoundingClientRect().top-nav),free:scrollY<document.documentElement.scrollHeight-innerHeight-1,collapsed:document.getElementById('board').classList.contains('is-collapsed')}:null;});same=JSON.stringify(r)===JSON.stringify(last)?same+1:0;last=r;}return last;};
     let control=null,pinnedCollapses=0,freeChecks=0,draftFree=false,seasonChecked=false;
-    for(let step=0;step<240&&!seasonChecked;step++){
+    for(let step=0;step<300&&!(run.need==='draft'?draftFree:seasonChecked);step++){
       const el=(await pick()).asElement();assert.ok(el,'choice alignment: an action is available at step '+step);
       const text=(await el.evaluate(e=>e.innerText||e.textContent)).trim();
       await el.scrollIntoViewIfNeeded();await frames(p);
@@ -195,7 +196,9 @@ try{
       pinnedCollapses++;if(r.free){freeChecks++;if(/^NPBドラフトへ$/.test(text.split('\n')[0]))draftFree=true;}
       if(/^社会人野球(へ|を続ける)/.test(text))seasonChecked=true;
     }
-    assert.ok(control!==null&&pinnedCollapses>=2&&freeChecks>=1&&draftFree&&seasonChecked,`choice alignment reached: control ${control}, ${pinnedCollapses} collapsing choices (${freeChecks} scrollable), NPBドラフトへ scrollable ${draftFree}, new-season choice ${seasonChecked}`);
+    // The scrollable gate is NPBドラフトへ (batch 1 plan §5.1): new-season choices mostly land at the page end and their
+    // scrollable count varies with timing, so the season run only has to reach one with a control gap.
+    assert.ok(control!==null&&(run.need==='draft'?pinnedCollapses>=2&&freeChecks>=1&&draftFree:seasonChecked),`choice alignment reached (${run.width}x${run.height} ${run.need}): control ${control}, ${pinnedCollapses} collapsing choices (${freeChecks} scrollable), NPBドラフトへ scrollable ${draftFree}, new-season choice ${seasonChecked}`);
     await ctx.close();cases++;}
   assert.deepEqual(errors,[],'console errors / failed JS-CSS');
   console.log(`board-collapse-e2e: ${cases} contexts PASS (4 themes x 390/375/320 x medium/large, 320 long name, no-anchoring, 1280x800, home return x2 (anchoring/none), 1280x640, dialog, choice alignment).`);

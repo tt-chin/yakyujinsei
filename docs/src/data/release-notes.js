@@ -1,6 +1,14 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.9.0｜2026/12/11",
+    "lines": [
+      "- イベントカードを付箋風のデザインに変更しました。",
+      "- ドラフトや受賞などの重要なイベントに★マークを付けました。",
+      "- 能力の割り振り画面と決定ボタンを丸みのあるデザインにしました。"
+    ]
+  },
+  {
     "title": "2.8.0｜2026/12/10",
     "lines": [
       "- 上部の選手情報をスコアボード風のデザインに変更しました。",

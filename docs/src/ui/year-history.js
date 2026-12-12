@@ -1,4 +1,5 @@
 // Completed years are presentation snapshots, kept outside the simulation state.
+import {markImportantCards} from './event-important.js';
 const salaryButtons='.salary-detail-link,.season-salary-detail';
 const snapshots=new WeakMap();
 
@@ -87,6 +88,7 @@ export class YearHistory {
         button.onclick=()=>this.openSalaryDetail(snapshot);
       }
       entry.body.append(fragment);
+      markImportantCards(entry.body);
     }
     entry.block.classList.remove('collapsed');
   }
