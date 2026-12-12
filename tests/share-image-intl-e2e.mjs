@@ -13,6 +13,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {intlColumns,formatStat} from '../docs/src/ui/stat-columns.js';
+import {normalizeShareTexts,BATCH3_SHIFT} from './support/share-batch3.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const baseline=arg('baseline')||'5c5f281574cc305f992b4eb9f922ee4e2ddc18da';
@@ -51,7 +52,9 @@ const draw=p=>p.evaluate(async()=>{const proto=CanvasRenderingContext2D.prototyp
   try{const ok=await window.__shareIntlTest.image();return {ok,ops,size};}finally{Object.assign(proto,orig);}});
 const bandOf=ops=>{const start=ops.findIndex(o=>o.k==='text'&&o.text.startsWith(TITLE)),end=ops.findIndex(o=>o.k==='text'&&o.text.startsWith(NEXT));
   assert.ok(start>=0&&end>start,'国際大会 band found');return {start,end};};
-const outside=(ops,band)=>[...ops.slice(0,band.start+1),...ops.slice(band.end)].filter(o=>o.k==='text').map(({text,x,y,font})=>({text,x,y,font}));
+// UI-LAYOUT-COMBO-01 batch 3 (D5): both sides are normalized (header joined, ★/income pairs merged, current y minus the
+// approved 34px header growth), so the texts outside the band are compared like before.
+const outside=(ops,band,current)=>normalizeShareTexts([...ops.slice(0,band.start+1),...ops.slice(band.end)].filter(o=>o.k==='text').map(({text,x,y,font})=>({text,x,y,font})),{current});
 
 const browser=await chromium.launch({channel:arg('browser')||'chrome',headless:true}),errors=[];
 let checks=0,shrunk=0,failure;
@@ -71,13 +74,13 @@ try{
     }
     const cur=runs.current,band=bandOf(cur.ops),base=bandOf(runs.baseline.ops);
     assert.equal(cur.ops[band.start].text,TITLE+'3大会）');
-    assert.deepEqual(cur.size,runs.baseline.size,label+': image size unchanged');
-    const currentOutside=outside(cur.ops,band),baselineOutside=outside(runs.baseline.ops,base);
+    assert.deepEqual(cur.size,{...runs.baseline.size,h:runs.baseline.size.h+BATCH3_SHIFT},label+': image size unchanged but for the approved header growth');
+    const currentOutside=outside(cur.ops,band,true),baselineOutside=outside(runs.baseline.ops,base,false);
     const currentFooter=currentOutside.pop(),baselineFooter=baselineOutside.pop();
     assert.equal(currentFooter?.text,versions.current,label+': current footer version');
     assert.equal(baselineFooter?.text,versions.baseline,label+': baseline footer version');
     assert.equal(currentFooter.x,cur.size.w-PAD,label+': footer version at right margin');
-    assert.equal(currentFooter.y,cur.size.h-40,label+': footer version at bottom margin');
+    assert.equal(currentFooter.y+BATCH3_SHIFT,cur.size.h-40,label+': footer version at bottom margin');
     assert.deepEqual({...currentFooter,text:baselineFooter.text},baselineFooter,label+': footer position and font unchanged');
     assert.deepEqual(currentOutside,baselineOutside,label+': other texts outside the 国際大会 band unchanged');
     const cols=intlColumns(pos==='P'),texts=cur.ops.slice(band.start+1,band.end).filter(o=>o.k==='text'&&o.text!=='');

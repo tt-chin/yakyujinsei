@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.10.0｜2026/12/12",
+    "lines": [
+      "- 引退時の共有画像を、スコアボード風の見出しと新しい字体のデザインに変更しました。"
+    ]
+  },
+  {
     "title": "2.9.0｜2026/12/11",
     "lines": [
       "- イベントカードを付箋風のデザインに変更しました。",

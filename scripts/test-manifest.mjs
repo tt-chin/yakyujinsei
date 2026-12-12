@@ -82,6 +82,7 @@ const nonTests = {
   'support/approved-hof-comparison.mjs':['support','Strict approved-retirement comparison used by dedicated unit and E2E tests; not a standalone suite.'],
   'support/source-text.mjs': ['support','Strict UTF-8 source reader; CRLF-to-LF normalization only for source comparisons. Never normalizes frozen hash/binary evidence.'],
   'support/module-calls.mjs': ['support','OOP plan §2ww: a historical baseline that still declares the game.js names gets the hook verbatim; the current source gets the module calls, each name rewritten an exact number of times.'],
+  'support/share-batch3.mjs': ['support','UI-LAYOUT-COMBO-01 batch 3: normalizes the approved share-image header band, ★ capsules, income faces and 34px shift on both sides, and compares per-section pixel rows outside the approved bands.'],
   'support/board-collapse.mjs': ['support','UI-LAYOUT-COMBO-01: expands the collapsed phone scoreboard with its toggle before E2E steps use board-only controls; no-op on expanded boards and older pages.'],
   'support/board-menu.mjs': ['support','Native header menu interaction and E2E assertions; preserves historical visible-button controls.'],
   'support/approved-school-oracle.mjs': ['support','Explicit approved C-school/COPY positive-control overlay; never an old-bug negative oracle. Raw old/new traces remain separate.'],

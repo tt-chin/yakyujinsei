@@ -183,10 +183,13 @@ try{
       await el.scrollIntoViewIfNeeded();await frames(p);
       const pinned=control!==null&&await p.evaluate(()=>document.getElementById('board-collapse').getAttribute('aria-expanded')==='false');
       if(pinned){await tap(p);await frames(p);}
-      // The board state when the click lands: Playwright may scroll before clicking, which can re-collapse the board.
+      // The board state when the click lands. The click is dispatched on the element: Playwright's own click scrolls
+      // first, which on a slow CPU (CI) re-collapsed the board the run had just expanded, so the new-season choice
+      // was never checked (Full 2026-12-12, run 48910450062). The choice is already in view (scrollIntoViewIfNeeded).
       await p.evaluate(()=>{window.__boardAtClick=null;document.addEventListener('click',()=>{window.__boardAtClick=document.getElementById('board').classList.contains('is-collapsed');},{capture:true,once:true});});
-      await el.click();const before=await p.evaluate(()=>window.__boardAtClick);await el.dispose();
+      await el.evaluate(e=>e.click());const before=await p.evaluate(()=>window.__boardAtClick);await el.dispose();
       assert.equal(typeof before,'boolean','choice alignment: board state recorded at the click, step '+step);
+      assert.ok(!pinned||before===false,'choice alignment: the board the run expanded is still expanded at the click, step '+step);
       const r=await settled();
       if(!r)continue; // not a choice card
       if(control===null){if(before&&r.collapsed&&r.free)control=r.gap;continue;}
