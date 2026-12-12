@@ -20,6 +20,7 @@ const browserProfiles = {
   'browser-save-runtime-e2e': {quick:[],seconds:40,reason:'Real reload S/RNG, first-step failure/retry, two tabs and unavailable storage UI.'},
   'home-year-history-e2e': {seconds:300,reason:'Two long careers, native fixed-seed old/current comparison, legacy v2 load, v3 annual history and historical salary links on mobile/desktop.'},
   'browser-save-routes-e2e': {seconds:600,reason:'Every annual checkpoint in two natural and thirteen controlled career routes, exact S/RNG after real reload.'},
+  'theme-color-e2e': {quick:[],seconds:30,reason:'UX-MOBILE-01 I-1: <meta name="theme-color"> equals the active theme --bg (themes.css resolver) on load, after each preference switch and reload, and on the guide page; desktop/mobile, no career replay.'},
   'information-dialog-e2e': {seconds:90,reason:'Shared help/update dialog: fixed regions, custom indicator, viewport/content resizing, scroll lock, focus and observer cleanup across mobile/desktop; no full-career replay.'},
   'income-display-e2e': {seconds:40,reason:'Native read-only income summary/detail/retirement/canvas, 30 role/viewport/financial fixtures with exact S/RNG checks.'},
   'smallschool-c-e2e': {seconds:600,reason:'C-school native initialization, immutable birth snapshots, retirement fixtures, three viewports and raw cross-version P/IF traces with exact new-version replay.'},

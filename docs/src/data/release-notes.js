@@ -1,6 +1,14 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.11.0｜2026/12/12",
+    "lines": [
+      "- スマートフォンで画面を指で拡大できるようにしました。",
+      "- ブラウザー上部の色を、選んだテーマに合わせるようにしました。",
+      "- ホーム画面に追加して、アプリのように開けるようにしました。"
+    ]
+  },
+  {
     "title": "2.10.1｜2026/12/12",
     "lines": [
       "- 「↓」ボタンが引退後の共有ボタンに重ならないようにしました。",
