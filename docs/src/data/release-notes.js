@@ -1,6 +1,13 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.10.1｜2026/12/12",
+    "lines": [
+      "- 「↓」ボタンが引退後の共有ボタンに重ならないようにしました。",
+      "- 狭い画面や大きい文字で、共有ボタンが縦に並ぶようにしました。"
+    ]
+  },
+  {
     "title": "2.10.0｜2026/12/12",
     "lines": [
       "- 引退時の共有画像を、スコアボード風の見出しと新しい字体のデザインに変更しました。"

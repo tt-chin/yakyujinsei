@@ -43,3 +43,7 @@
 
 /* Retirement title in the display face; season summaries keep the body font. */
 .career-review[data-career-review="retirement"] h2{font-family:var(--font-display);font-weight:400;font-size:var(--fs-5xl);line-height:1.3}
+
+/* 2.10.1: the two share buttons stack when they cannot sit side by side (320px, large text) instead of wrapping to three lines. */
+.share-image-actions{flex-wrap:wrap}
+#sh-img,#sh-url,#sh-save,#sh-dl{flex:1 1 10em}
