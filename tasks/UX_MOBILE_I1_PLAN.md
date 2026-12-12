@@ -67,4 +67,4 @@
 
 **Quick 後的決定（使用者，2026-12-12）**：投手 4 欄記分板的年俸／TJ 維持 `clamp(10px,2.8vw,…)`（極端值在 320px 放不下 12px），列為例外；`board-collapse-e2e` 的展開內容佔比門檻 54%→53%；12px 下限保證範圍為 320px 以上。
 
-**驗證**：`design-tokens-06`、`display-preferences.test`／`-e2e` 期待值依承認的規格變更更新；新增 E2E（320／390px × 4字級 × 4主題：可見文字 computed ≥12px、上述目標 ≥44px；1280px 桌機字級不變）；截圖確認 320px＋特大的記分板、分頁、能力列、年度表。本機相關測試＋Quick；Full 依 merge gate（GitHub 手動）。
+**驗證**：`design-tokens-06`、`display-preferences.test`／`-e2e` 期待值依承認的規格變更更新；新增 E2E（標準主題在 320／390px 各驗 4 種字級，另在 320px／「小さめ」驗 4 種主題；依上述例外檢查可見文字的計算字級 ≥12px、指定操作區高度 ≥44px；1280px 桌機原有字級設定的 token 計算值不變，新增「特大」為標準的 ×1.3）；截圖確認 320px＋特大的記分板、分頁、能力列、年度表。本機相關測試＋Quick；Full 依 merge gate（GitHub 手動）。
