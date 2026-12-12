@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.13.0｜2026/12/12",
+    "lines": [
+      "- メニューや設定などの画面を、ブラウザーの「戻る」で閉じられるようにしました。"
+    ]
+  },
+  {
     "title": "2.12.0｜2026/12/12",
     "lines": [
       "- スマートフォンでは小さな文字を12px以上にして読みやすくしました。",
