@@ -86,7 +86,7 @@
 
 ## B. 等stack #181（#179 → #180 → #187）併入dev
 
-併入後Preview版號應為2.10.1。
+併入後Preview版號應為2.10.1。（2026-12-12：stack #181已併入dev（`fbabc0e`），dev Preview顯示2.10.1，本區可以驗收。）
 
 ### B1. 便條紙卡片與★（2.9.0，PR #179）
 - [ ] iPhone Safari與Android Chrome：傾斜的事件卡可讀，捲動正常；表格卡不傾斜。
