@@ -57,6 +57,25 @@ const stadiumCss=readSourceText(path.join(root,'docs/styles/stadium-background.c
 for(const rule of headerPaintRules)assert.equal(stadiumCss.split(rule).length,2,'exact approved header paint rule: '+rule);
 assert.ok(stadiumCss.includes('@media(max-width:699px){\n '+headerPaintRules[2]),'approved mobile header breakpoint');
 const headerPaintCss=headerPaintRules.slice(0,2).join('\n')+'\n@media(max-width:699px){'+headerPaintRules[2]+'}';
+// Approved UX-MOBILE-01 I-1 batch 2 delta (2.12.0): the mobile 12px floor, the save message token and the 44px touch
+// targets change the computed style this spacing oracle compares; they are verified by mobile-readability-e2e. The new
+// side is served with each approved declaration put back to its pre-change text (exact strings, each exactly once), so
+// any other drift, or a change to these declarations, still fails here.
+const FS_PX=[8,10,11,12,13,14,15,16,18,20,24,28,34];
+const batch2Revert={
+  'styles/base.css':[['--font-min:0px;',''],...FS_PX.map(px=>[`max(var(--font-min),calc(${px}px * var(--font-scale,1)))`,`calc(${px}px * var(--font-scale,1))`]),
+    ['/* UX-MOBILE-01 I-1 #2: the mobile layout (same split as board-layout.css) keeps every font token (and <small> without its own size) at 12px or more, at every font size setting. */\n@media(max-width:1099px),(max-height:699px){:root{--font-min:12px}small{font-size:max(var(--font-min),calc(1em / 1.2))}}\n',''],
+    ['#seed-show{width:120px;min-height:44px;','#seed-show{width:120px;'],
+    ['#seed-re{display:inline-flex;align-items:center;min-height:44px;color:var(--blue)}','#seed-re{color:var(--blue)}'],
+    ['.home-credit a{display:inline-flex;align-items:center;min-height:44px;color:','.home-credit a{color:']],
+  'styles/board-menu.css':[['font-size:max(var(--font-min),.85em)','font-size:.85em']],
+  'styles/browser-save.css':[['font-size:var(--fs-xs);margin-top:var(--space-2xs)}','font-size:11px;margin-top:var(--space-2xs)}'],['min-height:44px}','min-height:32px}']],
+  'styles/decision-presentation.css':[['min-height:44px;line-height:1.6;overflow-wrap:anywhere}','min-height:min-content;line-height:1.6;overflow-wrap:anywhere}'],
+    ['position:relative;min-height:44px;padding-block:var(--space-md);margin-block:calc(var(--space-3xs) - var(--space-md))}','padding-block:var(--space-3xs)}']],
+  'styles/seed-share.css':[['min-width:0;min-height:44px;padding','min-width:0;padding']],
+  'styles/stat-layout.css':[["/* UX-MOBILE-01 I-1 batch 2: on a narrow screen with a large font the year stays on the marker's line. */\n.ui-yearly-card-head .ui-yearly-who{flex-basis:min(12em,calc(100% - 1em - var(--space-xs)))}\n",'']]
+};
+const revertBatch2=(rel,css)=>{for(const [after,before] of batch2Revert[rel]||[]){assert.equal(css.split(after).length,2,`exact approved batch 2 text once in ${rel}: ${after}`);css=css.replace(after,before);}return css;};
 const server=createServer(async(req,res)=>{try{
   const u=new URL(req.url,'http://localhost'),m=u.pathname.match(/^\/(old|new)-(P|IF)\//);if(!m)throw Error('route');
   const rel=decodeURIComponent(u.pathname.slice(m[0].length))||'index.html';if(rel.includes('..'))throw Error('path');
@@ -69,6 +88,7 @@ const server=createServer(async(req,res)=>{try{
     const legacy=css.match(/@media\(min-width:1180px\)\{[\s\S]*?\n\}/);assert.ok(legacy);
     body=body.toString()+'\n'+legacy[0];
   }
+  if(m[1]==='new'&&batch2Revert[rel])body=revertBatch2(rel,readSourceText(path.join(root,'docs',rel)));
   if(m[1]==='old'&&rel==='index.html'){const text=body.toString();assert.equal(text.split(oldNameField).length,2);body=text.replace(oldNameField,nameField);}
   if(rel==='src/engine/game.js')body=body.toString()+hook(m[2])+(m[1]==='old'?"document.getElementById('btn-random-name').disabled=false;":'');
   if(m[1]==='old'&&rel.startsWith('styles/')&&rel.endsWith('.css'))body=rewrite(body.toString());
