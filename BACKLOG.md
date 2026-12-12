@@ -135,6 +135,7 @@
   - I-1 #4頂部收合已由UI-LAYOUT-COMBO-01第一批實作（2.8.0，PR #177），驗收依該項。
   - 範圍：I-1其餘#1～#3、#5～#8（縮放限制、最小12px／特大字級、44px觸控目標、返回手勢、`theme-color`、manifest、`#log`讀屏）全部納入（使用者，2026-12-12）。完成條件：先提出實作計畫（分批、檔案範圍、順序）經核准；#8先以VoiceOver／TalkBack實測再決定做法；各批R2、PC／320／390px與大字級驗收、Preview與實機確認。I-2中斷續玩屬R3，接在QA-REPLAY-01之後。
   - 實作計畫草案：[UX_MOBILE_I1_PLAN](tasks/UX_MOBILE_I1_PLAN.md)（2026-12-12，4批，使用者核准，Q1～Q4採建議：最小12px只在≤1099px、新增「特大」×1.3、返回手勢只處理對話框、依第1→4批順序）。
+  - 第1批（#1縮放限制、#6 `theme-color`、#7 manifest；2.11.0，R2／MINOR，分支`feat/ux-mobile-i1-batch1`，[PR #189](https://github.com/tt-chin/yakyujinsei/pull/189)，已加入stack #181）已實作：新增`docs/src/ui/theme-color.js`（`theme-color`取目前主題的`--bg`，遊戲畫面於啟動時與`yakyujinsei:displaychange`時更新，遊び方頁於載入時更新）、`docs/manifest.webmanifest`（short_name「野球人生」）與192／512px圖示；凍結檔`main.js`的核准置換鏈追加2組（`award-identity-policy.test`，使用者核准）；新增`mobile-head.test`、`theme-color-e2e`（Quick／Full／Audit）。本機（macOS＋Brave，非CI）Quick 142 PASS／0 FAIL，負向控制6項皆以`ERR_ASSERTION` FAIL。GitHub手動Full [Tests #398](https://github.com/tt-chin/yakyujinsei/actions/runs/48959043724)（`1fb1a14`，使用者指示由開發端觸發）：`{"status":"PASS","expected":176,"acceptedPass":176}`。其後stack rebase到dev（`a0baedb`）：`docs/`與受測SHA相同，增加的只有dev的文件、`ci-full-batches.test`與audit專用入口`qa-replay-e2e`，Full入口數不變（175）；新SHA未另跑Full。未完成：Preview、實機（Android狀態列顏色、加入主畫面與standalone開啟）。第2～4批未開始。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 I、附錄A。
 
 ## 3. 文件與歷史索引
