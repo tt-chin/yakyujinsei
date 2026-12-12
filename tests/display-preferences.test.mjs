@@ -12,7 +12,7 @@ assert.equal(DEFAULT_PREFERENCES.theme,THEME_IDS[0]);
 
 const store=new Map(),storage={getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)};
 assert.deepEqual(readDisplayPreferences(storage),DEFAULT_PREFERENCES);
-for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large'])for(const density of ['standard','compact']){
+for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large','xlarge'])for(const density of ['standard','compact']){
   const value={schemaVersion:1,theme,fontSize,density};
   assert.equal(saveDisplayPreferences(storage,value),true);
   assert.deepEqual(readDisplayPreferences(storage),value);
@@ -100,4 +100,4 @@ for(const theme of THEME_IDS)for(const t of approved.tokens){const got=hexBytes(
 const base=readFileSync(new URL('../docs/styles/base.css',import.meta.url),'utf8');
 const loaded=[...html.matchAll(/fonts\.googleapis\.com\/css2\?([^"]+)"/g)].flatMap(m=>[...m[1].matchAll(/family=([^:&]+)/g)].map(f=>decodeURIComponent(f[1].replace(/\+/g,' '))));
 for(const name of ['sans','mono','font-display','font-board']){const first=base.match(new RegExp(`--${name}:'([^']+)'`))?.[1];assert.ok(loaded.includes(first),`--${name} first family ${first} is not loaded (${loaded.join(', ')})`);}
-console.log(`Display preferences: theme list, ${THEME_IDS.length*6} combinations, validation, storage failures, isolation, contrast (${contrastPairs} pairs), ${BASE.length} base colors + ${rules.length} derived rules and font loading passed.`);
+console.log(`Display preferences: theme list, ${THEME_IDS.length*8} combinations, validation, storage failures, isolation, contrast (${contrastPairs} pairs), ${BASE.length} base colors + ${rules.length} derived rules and font loading passed.`);

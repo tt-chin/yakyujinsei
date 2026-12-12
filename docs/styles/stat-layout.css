@@ -36,6 +36,8 @@ summary.ui-yearly-card-head::-webkit-details-marker{display:none}
 summary.ui-yearly-card-head::before{content:'▸';color:var(--dim)}
 details[open]>summary.ui-yearly-card-head::before{content:'▾'}
 .ui-yearly-card-head .ui-yearly-who,.ui-yearly-card-head .ui-yearly-line{flex:1 1 12em;min-width:0}
+/* UX-MOBILE-01 I-1 batch 2: on a narrow screen with a large font the year stays on the marker's line. */
+.ui-yearly-card-head .ui-yearly-who{flex-basis:min(12em,calc(100% - 1em - var(--space-xs)))}
 .ui-yearly-card-head .ui-yearly-line{color:var(--dim)}
 .ui-yearly-keys{display:flex;flex-wrap:wrap;gap:var(--space-xs);font-variant-numeric:tabular-nums}
 .ui-yearly-key-label{margin-right:var(--space-4xs);color:var(--dim);font-size:var(--fs-xs)}
