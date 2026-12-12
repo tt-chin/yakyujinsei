@@ -127,6 +127,7 @@
 - [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
   - I-1 #4頂部收合已由UI-LAYOUT-COMBO-01第一批實作（2.8.0，PR #177），驗收依該項。
   - 範圍：I-1其餘#1～#3、#5～#8（縮放限制、最小12px／特大字級、44px觸控目標、返回手勢、`theme-color`、manifest、`#log`讀屏）全部納入（使用者，2026-12-12）。完成條件：先提出實作計畫（分批、檔案範圍、順序）經核准；#8先以VoiceOver／TalkBack實測再決定做法；各批R2、PC／320／390px與大字級驗收、Preview與實機確認。I-2中斷續玩屬R3，接在QA-REPLAY-01之後。
+  - 實作計畫草案：[UX_MOBILE_I1_PLAN](tasks/UX_MOBILE_I1_PLAN.md)（2026-12-12，4批，待使用者核准Q1～Q4）。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 I、附錄A。
 
 ## 3. 文件與歷史索引

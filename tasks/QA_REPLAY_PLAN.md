@@ -64,3 +64,13 @@
 - **Q1 執行模式**：採 (a)。(a) 只放 `audit`（與 QA-FUZZ-01 一致，不增加 Full 時間，不需 Full）；(b) `full`＋`audit`。
 - **Q2 年初存檔＋當年序列**：採 (a)。code owner 提到「只保留當年序列需搭配年初存檔」。(a) 第一階段只驗從開局重播，年初存檔版在 I-2 設計時再驗（建議）；(b) 第一階段一併驗證：從某年的年初存檔讀檔後，以當年序列重播到年末，`S` 與完整重播一致。
 - **Q3 案例數**：投手、野手各 1 條。
+
+## 7. 實作記錄與計畫差異（2026-12-12，分支 `test/qa-replay-phase1`，基準 dev `5a86e27`）
+
+- **步驟格式改為兩種**：`ROW`（配點列，`key`＝能力鍵）與 `BUTTON`（`#act` 內所有按鈕依 DOM 順序的 `index`＋`label`）。§3-1 的 `CHOICE`／`ALLOC`／`ALLOC_CONFIRM` 都屬於這兩種（配點確定鍵為 `BUTTON`「確定 ▸」），拆開沒有額外資訊。`validateSequence` 另檢查 `gameVersion` 為非空字串。
+- **對話框不記錄**：§3-2 的背番号對話框與確認對話框值未實作。記錄策略（同 pilot 的 `balanced-stay`）不會選到開啟對話框的選項；若對話框開啟，記錄與重播都以 `REPLAY_UNSUPPORTED_DIALOG` 明確失敗，不臆測。日後需要時另案加入。
+- **案例**：`probe33-3`／投手（NPB1 211 場後轉 CPBL1）與 `probe33-1`／野手（NPB1 1,424 場），balanced-stay 下皆完整引退；以 `probe33-1`～`-6` 投手、`-1`～`-2` 野手掃描選出。
+- **交叉確認**：`hof111-pilot-01`／`-04` 以本入口記錄的最終 `S` 摘要，與 `retirement-hof-pilot.mjs` 同條件的 `finalStateDigest` 相同。
+- **負向控制（本機，暫存副本，未 commit）**：5 項皆 FAIL。(1) 第21步 `index`+1 → `REPLAY_DIVERGED`；(2) 刪最後5步 → `REPLAY_SEQUENCE_EXHAUSTED`；(3) 刪一個配點確定 → `REPLAY_DIVERGED`；(4) 重播第30步前多抽一次亂數 → 之後的選項改變，`REPLAY_DIVERGED`；(5) 最後一步後多抽一次亂數 → `final state differs at $.rngState`。
+- **執行時間**：本機（Brave）4 段合計約 16 秒；manifest `seconds:60`（runner 逾時 240 秒），每段上限 50 秒。
+- reviewer 指摘（皆低）已處理：結束畫面的非同步錯誤檢查、分歧訊息補年份、`gameVersion` 驗證、逾時設定；計畫差異即本節。
