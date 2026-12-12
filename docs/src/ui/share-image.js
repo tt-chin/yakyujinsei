@@ -18,6 +18,8 @@ import {yearlyStats} from './career-presenter.js';
 // shareTagPalette parses hex.
 const SHARE_COLOR_TOKENS={bg:'--bg',edge:'--share-edge',text:'--chalk',dim:'--dim',accent:'--amber',soft:'--share-soft',bad:'--bad'};
 const SHARE_TAG_TOKENS=['--tag-legend','--tag-goldcloth','--tag-genius','--tag-negative','--share-tag','--share-tag-removed'];
+// UI-LAYOUT-COMBO-01 batch 3: the header band uses the page's scoreboard band colours (themes.css).
+const SHARE_BAND_TOKENS={bg:'--band-bg',text:'--band-text',dim:'--band-dim',accent:'--band-accent'};
 // color-mix() tokens compute to oklab()/oklch()/color(srgb …) (UI-DESIGN-TOKENS-05). They are converted here with the
 // CSS Color 4 formulas, so derived share colors never depend on canvas read-back; only unknown formats use the canvas.
 const srgbByte=v=>Math.round(255*Math.min(1,Math.max(0,v)));
@@ -64,12 +66,14 @@ export function readThemeColors(names,{documentRef=document,styleOf=el=>getCompu
   }finally{host.remove();}
 }
 
-// Share image fonts come from the --sans/--mono tokens (UI-DESIGN-TOKENS-07, DESIGN_SYSTEM_PLAN §15).
+// Share image fonts come from the --sans/--mono tokens (UI-DESIGN-TOKENS-07, DESIGN_SYSTEM_PLAN §15) and, since
+// UI-LAYOUT-COMBO-01 batch 3, --font-display (player name) and --font-board (year/age, income values); both end in
+// var(--sans)/var(--mono), so a web font that fails to load falls back to those.
 // Pixel sizes stay fixed (the image ignores --font-scale). A missing token throws, like a missing color token,
 // because the canvas silently keeps its previous font when given an invalid font string.
 export function readThemeFonts({documentRef=document,styleOf=el=>getComputedStyle(el)}={}){
   const computed=styleOf(documentRef.documentElement),fonts={};
-  for(const [key,name] of [['sans','--sans'],['mono','--mono']]){
+  for(const [key,name] of [['sans','--sans'],['mono','--mono'],['display','--font-display'],['board','--font-board']]){
     const value=computed.getPropertyValue(name).trim();
     if(!value)throw new Error('SHARE_FONT_TOKEN_MISSING: '+name);
     fonts[key]=value;
@@ -184,7 +188,7 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   /* 改行計算のため,CanvasとContextを先に作り文字幅を測定。 */
   const cv=document.createElement('canvas');
   const c=cv.getContext('2d');
-  const {sans,mono}=readThemeFonts();
+  const {sans,mono,display,board}=readThemeFonts();
   // The collecting pass shadows fillText on this throwaway context only; the prototype is untouched.
   if(collect)c.fillText=t=>{const key=c.font.replace(/[\d.]+px/,'16px');collect.set(key,(collect.get(key)||'')+t);};
   c.font='13px '+sans;
@@ -214,7 +218,10 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   c.font='12px '+sans;
   let measuredTagX=PAD,tagRows=traitTags.length?1:0;
   traitTags.forEach(o=>{const width=c.measureText(o.label).width+16;if(measuredTagX+width>W-PAD&&measuredTagX>PAD){tagRows++;measuredTagX=PAD;}measuredTagX+=width+8;});
-  let H=150; // header
+  // UI-LAYOUT-COMBO-01 batch 3: the header band is 34px taller (name 46px, 18px band margin); every later
+  // section moves down by the same amount, so the rest of the estimate is unchanged.
+  const HEADER_SHIFT=16,BAND_MARGIN=18;
+  let H=150+HEADER_SHIFT+BAND_MARGIN; // header
   H+=30+tiers.length*24+14; // 評価。
   if(traitTags.length)H+=tagRows*26+4;
   H+=34+(totalRows.length+1)*26+16; // 通算成績表（表頭の実描画は24px。既存の高さを保つため従来式のまま）。
@@ -229,24 +236,31 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   H+=120; // Four income rows plus space for the seed/version footer.
   if(!collect){cv.width=W*scale; cv.height=H*scale;}
   c.scale(scale,scale);
-  const theme=getDisplayPreferences().theme,color=readThemeColors([...Object.values(SHARE_COLOR_TOKENS),...SHARE_TAG_TOKENS.flatMap(n=>[n+'-bg',n+'-edge',n+'-text'])]);
+  const theme=getDisplayPreferences().theme,color=readThemeColors([...Object.values(SHARE_COLOR_TOKENS),...SHARE_TAG_TOKENS.flatMap(n=>[n+'-bg',n+'-edge',n+'-text']),...Object.values(SHARE_BAND_TOKENS)]);
   const imageColor=Object.fromEntries(Object.entries(SHARE_COLOR_TOKENS).map(([key,name])=>[key,color[name]]));
+  const band=Object.fromEntries(Object.entries(SHARE_BAND_TOKENS).map(([key,name])=>[key,color[name]]));
   const tokenTag=name=>({bg:color[name+'-bg'],bd:color[name+'-edge'],fg:color[name+'-text']});
+  // The band covers the header (kicker, name, subtitle, trait tags) inside the frame; it ends 6px below the
+  // header's former end, and the first section rule follows 12px later.
+  const headerEnd=126+HEADER_SHIFT+(traitTags.length?(tagRows-1)*26+30:0),bandBottom=headerEnd+6;
   c.fillStyle=imageColor.bg; c.fillRect(0,0,W,H);
+  c.fillStyle=band.bg; c.fillRect(10,10,W-20,bandBottom-10);
   c.strokeStyle=imageColor.edge; c.lineWidth=3; c.strokeRect(10,10,W-20,H-20);
   c.textBaseline='top';
   const posN={P:roleN(S.role)+'投手',C:'捕手',IF:'内野手',OF:'外野手'}[S.pos];
 
   // Header
-  c.fillStyle=imageColor.dim; c.font='13px '+sans; c.fillText('野球人生シミュレーター・引退記念',PAD,30);
-  c.fillStyle=imageColor.accent; c.font='bold 36px '+sans; c.fillText(S.name,PAD,52);
-  c.fillStyle=imageColor.text; c.font='15px '+sans;
-  const careerSubtitle=`${primaryPos()}｜${playerType()}｜${hist.length?hist[0].y:'?'}–${S.year}｜引退時${S.age}歳${S.pos==='P'&&S.tjCount?`｜TJ×${S.tjCount}`:''}`;
-  const subtitleWidth=c.measureText(careerSubtitle).width;
-  if(subtitleWidth>W-PAD*2)c.font=(Math.floor(15*(W-PAD*2)/subtitleWidth*10)/10)+'px '+sans;
-  c.fillText(careerSubtitle,PAD,98);
+  c.fillStyle=band.dim; c.font='13px '+sans; c.fillText('野球人生シミュレーター・引退記念',PAD,30);
+  c.fillStyle=band.text; c.font='46px '+display; c.fillText(S.name,PAD,48);
+  // The year span and the retirement age use the board face in the band accent; the whole line still shrinks by
+  // one factor when it is wider than the image.
+  const subtitleParts=[[`${primaryPos()}｜${playerType()}｜`,sans],[`${hist.length?hist[0].y:'?'}–${S.year}`,board,true],['｜引退時',sans],[String(S.age),board,true],['歳'+(S.pos==='P'&&S.tjCount?`｜TJ×${S.tjCount}`:''),sans]];
+  const subtitleWidth=subtitleParts.reduce((sum,[text,face])=>{c.font='15px '+face;return sum+c.measureText(text).width;},0);
+  const subtitleSize=subtitleWidth>W-PAD*2?Math.floor(15*(W-PAD*2)/subtitleWidth*10)/10:15;
+  let subtitleX=PAD;
+  subtitleParts.forEach(([text,face,accent])=>{c.font=subtitleSize+'px '+face;c.fillStyle=accent?band.accent:band.text;c.fillText(text,subtitleX,98+HEADER_SHIFT);subtitleX+=c.measureText(text).width;});
   // 特性列(header 右方)。
-  let y=126;
+  let y=126+HEADER_SHIFT;
   function tagColor(o){
     if(o.rem)return tokenTag('--share-tag-removed');
     if(o.key==='legend'||o.key==='taiwan')return tokenTag('--tag-legend'); /* 金（歴史的選手・Team Taiwan）。 */
@@ -268,9 +282,11 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   }); }
   var tagx=PAD;
   if(traitTags.length){ drawTags(traitTags); y+=30; }
+  y=bandBottom+12; // the tag rows above wrap exactly like the estimate (same widths), so y was headerEnd here
   c.font='13px '+sans;c.fillStyle=imageColor.text;
 
-  function hr(){ c.strokeStyle=imageColor.edge; c.lineWidth=1; c.beginPath(); c.moveTo(PAD,y); c.lineTo(W-PAD,y); c.stroke(); y+=12; }
+  // Section rules are a 3px double rule (two 1px lines) in the text colour; the 12px step is unchanged.
+  function hr(){ c.strokeStyle=imageColor.text; c.lineWidth=1; for(const dy of [0.5,2.5]){ c.beginPath(); c.moveTo(PAD,y+dy); c.lineTo(W-PAD,y+dy); c.stroke(); } y+=12; }
   function sectionTitle(t){ c.fillStyle=imageColor.dim; c.font='bold 13px '+sans; c.fillText(t,PAD,y); y+=22; }
   // UI-STAT-LAYOUT-01 batch 2 (E7): column widths follow the measured text and the font steps down until the table fits
   // the image; spare width goes to the flexible column (team, truncated) or is spread over the columns. Numbers are
@@ -295,8 +311,11 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
 
   // 評価。
   hr(); sectionTitle('通算評価');
-  c.font='bold 16px '+sans; c.fillStyle=imageColor.accent;
-  tiers.forEach(function(t){ c.fillText('★ '+t,PAD,y); y+=24; }); y+=6;
+  // The ★ is a capsule (accent fill, background-coloured star) like the page's 重要イベント tag; the text follows it.
+  function starPill(x,top){ c.font='12px '+sans; const w=c.measureText('★').width+12,h=18,r=h/2;
+    c.fillStyle=imageColor.accent; c.beginPath(); c.arc(x+r,top+r,r,Math.PI/2,Math.PI*1.5); c.arc(x+w-r,top+r,r,Math.PI*1.5,Math.PI/2); c.closePath(); c.fill();
+    c.fillStyle=imageColor.bg; c.fillText('★',x+6,top+3); return w; }
+  tiers.forEach(function(t){ const w=starPill(PAD,y+1); c.font='bold 16px '+sans; c.fillStyle=imageColor.accent; c.fillText(t,PAD+w+6,y); y+=24; }); y+=6;
 
   // 通算成績表。
   hr(); sectionTitle('通算成績');
@@ -357,11 +376,15 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
 
   c.fillStyle=imageColor.accent; c.font='bold 16px '+sans;
   const income=incomeSummary(S),incomeGap=24,incomeWidth=(W-PAD*2-incomeGap)/2;
+  // The amount uses the board face; label and amount shrink together until the pair fits.
   function incomeCell(entry,x,width){
-    const text=entry.label+' '+fmtMoney(entry.amount);
-    let size=16;c.font='bold '+size+'px '+sans;
-    while(c.measureText(text).width>width&&size>6){size-=0.25;c.font='bold '+size+'px '+sans;}
-    c.fillText(text,x,y);
+    const label=entry.label+' ',amount=fmtMoney(entry.amount);
+    let size=16,labelWidth,total;
+    const measure=()=>{c.font='bold '+size+'px '+sans;labelWidth=c.measureText(label).width;c.font=size+'px '+board;total=labelWidth+c.measureText(amount).width;};
+    measure();
+    while(total>width&&size>6){size-=0.25;measure();}
+    c.font='bold '+size+'px '+sans;c.fillText(label,x,y);
+    c.font=size+'px '+board;c.fillText(amount,x+labelWidth,y);
   }
   incomeCell(income[0],PAD,incomeWidth);incomeCell(income[1],PAD+incomeWidth+incomeGap,incomeWidth);y+=26;
   incomeCell(income[2],PAD,incomeWidth);incomeCell(income[3],PAD+incomeWidth+incomeGap,incomeWidth);y+=26;

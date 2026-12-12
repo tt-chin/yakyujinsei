@@ -20,6 +20,7 @@ const browserProfiles = {
   'browser-save-runtime-e2e': {quick:[],seconds:40,reason:'Real reload S/RNG, first-step failure/retry, two tabs and unavailable storage UI.'},
   'home-year-history-e2e': {seconds:300,reason:'Two long careers, native fixed-seed old/current comparison, legacy v2 load, v3 annual history and historical salary links on mobile/desktop.'},
   'browser-save-routes-e2e': {seconds:600,reason:'Every annual checkpoint in two natural and thirteen controlled career routes, exact S/RNG after real reload.'},
+  'theme-color-e2e': {quick:[],seconds:30,reason:'UX-MOBILE-01 I-1: <meta name="theme-color"> equals the active theme --bg (themes.css resolver) on load, after each preference switch and reload, and on the guide page; desktop/mobile, no career replay.'},
   'information-dialog-e2e': {seconds:90,reason:'Shared help/update dialog: fixed regions, custom indicator, viewport/content resizing, scroll lock, focus and observer cleanup across mobile/desktop; no full-career replay.'},
   'income-display-e2e': {seconds:40,reason:'Native read-only income summary/detail/retirement/canvas, 30 role/viewport/financial fixtures with exact S/RNG checks.'},
   'smallschool-c-e2e': {seconds:600,reason:'C-school native initialization, immutable birth snapshots, retirement fixtures, three viewports and raw cross-version P/IF traces with exact new-version replay.'},
@@ -44,7 +45,8 @@ const browserProfiles = {
   'event-system-e2e': {seconds:150},
   'event-fix-e2e': {seconds:15},
   'event-category-badge-e2e': {quick:[],seconds:20,reason:'EVT-01: real-career event prompt and result-card category badges (draw-time effective category, saved result category), 1280/390 px, 4 themes.'},
-  'board-collapse-e2e': {quick:[],seconds:30,reason:'UI-LAYOUT-COMBO-01 batch 1: scoreboard band and mobile scroll collapse at the first dice allocation; 4 themes x 390/375/320 x medium/large: >=54% content at 390x844, no cut text, --board-height sync, toggle button (aria-expanded, Enter/Space, 44px, focus kept), 24px re-collapse, focus-inside guard, no-anchoring compensation, desktop shell never collapses.'},
+  'note-layout-e2e': {quick:[],seconds:90,reason:'UI-LAYOUT-COMBO-01 batch 2: ★ tag of gold event headings on new, trait-archived and restored (pre-2.9.0 save) cards, never duplicated; note cards with tag + category badge and a table card in 4 themes x 390/375/320 x medium/large and the desktop shell (no overflow, overlap or cut text, level table cards, 44px primary button); two real careers (accessible name 重要イベント without ★, one-line dice label, retirement title face).'},
+  'board-collapse-e2e': {quick:[],seconds:120,reason:'UI-LAYOUT-COMBO-01 batch 1: scoreboard band and mobile scroll collapse at the first dice allocation; 4 themes x 390/375/320 x medium/large: >=54% content at 390x844, no cut text, --board-height sync, toggle button (aria-expanded, Enter/Space, 44px, focus kept), 24px re-collapse, focus-inside guard, no-anchoring compensation, desktop shell never collapses.'},
   'board-menu-stacking-e2e': {quick:[],seconds:15,reason:'UI-BOARD-MENU-STACK-01: at the dice-allocation step (tallest #act) every board menu item is the hit target at 390/320/1280 px and タイトルに戻る opens its confirmation; precondition: #act overlaps the panel on phones'},
   'international-history-e2e': {quick:[],seconds:10,reason:'INT-01: キャリア → 実績 and the retirement 通算成績 card list played tournaments (collapsed, saved personal stats or 記録なし); none → no node; S unchanged; 1280/390 px, 4 themes.'},
   'injury-risk-e2e': {quick:[],seconds:20,reason:'INJ-UI-01: 選手 → 能力 and the desktop sidebar show 健康診断時の故障リスク (forecast, 判定済み, year start before phasePre, rehab) with a collapsed breakdown; a real season checks the shown value equals the judged 故障率; S unchanged; 1280/390 px, 4 themes.'},
@@ -65,6 +67,7 @@ const browserProfiles = {
   'championship-intl-e2e': {args:['--ui-only'], seconds:30},
 };
 const nonTests = {
+  'support/replay.mjs': ['support','QA-REPLAY-01 choice-sequence format, validation, shared record/replay page hook and state diff; consumed by qa-replay-e2e.'],
   'support/representative-test-args.mjs': ['support','Validate representative E2E arguments before starting a browser or server.'],
   'support/bug-report-env.mjs':['support','Real SQLite schema with simulated Email transport; fault injection for bug-report tests only.'],
   'support/browser-cleanup.mjs': ['support','Bound only browser-profile cleanup after disconnection; connected timeouts and real close errors remain fatal.'],
@@ -81,6 +84,7 @@ const nonTests = {
   'support/approved-hof-comparison.mjs':['support','Strict approved-retirement comparison used by dedicated unit and E2E tests; not a standalone suite.'],
   'support/source-text.mjs': ['support','Strict UTF-8 source reader; CRLF-to-LF normalization only for source comparisons. Never normalizes frozen hash/binary evidence.'],
   'support/module-calls.mjs': ['support','OOP plan §2ww: a historical baseline that still declares the game.js names gets the hook verbatim; the current source gets the module calls, each name rewritten an exact number of times.'],
+  'support/share-batch3.mjs': ['support','UI-LAYOUT-COMBO-01 batch 3: normalizes the approved share-image header band, ★ capsules, income faces and 34px shift on both sides, and compares per-section pixel rows outside the approved bands.'],
   'support/board-collapse.mjs': ['support','UI-LAYOUT-COMBO-01: expands the collapsed phone scoreboard with its toggle before E2E steps use board-only controls; no-op on expanded boards and older pages.'],
   'support/board-menu.mjs': ['support','Native header menu interaction and E2E assertions; preserves historical visible-button controls.'],
   'support/approved-school-oracle.mjs': ['support','Explicit approved C-school/COPY positive-control overlay; never an old-bug negative oracle. Raw old/new traces remain separate.'],
@@ -110,6 +114,7 @@ export function inventory(root) {
   const entries=files.map(file=>{
     const relative=file.slice(6), id=relative.replace(/\.mjs$|\.json$/,'');
     if (nonTests[relative]) return {id,file,category:nonTests[relative][0],modes:[],reason:nonTests[relative][1],dependencies:'data/consumer',seconds:0,network:false,browser:false};
+    if (relative==='qa-replay-e2e.mjs') return {id,file,category:'fixed-seed/full-career replay',modes:['audit'],args:[],seconds:60,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Playwright + browser',reason:'QA-REPLAY-01 phase 1: record P/IF careers, replay the choice sequence, require identical state/RNG; audit only (user decision 2026-12-12).'};
     if (relative==='retirement-hof-pilot.mjs') return {id,file,category:'fixed-seed/full-career analysis',modes:['audit'],args:['--seeds=hof111-pilot-01,hof111-pilot-04','--strategy=balanced-stay'],seconds:60,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Git + Playwright + browser',reason:'Two P/IF careers plus replay; not the 4,000-career balance acceptance.'};
     const profile=browserProfiles[id];
     if(profile) return {id,file,category:'Playwright E2E / integration / fixed-seed',modes:profile.quick?['quick','full','audit']:['full','audit'],browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Git full history + Playwright + browser; UI requests external Google Fonts',...profile};

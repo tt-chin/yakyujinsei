@@ -43,7 +43,9 @@ try{
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.locator('#salary-detail-close').click();assert.deepEqual(await p.evaluate(()=>window.__income.get()),before,'summary/detail read-only S/RNG');
    const image=await p.evaluate(()=>window.__income.image());assert.deepEqual(await p.evaluate(()=>window.__income.get()),before,'native image read-only S/RNG');
-   const rows=expected.map(r=>{const a=image.texts.filter(t=>t.text===r.label+' '+r.value);assert.equal(a.length,1);return a[0];});
+   // UI-LAYOUT-COMBO-01 batch 3: label (body face) and amount (board face) are drawn separately at one y; a row is that pair.
+   const pairs=image.texts.flatMap((t,i,l)=>{const n=l[i+1];return t.text.endsWith(' ')&&n&&n.y===t.y?[{text:t.text+n.text,x:t.x,y:t.y,width:n.x+n.width-t.x}]:[];});
+   const rows=expected.map(r=>{const a=pairs.filter(t=>t.text===r.label+' '+r.value);assert.equal(a.length,1,'one income pair '+r.label);return a[0];});
    assert.equal(rows[0].y,rows[1].y);assert.equal(rows[2].y,rows[3].y);assert.ok(rows[4].y>rows[3].y&&rows[5].y>rows[4].y);
    for(const row of rows)assert.ok(row.x>=34&&row.x+row.width<=886.1,'income text clips: '+row.text);
    for(const [a,b] of [[rows[0],rows[1]],[rows[2],rows[3]]])assert.ok(a.x+a.width+12<=b.x,'income columns overlap');
