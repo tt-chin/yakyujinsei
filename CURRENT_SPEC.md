@@ -1,8 +1,16 @@
-# 現行規格（v2.10.1）
+# 現行規格（v2.11.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.11.0 拡大操作・ブラウザーの色・ホーム画面への追加（UX-MOBILE-01 I-1 第1批）
+
+ゲーム画面のviewportは`width=device-width, initial-scale=1.0, viewport-fit=cover`とし、`maximum-scale`・`user-scalable`で拡大縮小を制限しない。遊び方ページも制限しない。
+
+`<meta name="theme-color">`の初期値は`#fff8f8`（standardの`--bg`）とし、表示設定の適用後に`<html>`の`--bg`の値へ更新する。ゲーム画面は起動時（`initializeDisplayPreferences()`の直後）と表示設定の変更（`yakyujinsei:displaychange`）ごと、遊び方ページは読込時に保存済みのテーマで1回更新する（`docs/src/ui/theme-color.js`）。`--bg`をそのまま使うため、テーマを追加するときは`--bg`をhexなど`theme-color`として解釈できる単色で定義し、`color-mix()`などは使わない。
+
+ゲーム画面は`manifest.webmanifest`を読み込む（name「野球人生シミュレーター」、short_name「野球人生」、lang `ja`、start_url・scope `./`、display `standalone`、background_color・theme_color `#fff8f8`、アイコンは`assets/icon-192.png`／`assets/icon-512.png`のPNG）。start_urlにseedなどのパラメーターは付けない。service workerとオフライン対応はない。ホーム画面から開いた場合もゲーム規則・保存・RNG・共有URLは従来どおり。
 
 ## 2.10.0 共有画像の見出し帯と字体（UI-LAYOUT-COMBO-01 第3批）
 

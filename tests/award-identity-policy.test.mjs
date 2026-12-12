@@ -215,6 +215,11 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
         "import { initializeInformationDialogs } from './ui/information-dialog.js';\nimport { initializeBugReportDialog } from './ui/bug-report.js';");
       expected=exactReplacement(expected,'initializeInformationDialogs();',
         'initializeInformationDialogs();\ninitializeBugReportDialog({getContext:game.bugReportContext});');
+      // UX-MOBILE-01 I-1 batch 1 (approved 2026-12-12): theme-color follows the display theme.
+      expected=exactReplacement(expected,"import { initializeBugReportDialog } from './ui/bug-report.js';",
+        "import { initializeBugReportDialog } from './ui/bug-report.js';\nimport { initializeThemeColor } from './ui/theme-color.js';");
+      expected=exactReplacement(expected,'initializeDisplayPreferences();\n',
+        'initializeDisplayPreferences();\ninitializeThemeColor();\n');
       assert.equal(current,expected,'main: exact approved UI wiring, no other edits');
       assert.throws(()=>assert.equal(current+'\n// unexpected',expected));
     }else if(file==='docs/src/ui/navigation.js'){
