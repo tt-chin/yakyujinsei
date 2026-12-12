@@ -165,7 +165,17 @@ try{
       await page.evaluate(()=>{const t=document.getElementById('board-menu-toggle');t.click();});
       await page.waitForFunction(()=>document.getElementById('board-menu-panel').open);await settled(page);
       await back(page,'board-menu-panel');
-      assert.equal(await page.evaluate(()=>scrollY),y,label+': background scroll position kept');checks++;
+      assert.equal(await page.evaluate(()=>scrollY),y,label+': background scroll position kept (menu, back)');checks++;
+      // A background-locking dialog scrolls the page to 0 before its entry is pushed; the take-back must not restore that 0.
+      for(const how of ['button','back']){
+        await page.evaluate(()=>document.getElementById('board-updates').click());
+        await page.waitForFunction(()=>document.getElementById('information-updates')?.open);await settled(page);
+        assert.equal(await page.evaluate(()=>scrollY),0,label+': the background lock is in place');
+        if(how==='back')await back(page,'information-updates');
+        else{await page.locator('#information-updates button').first().click();await page.waitForFunction(()=>!document.getElementById('information-updates').open);await settled(page);}
+        assert.equal(await page.evaluate(()=>scrollY),y,`${label}: background scroll position kept (locking dialog, ${how})`);
+        assert.equal(await page.evaluate(()=>history.scrollRestoration),'auto',`${label}: scroll restoration is automatic again (${how})`);checks++;
+      }
     }
     await context.close();
   }
