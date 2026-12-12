@@ -34,10 +34,10 @@
 ## 3. 待決事項
 
 1. **C 的前提。** 依入口及輸出類別，以相同受測 SHA、基準 SHA、seed、執行參數與環境（含 Node／瀏覽器版本）實測重產，事先定義並核對必要內容是否一致。測試 PASS 或原件未被測試讀取，不能單獨證明可重產；未驗證的輸出先保留原件，正式指定原件仍按既有規則保存。
-2. **B 超過 64 MiB。** 最大單檔約 237.88 MiB（`full-power-pitching` 生涯 JSON，保存缺口 :89），48 檔超過 64 MiB（:88）。這些數字來自 Windows 1.12.0 B Full，已過期；Linux CI 實測見 §4-2。失敗時需另定：分段、另一儲存通道，或提高上限（上限不可由 CLI 調高，:44）。
+2. **B 超過 64 MiB。** 最大單檔約 237.88 MiB（`full-power-pitching` 生涯 JSON，保存缺口 :89），48 檔超過 64 MiB（:88）。這些數字來自 Windows 1.12.0 B Full，已過期；Linux CI 實測見 §4-2。失敗時需另定：分段、另一儲存通道，或提高上限（上限不可由 CLI 調高，:44）。Linux CI 失敗 run 實測（§5-7）：run 48348998723 batch 2 有 14 檔超過 64 MiB（72.12～239.18 MiB），bundle 只記索引，原件完整保存在 `failure-tmp-2` artifact，SHA-256 與 index 一致；依使用者決定（2026-12-12），以 `failure-tmp` artifact 作為另一儲存通道，不分段、不提高上限。
 3. **入口→目錄對照的來源。** 附錄由程式碼掃描得出，若要讓 collector 依此縮小保存範圍，對照應改由 manifest 宣告（例如各入口的輸出目錄欄位），並以測試確認每個入口實際寫入的位置與宣告一致。這是測試基盤變更，需另行核准。
 4. **§1-3 (b)、(c) 的位置。** (b) 的 5 個目錄與 (c) 的 `test-results/<name>` 不在 CI 上傳範圍。若 B 需要它們，應先決定改輸出位置（測試變更）或擴大 glob（workflow 變更，需核准）。Linux CI 失敗 run 中，失敗入口的原件因此未上傳，見 §4-3。
-5. **Linux 實測。** 已以既有 CI artifact 離線量測 PRIVATE_PATH、容量與下載／還原（§4）；collector 已接入 Full（PR-4），成功路徑於 [Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251) 實測通過（§5-6）；CI 上的失敗路徑仍為 NOT_RUN。
+5. **Linux 實測。** 已以既有 CI artifact 離線量測 PRIVATE_PATH、容量與下載／還原（§4）；collector 已接入 Full（PR-4），成功路徑於 [Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251) 實測通過（§5-6）；CI 上的失敗路徑已以 2 次自然失敗的 Full（4 個失敗 batch）實測，見 §5-7。
 
 ## 4. Linux CI 既有 artifact 實測（2026-11-28）
 
@@ -159,6 +159,25 @@
   - 下載後以 `collect-ci-evidence.mjs` 在本機（macOS）逐一 `--verify`、`--restore`：8 個皆 `DECLARED_EVIDENCE_COMPLETE`／integrity PASS、`RESTORED_DECLARED_EVIDENCE`，結束碼 0；必須檔案全數保留（batch 1～8：24／34／23／29／29／25／26／27），`problemCounts` 為空，未出現 `PRIVATE_PATH`、`FILE_LIMIT`、`UNREVIEWED_BINARY`、`EVIDENCE_BLOCKED`；`tmpAttribution` 皆為 `NOT_APPLICABLE_NO_FAILURE`。
   - 未驗證：本次 Full 全數通過，CI 上的失敗路徑（`NARROWED`、tmp 原件、非一般檔案時無 bundle）仍為 NOT_RUN，等自然發生的失敗時再確認。
 - 分類 R2（共通測試基盤＋workflow），不升版本。
+
+### 5-7. CI 失敗路徑實測（2026-12-12，只讀既有 artifact，未改程式、未重跑 Full）
+
+- **對象**：PR-4 接入後自然失敗的 2 次 Full。run 48348998723（`c930f694bfc36ffc1b5313114c71ad14a3fb45e4`，2.8.0，batch 2、4、8 FAIL）與 run 48910450062（`361ccece6b79f047fae55385e83306b2fdb7122a`，2.10.0，batch 8 FAIL）。環境為 Linux、Node v24.15.0、Chromium 151.0.7922.34、Playwright 1.62.1。兩個 SHA 與驗證時 dev 的 `scripts/collect-ci-evidence.mjs` 為同一 blob（`37fd09e`）。
+- **下載**：以瀏覽器下載失敗 batch 的 `evidence-N`、`failure-tmp-N`，以及 run 48348998723 的 `batch-2`、run 48910450062 的 `batch-8`，共 11 個 zip，SHA-256 皆與 GitHub API 的 `digest` 一致。artifact 保留至 2026-12-23（48348998723）、2026-12-26（48910450062），之後只剩本記錄。
+- **結果**（`--verify`；「只記索引」指 bundle 內 `storage: INDEX_ONLY`）：
+
+  | run／batch | 必須 | bundle 保存 | 必須但只記索引 | PASS 入口 tmp 只記索引 | `tmpAttribution` |
+  |---|---|---|---|---|---|
+  | 48910450062／8 | 65 | 36 | 29（`UNREVIEWED_BINARY`） | 3 | `NARROWED` |
+  | 48348998723／8 | 53 | 40 | 13（`UNREVIEWED_BINARY`） | 30 | `NARROWED` |
+  | 48348998723／4 | 34 | 28 | 6（`UNREVIEWED_BINARY`） | 221 | `NARROWED` |
+  | 48348998723／2 | 179 | 81 | 98（`UNREVIEWED_BINARY` 84、`FILE_LIMIT` 14） | 3 | `NARROWED` |
+
+  - 4 個 bundle 皆產生（未遇到非一般檔案）、integrity PASS，無 `PRIVATE_PATH`；log、summary、JSON 等文字原件皆保存在 bundle 內。
+  - 4 個 bundle 的狀態皆為 `EVIDENCE_BLOCKED`：必須保存的 PNG 未經審核，batch 2 另有 14 個生涯 JSON 超過 64 MiB（`tmp/international-personal-stats/`，72.12～239.18 MiB）。CI log（job 150424338139、148464231823）顯示 collector `Process completed with exit code 2`，因 `continue-on-error` 步驟結論為 success，不影響 batch 判定（與 §5-6 設計一致）。
+  - 只記索引的 146 個必須原件（PNG 132、大檔 14）全部在同 run 的 `failure-tmp-N`（PR-1，77 個）或 `batch-N`（`yakyujinsei-*`，69 個）artifact 中找到，SHA-256 與 index 一致。
+  - `--restore` 對 4 個 bundle 皆拒絕（exit 2），只記索引的檔案無法由 bundle 還原。
+- **使用者決定（2026-12-12，對話中）**：接受現況，不改 collector。失敗 run 的原件保存方式為：bundle 保存 index 與文字原件；PNG 與超過 64 MiB 的檔案由 `failure-tmp-N`／`batch-N` artifact 保存，以 index 的 SHA-256 對照。還原失敗 run 時，先 `--verify` bundle，再從上述 artifact 取出原件並核對 SHA-256。
 
 ## 附錄：入口 → 輸出位置 → 內容
 
