@@ -38,7 +38,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 第2節仍有 **9項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 第2節仍有 **11項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -80,12 +80,9 @@
   - 完成條件：先批准門檻與判定規格，再授權實作及驗證。目前不設門檻、不抽選、不加效果。
   - 依據：[批准範圍](tasks/HOF_JERSEY_APPROVED_SPEC.md)；code owner決定A維持保留（PR #142，2026-11-28）：[待決事項B](tasks/CODE_OWNER_DECISIONS_2026-11-28B.md) §3。日後若重啟，另案決定同球團一軍年資算法、判定依據及欠番是否影響選號。
 
-### 2.5 測試環境與證據保存（1項）
+### 2.5 測試環境與證據保存（0項）
 
-- [ ] **D2-CI-ARTIFACT-01** — `ARTIFACT_COVERAGE_BLOCKED`。
-  - 剩餘：bounded collector已接入Full（PR #167），但CI上的失敗路徑未實測；原始S／RNG／Decision／Receipt的安全封存與可還原保證未完成。這是證據保存缺口，不代表Full漏測或功能驗收失敗。必須保存原件清單已由PR #145併入dev（`067be5d`，基準`3885d83`），使用者核准（2026-12-05，對話中）；待決事項見該檔§3（C類可重產實測、B類超過64 MiB、入口→目錄對照改由manifest宣告、(b)／(c)輸出位置不在上傳glob、Linux實測）。Linux實測已以既有CI artifact（Full #293、Tests #319）離線完成（該檔§4，2026-11-28）：PRIVATE_PATH／敏感內容0筆；超過64 MiB 11檔、最大182.08 MiB；#293的7個FAIL入口中4個的原件因(b)／(c)位置未上傳，只剩log；collector在真實CI上執行仍為NOT_RUN。§3-3／§3-4的方向已由使用者核准（失敗時才上傳(b)／(c)原件、runner記錄`tmpOutputs`、兩個PR各跑一次Full），實作計畫與job逾時的實測見該檔§5。PR-1（失敗／取消時上傳tmp原件，(c) 9入口改寫入`os.tmpdir()`）已於`ci/d2-failure-tmp-upload`實作，本機check-workflow與負向控制、Quick 120 PASS（該檔§5-3末）；GitHub手動Full [Tests #324](https://github.com/tt-chin/yakyujinsei/actions/runs/46149315772)於`16e10be`為152 PASS（attempt 2；attempt 1因已刪分支使4個歷史基準無法到達而FAIL，已推送`fixture/*` tag修復）；§5-1失敗路徑驗證以[Tests #326](https://github.com/tt-chin/yakyujinsei/actions/runs/46155001491)（暫時分支，故意讓`design-tokens-03-e2e`失敗）完成：只有失敗batch產生`failure-tmp-5`，含失敗入口及同batch (b)／(c)原件，不含已上傳的`yakyujinsei-*`（該檔§5-3末）。[Tests #328](https://github.com/tt-chin/yakyujinsei/actions/runs/46163602277)補驗：下載的`design-tokens-03-copy-control/summary.json`與上傳前SHA-256一致，原件一致性驗收通過（見§5-3）。PR-2（runner記錄`tmpOutputs`）已於`ci/d2-runner-tmp-outputs`實作，本機`test-runner.test`與4個負向控制、Quick 120 PASS（該檔§5-4末）；GitHub手動Full [Tests #332](https://github.com/tt-chin/yakyujinsei/actions/runs/46249115414)於`02f8ea4`為152 PASS（全8 batch與aggregate成功，無failure-tmp artifact），batch 8 summary的22個入口都有`tmpOutputs`（Linux）。PR-3（collector以`--narrow-tmp`明示時，依runner名稱＋時間歸屬縮小失敗run的tmp必須範圍；runner另記`startedAtMs`／`endedAtMs`）已於`ci/d2-collector-narrow-tmp`實作，本機collector 66 PASS與負向控制（該檔§5-5），已由PR #156併入dev（`fcdbe9a`）；PR-3的runner改動已包含在`b1934bb`（PR #165分支，非PR-3專用）的GitHub手動Full run 47502390079（168/168 PASS）中。PR-4（collector接入Full的`full-batch`：`always()`、`--narrow-tmp`、`continue-on-error`、步驟逾時10分鐘，不影響batch判定）已於`ci/d2-collector-wiring`實作，本機check-workflow、collector 66 PASS與負向控制通過（該檔§5-6）；已知限制：tmp有非一般檔案時collector不產生bundle（使用者決定不在本PR處理）。已由PR #167併入dev（`5c2b18c`）。GitHub手動Full [Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251)（`88d6465`，166/166 PASS）：8個batch的evidence artifact皆產生，collector每batch 0～2秒；下載後`--verify`／`--restore`皆通過，無PRIVATE_PATH／FILE_LIMIT／UNREVIEWED_BINARY（該檔§5-6）。CI上的失敗路徑仍為NOT_RUN。
-  - 完成條件：先起草必須保存的原件清單（A案，使用者核准，2026-11-28；文件，不改workflow），再確認容量與敏感路徑處理，接入並完成真實CI下載／還原驗證；不可用summary／log或hash代替原件。不得僅為本項重跑Full或刪除舊證據。
-  - 依據：[保存缺口](docs/reviews/D2_G9_CI_EVIDENCE_ACCEPTANCE.md)、[分批限制](docs/reviews/LINUX_CI_FULL_1130_STABILITY_ACCEPTANCE.md)；[開發端決定](tasks/DEV_DECISIONS_2026-11-28.md) §2、[原件清單草案](tasks/D2_CI_MUST_PRESERVE_LIST.md)。
+- D2-CI-ARTIFACT-01已依使用者決定A結案（2026-12-12），見§3。
 
 ### 2.6 版面改版（3項）
 
@@ -112,7 +109,29 @@
   - 完成條件：先提出實作計畫（分批與檔案範圍）經使用者核准；屬R2、MINOR（依合併順序採番）。收合改為可聚焦按鈕（`aria-expanded`、鍵盤、讀屏、reduced motion），320px與大字級不截字；★標籤與類別徽章並排驗收；記錄新字型載入方式與失敗備援；共有画像改canvas繪製並在繪製前確保字型已載入；4主題對比度規則全數通過；本機相關測試與Quick、PC／320／390px與大字級；Preview補驗☰選單、表示設定、確認對話框及iPhone Safari／Android Chrome觸控；更新`CURRENT_SPEC.md`的版面與字體規定。
   - 依據：[提案](tasks/LAYOUT_COMBO_POC.md) §7（決定）、§10.4（收合實測）、§10.6（已知問題）、§10.7（追加決定）。
 
+### 2.7 品質工程（3項）
+
+依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08）登記。C～H未決定，不登記。
+
+- [ ] **QA-REPLAY-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案A：選擇序列重現）。
+  - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
+  - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
+  - 第一階段計畫草案：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，待使用者核准Q1～Q3）。
+  - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
+
+- [ ] **QA-FUZZ-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
+  - code owner決定：先放在手動Audit，不加入Quick。
+  - 待決：案例數與執行時間上限；invariants逐條以`CURRENT_SPEC.md`確認。失敗輸出沿用QA-REPLAY-01的序列格式，排在其後。
+  - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 B。
+
+- [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
+  - I-1 #4頂部收合已由UI-LAYOUT-COMBO-01第一批實作（2.8.0，PR #177），驗收依該項。
+  - 待決：code owner留言「I-1優先」，但未逐項決定I-1其餘#1～#3、#5～#8（縮放限制、最小12px、44px觸控目標、返回手勢、`theme-color`、manifest、`#log`讀屏）的範圍與順序。I-2中斷續玩屬R3，接在QA-REPLAY-01之後。
+  - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 I、附錄A。
+
 ## 3. 文件與歷史索引
+
+- 2026-12-12結案：**D2-CI-ARTIFACT-01**（證據保存）。bounded collector已接入Full（PR #167）：成功路徑經[Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251)下載、`--verify`、`--restore`通過；失敗路徑以自然發生的失敗（Full run 48348998723 batch 2／4／8、run 48910450062 batch 8）實測，collector皆執行、`NARROWED`有效，但4個bundle皆為`EVIDENCE_BLOCKED`（PNG 132檔未審查、超過64 MiB的生涯JSON 14檔）。使用者決定A：失敗時原件以`failure-tmp-N`與`batch-N` artifact為準，collector不改；已確認4個bundle共331個必須檔全部可由原件artifact取得且SHA-256一致。剩餘限制：artifact保留14天、Re-run過的run其API只列出最後一次attempt的artifact、非一般檔案時不產生bundle未在CI發生。詳見[原件清單](tasks/D2_CI_MUST_PRESERVE_LIST.md) §5-6、§5-7。
 
 - 2026-12-04結案：**UI-DICE-ALLOC-01**。配點視覺、讀屏及鍵盤／滑鼠預覽補正經 [PR #160](https://github.com/tt-chin/yakyujinsei/pull/160)（`bb1eabb`）及 [PR #161](https://github.com/tt-chin/yakyujinsei/pull/161)（`d2645a2`）併入dev；2.3.6統合版通過手動Full #348，使用者回報實機驗收完成。原始驗證與完成條件見[結案前記錄](https://github.com/tt-chin/yakyujinsei/blob/3a8ddac370bdc92ab8f362123e6127ec36bd59b0/BACKLOG.md#26-配點畫面視覺改善1項)。
 

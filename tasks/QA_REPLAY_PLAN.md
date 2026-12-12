@@ -1,0 +1,66 @@
+# QA-REPLAY-01 第一階段計畫：選擇序列重播驗證（草案，2026-12-12）
+
+**本文件只是計畫草案，經使用者核准後才實作。** 依據：[品質工程提案](GAME_QUALITY_PROPOSAL.md) §3 A、PR #176 code owner 留言（2026-12-08）、BACKLOG §2.7。位置以 `feat/layout-combo-batch3`（2.10.0，dev 加上 PR #179／#180）讀碼為準；與 `dev` `5a86e27` 未逐檔比對。
+
+## 1. 目的與範圍
+
+- 目的：確認「seed＋起始輸入＋選擇序列」能以正式引擎重播出同一生涯：最終 `S` 逐欄一致（含 `rngState`），抽籤次數與順序不變。這是 I-2（中斷續玩）與序列寫入存檔（R3）的前提。
+- 本階段**只改測試端**：不改 `docs/`、不改存檔格式、不加錯誤擷取、不改不具合報告。產品行為與 RNG 不變，不升版本。
+- 不在本階段：序列寫入存檔、`window.onerror` 擷取、報告附帶序列（這三項依本階段結果另案決定）。
+
+## 2. 讀碼事實（計畫的前提）
+
+| # | 事實 | 位置 |
+|---|---|---|
+| F1 | 年度與選單的選擇都經 `choose(title,opts)` → `ChoicePrompt.choose`，按鈕依索引 `i` 綁定 `o.f`；沒有對外公開的單一 API | `engine/game.js:183`、`ui/choice-prompt.js:25-33` |
+| F2 | 不經 `choose` 的輸入：配點 `allocUI`（以能力鍵 `dataset.abilityKey` 識別，骰子依序套用）、背番号對話框 `chooseJerseyNumber`、確認對話框 `confirmAction`、開局的守位／姓名／seed | `engine/player-ability.js:17,37,41`、`ui/jersey-dialog.js:7`、`ui/confirmation-dialog.js:6`、`career-entry.js:14` |
+| F3 | `S` 為 `game.js` 模組私有；測試以伺服器在 `game.js` 後附加 hook 讀取。`careerRng.onDraw` 只收到抽籤值 | `engine/game.js:124,256-258`、`engine/rng.js`、`tests/support/rng-instrument.mjs:3` |
+| F4 | `retirement-hof-pilot.mjs` 已記錄所走的選擇（`{year,level,choice: abilityKey\|\|innerText}`）並比較 `finalStateDigest`，但重播是「同程式＋同策略再跑一次」，不是依序列重播 | `tests/retirement-hof-pilot.mjs` |
+| F5 | 年初存檔保存完整 `S`（含 `name`、`seed`、`rngState`），不含選擇記錄；上限 2 MiB | `engine/browser-save-codec.js:8-10` |
+| F6 | 空白姓名時 `generatePlayerName()` 使用另一個亂數來源，不經 `careerRng` | `engine/game.js:248`、`data/player-names.js:12` |
+
+## 3. 設計
+
+**3-1. 序列格式（`tests/support/replay.mjs`）**
+
+```json
+{"format":"yakyujinsei-choice-sequence","schemaVersion":1,"gameVersion":"2.10.0",
+ "start":{"seed":"…","pos":"P","name":"…"},
+ "steps":[{"n":0,"year":2030,"kind":"CHOICE","index":1,"label":"…"},
+          {"n":1,"year":2030,"kind":"ALLOC","abilityKey":"pow"},
+          {"n":2,"year":2030,"kind":"ALLOC_CONFIRM"},
+          {"n":3,"year":2031,"kind":"JERSEY","value":"18"},
+          {"n":4,"year":2031,"kind":"CONFIRM","value":true}],
+ "checkpoints":[{"year":2030,"rngState":123,"draws":456}]}
+```
+
+- 姓名一律明示輸入固定測試名（F6 的另一個亂數來源不參與）。
+- `label` 只用於偵測分歧，重播以 `index`／`abilityKey`／`value` 執行。
+- `checkpoints` 於每年開始時記錄，讓分歧定位到年份。
+
+**3-2. 記錄**：沿用 pilot 的作法（Playwright＋本機伺服器＋`instrumentRng`＋附加 hook）。驅動程式本身就知道自己按了什麼，所以在驅動端記錄，不在產品程式加 hook：`#act` 選項按鈕的索引與文字、配點列的能力鍵、確定鍵、背番号對話框與確認對話框的值。策略沿用 pilot 的 `balanced-stay`。
+
+**3-3. 重播**：新開頁面，同 seed／守位／姓名開局，依序執行每一步，不使用策略。每步前確認畫面種類與 `label` 一致；不一致或序列用盡但生涯未結束時，以 `REPLAY_DIVERGED`（附步數、年份、預期與實際）或 `REPLAY_SEQUENCE_EXHAUSTED` 失敗，不臆測。
+
+**3-4. 比對**：生涯結束（`endGame` 前快照，同 pilot）時比對：`S` 的正規化 JSON 完全一致、`rngState` 一致、`__rngCalls` 一致、每年 checkpoint 一致。另比對記錄端與重播端的抽籤值序列（`onDraw` 收到的值）逐一相同。
+
+**3-5. 案例**：投手、野手各 1 條完整生涯（建議 `probe33-1`（野手，已知會到 PRO）與 pilot 的投手 seed；實際 seed 在實作時確認會走到 NPB 一軍並引退）。
+
+**3-6. 負向控制（本機，不 commit）**：(1) 改序列中一步的 `index` → `REPLAY_DIVERGED`；(2) 刪掉最後幾步 → `REPLAY_SEQUENCE_EXHAUSTED`；(3) 重播端多抽一次亂數（附加 hook 呼叫 `R()`）→ checkpoint／`rngState` 比對 FAIL；(4) 記錄端漏記配點確定 → FAIL。
+
+## 4. 檔案與分類
+
+- 新增：`tests/support/replay.mjs`（格式、驗證、記錄／重播的頁面輔助）、`tests/qa-replay-e2e.mjs`（入口）。
+- 修改：`scripts/test-manifest.mjs`（登記入口）。不改 `docs/`、workflow。
+- 分類：R2（測試基盤，新增入口）；產品程式不變，不升版本。
+
+## 5. 驗證
+
+- 本機：新入口在 Brave 執行 PASS；§3-6 負向控制 4 項皆 FAIL；`scripts/test.mjs list` 顯示新入口；Quick（manifest 變更影響 `ci-full-batches.test` 等）。
+- 若入口加入 Full（見 Q1），Full 的批次會改變，需要 GitHub 手動 Full（使用者執行）。
+
+## 6. 待決（請使用者決定）
+
+- **Q1 執行模式**：(a) 只放 `audit`（建議；與 QA-FUZZ-01 一致，不增加 Full 時間，不需 Full）；(b) `full`＋`audit`。
+- **Q2 年初存檔＋當年序列**：code owner 提到「只保留當年序列需搭配年初存檔」。(a) 第一階段只驗從開局重播，年初存檔版在 I-2 設計時再驗（建議）；(b) 第一階段一併驗證：從某年的年初存檔讀檔後，以當年序列重播到年末，`S` 與完整重播一致。
+- **Q3 案例數**：投手、野手各 1 條（建議）或更多。
