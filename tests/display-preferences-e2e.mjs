@@ -110,7 +110,7 @@ try{
   await checkName('after-fill');
   await page.locator('[data-open-preferences]').first().click();
   await checkName('dialog-open');
-  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large'])for(const density of ['standard','compact']){
+  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large','xlarge'])for(const density of ['standard','compact']){
     for(const [key,value] of Object.entries({theme,fontSize,density})){await page.evaluate(stage=>window.__displayNameProbe.stage=stage,'change '+key+'='+value);await page.locator('[name="'+key+'"][value="'+value+'"]').check();await checkName('after '+key+'='+value);}combinations++;
     for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[560,800],[1280,800]]){
       await page.evaluate(stage=>window.__displayNameProbe.stage=stage,'resize '+width+'x'+height);await page.setViewportSize({width,height});await checkName('viewport '+width+'x'+height);const size=await fits(page);assert.ok(size.width<=width,`${theme}/${fontSize}/${density} overflow ${JSON.stringify(size)}`);assert.ok(size.dialog<=size.dialogClient+1,'dialog overflow');
@@ -143,7 +143,7 @@ try{
   await page.locator('#act .abrow[aria-disabled="false"]').first().focus();await page.keyboard.press('Enter');
   await page.waitForFunction(markup=>document.querySelector('#act').innerHTML!==markup,trainingMarkup,{timeout:5000}).catch(e=>{if(e.name!=='TimeoutError')throw e;});
   assert.notEqual(await page.locator('#act').evaluate(el=>el.innerHTML),trainingMarkup,'retained row listener works');
-  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large'])for(const density of ['standard','compact']){
+  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large','xlarge'])for(const density of ['standard','compact']){
     await openBoardAction(page,'board-preferences');await setPreferences(page,theme,fontSize,density);await page.keyboard.press('Escape');
     for(const [view,tabs] of [['home',[]],['player',['ability','traits']],['career',['stats','achievements','contract','yearly']]]){
       await page.locator(`[data-main-view="${view}"]`).click();

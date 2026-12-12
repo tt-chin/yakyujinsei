@@ -11,11 +11,11 @@
 #act .btn small{line-height:1.6}
 #act[data-decision-kind="CHOICE"]{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:min-content;align-content:start;gap:var(--space-xs)}
 #act[data-decision-kind="CHOICE"]>.title{grid-column:1 / -1;font-size:var(--fs-3xl);letter-spacing:0;overflow-wrap:anywhere}
-#act[data-decision-kind="CHOICE"]>.btn{margin:0;height:auto;min-height:min-content;line-height:1.6;overflow-wrap:anywhere}
+#act[data-decision-kind="CHOICE"]>.btn{margin:0;height:auto;min-height:44px;line-height:1.6;overflow-wrap:anywhere}
 #act[data-event-choice="true"]>.btn.main{background:var(--panel2);border-color:var(--control-edge);color:var(--chalk)}
 #act.collapsed{display:none!important}
 .card[data-reader-card]>h4{font-size:var(--fs-3xl);line-height:1.5;letter-spacing:0;overflow-wrap:anywhere}
-[data-reader-details]>summary,[data-event-calculation]>summary{cursor:pointer;color:var(--dim);font-size:var(--fs-sm);padding-block:var(--space-3xs)}
+[data-reader-details]>summary,[data-event-calculation]>summary{cursor:pointer;color:var(--dim);font-size:var(--fs-sm);position:relative;min-height:44px;padding-block:var(--space-md);margin-block:calc(var(--space-3xs) - var(--space-md))}
 [data-reader-body]{overflow-wrap:anywhere}
 [data-reader-selection],[data-event-selection]{margin-top:var(--space-xs);font-weight:700}
 [data-event-description]{margin:var(--space-xs) 0}

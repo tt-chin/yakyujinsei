@@ -4,11 +4,13 @@
   --font-display:'Dela Gothic One',var(--sans);--font-board:'DotGothic16',var(--mono);--board-separator-width:0px;
   --team-label-bg:#ffffff;--team-label-white-text:#000000;--team-dot-white:#cccccc;--team-label-shadow:rgba(0,0,0,0.4);--team-dot-shadow:rgba(0,0,0,0.2);
   --radius-xs:4px;--radius-sm:6px;--radius-md:8px;--radius-lg:10px;--radius-xl:14px;--radius-round:50%;
-  --fs-3xs:calc(8px * var(--font-scale,1));--fs-2xs:calc(10px * var(--font-scale,1));--fs-xs:calc(11px * var(--font-scale,1));--fs-sm:calc(12px * var(--font-scale,1));--fs-md:calc(13px * var(--font-scale,1));--fs-lg:calc(14px * var(--font-scale,1));--fs-xl:calc(15px * var(--font-scale,1));--fs-2xl:calc(16px * var(--font-scale,1));--fs-3xl:calc(18px * var(--font-scale,1));--fs-4xl:calc(20px * var(--font-scale,1));--fs-5xl:calc(24px * var(--font-scale,1));--fs-6xl:calc(28px * var(--font-scale,1));--fs-7xl:calc(34px * var(--font-scale,1));
+  --font-min:0px;--fs-3xs:max(var(--font-min),calc(8px * var(--font-scale,1)));--fs-2xs:max(var(--font-min),calc(10px * var(--font-scale,1)));--fs-xs:max(var(--font-min),calc(11px * var(--font-scale,1)));--fs-sm:max(var(--font-min),calc(12px * var(--font-scale,1)));--fs-md:max(var(--font-min),calc(13px * var(--font-scale,1)));--fs-lg:max(var(--font-min),calc(14px * var(--font-scale,1)));--fs-xl:max(var(--font-min),calc(15px * var(--font-scale,1)));--fs-2xl:max(var(--font-min),calc(16px * var(--font-scale,1)));--fs-3xl:max(var(--font-min),calc(18px * var(--font-scale,1)));--fs-4xl:max(var(--font-min),calc(20px * var(--font-scale,1)));--fs-5xl:max(var(--font-min),calc(24px * var(--font-scale,1)));--fs-6xl:max(var(--font-min),calc(28px * var(--font-scale,1)));--fs-7xl:max(var(--font-min),calc(34px * var(--font-scale,1)));
   --space-4xs:2px;--space-3xs:4px;--space-2xs:6px;--space-xs:8px;--space-sm:10px;--space-md:12px;--space-lg:16px;--space-xl:20px;--space-2xl:24px;--space-3xl:32px;--space-4xl:40px;--space-5xl:60px;
   --shadow-overlay:0 16px 48px var(--shadow-color);--shadow-board:0 6px 18px var(--board-shadow);--shadow-nav:0 4px 10px var(--nav-shadow);--shadow-popover:0 12px 32px var(--shadow-color);
   --shadow-glow:0 0 8px var(--amber);--shadow-team-badge:0 2px 4px var(--team-label-shadow);--shadow-team-dot:0 0 2px var(--team-dot-shadow);--shadow-die:inset 0 -3px 0 var(--dice-shadow);--shadow-current:inset 0 -2px 0 var(--amber);
 }
+/* UX-MOBILE-01 I-1 #2: the mobile layout (same split as board-layout.css) keeps every font token (and <small> without its own size) at 12px or more, at every font size setting. */
+@media(max-width:1099px),(max-height:699px){:root{--font-min:12px}small{font-size:max(var(--font-min),calc(1em / 1.2))}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--bg);color:var(--chalk);font-family:var(--sans);font-size:var(--fs-xl);line-height:1.6;
@@ -174,10 +176,10 @@ body.salary-detail-open{overflow:hidden}
 /* UI-DESIGN-TOKENS-06: former inline layout values (values unchanged). */
 #app-version{margin-left:var(--space-xs);font-family:monospace;font-size:var(--fs-xs);font-weight:500;letter-spacing:.04em;color:var(--dim);white-space:nowrap;vertical-align:middle}
 #btn-start{margin-top:var(--space-2xl)}
-#seed-show{width:120px;border:1px solid;border-radius:var(--radius-sm);padding:var(--space-4xs) var(--space-2xs);font-family:inherit;font-size:var(--fs-sm);text-align:center}
-#seed-re{color:var(--blue)}
+#seed-show{width:120px;min-height:44px;border:1px solid;border-radius:var(--radius-sm);padding:var(--space-4xs) var(--space-2xs);font-family:inherit;font-size:var(--fs-sm);text-align:center}
+#seed-re{display:inline-flex;align-items:center;min-height:44px;color:var(--blue)}
 .home-credit{text-align:center;margin-top:var(--space-xl);color:var(--dim);font-size:var(--fs-sm)}
-.home-credit a{color:var(--amber);text-decoration:none}
+.home-credit a{display:inline-flex;align-items:center;min-height:44px;color:var(--amber);text-decoration:none}
 #bd-tj{color:var(--dim);font-size:var(--fs-xs);margin-left:var(--space-2xs);white-space:nowrap}
 .card p.retire-league{margin-top:var(--space-xs)}
 table.fin .cell-nowrap{white-space:nowrap}

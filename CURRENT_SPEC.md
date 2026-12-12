@@ -1,8 +1,18 @@
-# 現行規格（v2.11.0）
+# 現行規格（v2.12.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.12.0 最小字級・特大・44pxの操作対象（UX-MOBILE-01 I-1 第2批）
+
+スマートフォン用レイアウトと同じ判定`@media(max-width:1099px),(max-height:699px)`では`--font-min`を12pxとし、13段階の文字サイズトークンはすべて`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`で12px未満にならない（「小さめ」を含む全設定）。それ以外の画面では`--font-min`は0pxで、各トークンは従来の値。トークン以外で12px未満になり得た箇所も同じ判定で下限を持つ：自前の文字サイズを持たない`<small>`（能力行の上限値、年俸明細の支払済み／予定、来季年俸決定カードなど。同じmedia内で`small{font-size:max(var(--font-min),calc(1em / 1.2))}`）、メニューの「別タブ」（`max(var(--font-min),.85em)`）。セーブ表示`#save-live`は全画面幅で`var(--fs-xs)`（PCでも文字サイズ設定に従う）。下限を保証する幅は320px以上で、記分板の数値`.bd-cell b`（`clamp(10px,3.8vw,var(--fs-lg))`）はそれより狭い画面では12px未満になり得る。例外：投手の4欄記分板の年俸・TJゲージは極端な値（例：100.0 / 100）が320pxで収まるよう`clamp(10px,2.8vw,var(--fs-lg))`のまま（約429px未満で12px未満）。重要イベントの★ラベル（`.6em`）は図示として対象外で、文字「重要」は読み上げ専用のまま。390px・標準で記分板を展開した時の内容領域は53%以上（従来54%以上。小見出しの12px化による承認済みの変更）。
+
+文字サイズに`xlarge`＝特大（1.30）を追加する（表示設定の4番目、遊び方ページも同じ保存値に従う）。
+
+高さ44px以上にする操作対象（画面幅によらない。PCでもこれらは高くなる）：「タイトルへ」`#save-live button`、イベントカードの`[data-reader-details]>summary`・`[data-event-calculation]>summary`（`min-height:44px`、上下paddingを`--space-md`とし、負のmargin `calc(var(--space-3xs) - var(--space-md))`で元の位置を保つ。重なる下側の本文より手前に置くため`position:relative`）、`#seed-show`、`#seed-re`と`.home-credit a`（`inline-flex`）、共有ダイアログの入力欄、選択型の決定ボタン（`#act[data-decision-kind="CHOICE"]>.btn`、`min-content`から44pxへ）。キャリアの年度別の行見出しは、年・所属の塊の基準幅を`min(12em,calc(100% - 1em - var(--space-xs)))`とし、狭い画面の特大でも▸と同じ行に置く。
+
+ゲーム規則・保存・RNG・共有URLは変更しない。
 
 ## 2.11.0 拡大操作・ブラウザーの色・ホーム画面への追加（UX-MOBILE-01 I-1 第1批）
 
@@ -553,7 +563,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 ## 8. 表示設定（v1.7.0）
 
 - テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード。
-- 文字サイズ：small＝小さめ（0.90）、medium＝標準（1.00）、large＝大きめ（1.15）。各テキストの基準サイズへ一度だけ倍率を掛ける。
+- 文字サイズ：small＝小さめ（0.90）、medium＝標準（1.00）、large＝大きめ（1.15）、xlarge＝特大（1.30、2.12.0）。各テキストの基準サイズへ一度だけ倍率を掛ける。
 - 表示密度：standard＝標準、compact＝コンパクト。余白・間隔だけを縮め、イベント、成功率、リスク、年俸、条件、能力、警告、seedを省略しない。タップ領域は44px以上。狭い画面の操作領域は内部スクロールで本文を完全に隠さない。
 - 保存キーは`yakyujinsei.display.v1`。保存形式は`{schemaVersion:1,theme:'standard',fontSize:'medium',density:'standard'}`。既定値はstandard／medium／standard。
 - schemaVersion不一致・壊れたJSONは全既定値へ、未知の値は該当項目だけ既定値へ戻す。ストレージ取得・保存の例外は捕捉し、タブ内で設定を継続する。保存失敗時だけ設定画面内に「この端末には設定を保存できませんでした。」と表示する。
@@ -561,7 +571,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 - `src/ui/preferences.js`が設定値・検証・保存・ダイアログを所有する。main.jsで設定適用後にengineを読み込む。themes.cssが色変数を所有し、jp-theme.cssは定義を持たない互換入口。base.css／ui-navigation.cssは意味別トークンを参照し、preferences.cssが文字倍率・密度・設定UIを所有する。
 - フォント（1.13.6、2.8.0）：base.cssが`--sans`（本文）・`--mono`（数値・seed）・`--font-display`（選手名・ロゴ、Dela Gothic One）・`--font-board`（ボード数値、DotGothic16）を所有する。各先頭字体はindex.htmlのGoogle Fonts読込（Dela Gothic One 400、DotGothic16 400、Noto Sans JP 400／500／700／900、IBM Plex Mono 500／700）と一致させ、display-preferences.testで検証する。
 - 角丸・影トークン（1.13.6、base.cssの`:root`、全テーマ共通）：`--radius-xs`4px、`--radius-sm`6px、`--radius-md`8px、`--radius-lg`10px、`--radius-xl`14px、`--radius-round`50%。複合値は`var(--radius-lg) var(--radius-lg) 0 0`のように組み合わせる。影は層の用途だけをトークン化し、`--shadow-overlay`（ダイアログ）、`--shadow-board`（記分板）、`--shadow-nav`（ナビ）、`--shadow-popover`（ボードメニュー）とする。単回の0／1／2px角丸は字面値のまま。年俸明細リンク・サイコロ・ボードメニューはそれぞれ`--radius-md`・`--radius-lg`・`--radius-xl`（v1.16.7、UI-DESIGN-TOKENS-08で旧7／9／12pxの部品名トークンを統合）、光彩・inset影・チームラベル影は`--shadow-glow`（ランプ）・`--shadow-team-badge`・`--shadow-team-dot`・`--shadow-die`・`--shadow-current`（選択中タブ）とする（UI-DESIGN-TOKENS-06、値不変）。
-- 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`calc(<px>px * var(--font-scale,1))`。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）と字級設定に従わない`#save-live`の11pxは字面値。姓名入力欄は16px（iOSのフォーカス時拡大を避ける）。
+- 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`（`--font-min`は通常0px、スマートフォン用レイアウトで12px、2.12.0）。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）は字面値（2.12.0以降、スマートフォン用レイアウトでは`.menu-external`の`.85em`と`<small>`に12pxの下限）。`#save-live`は2.12.0から`var(--fs-xs)`。姓名入力欄は16px（iOSのフォーカス時拡大を避ける）。
 - 間隔トークン（v1.16.8、UI-DESIGN-TOKENS-09、base.cssの`:root`）：`--space-4xs`2／`--space-3xs`4／`--space-2xs`6／`--space-xs`8／`--space-sm`10／`--space-md`12／`--space-lg`16／`--space-xl`20／`--space-2xl`24／`--space-3xl`32／`--space-4xl`40／`--space-5xl`60px。px値のmargin・padding・gapは`var(--space-*)`で書き、`--space-scale`は掛けない（コンパクト表示は従来どおり部品トークン`--log-padding`・`--card-*`・`--choice-gap`等で調整）。`0`は字面値。`calc()`・`var()`・`env()`・`auto`・負値を含む宣言は全体を対象外とし、記分板・ログ・年俸明細・開始画面外枠・メインナビ・選手／キャリア画面・能力ガイドの7宣言に14／20／16／18／24px等の字面値が残る。
 - インラインの固定値（UI-DESIGN-TOKENS-06）：index.html・career-retirement.js・share-image.jsの固定版面値はbase.cssの規則（id規則またはclass）に置く。style属性には実行時の値（球団色`--team-color`、負傷強調、`display:none`の表示切替）だけを書く。
 - 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は4テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は4テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。

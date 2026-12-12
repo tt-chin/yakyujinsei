@@ -1,6 +1,14 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.12.0｜2026/12/12",
+    "lines": [
+      "- スマートフォンでは小さな文字を12px以上にして読みやすくしました。",
+      "- 文字サイズに「特大」を追加しました。",
+      "- ボタンやリンクなどを押しやすい大きさにしました。"
+    ]
+  },
+  {
     "title": "2.11.0｜2026/12/12",
     "lines": [
       "- スマートフォンで画面を指で拡大できるようにしました。",
