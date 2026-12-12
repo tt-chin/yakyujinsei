@@ -18,9 +18,12 @@ const rootTokens=Object.fromEntries([...rootBlock.matchAll(/(--[\w-]+):([^;]*);/
 const allCss=Object.values(styles).join('\n'),outsideRoot=allCss.replace(rootBlock,'');
 
 const FS={'--fs-3xs':8,'--fs-2xs':10,'--fs-xs':11,'--fs-sm':12,'--fs-md':13,'--fs-lg':14,'--fs-xl':15,'--fs-2xl':16,'--fs-3xl':18,'--fs-4xl':20,'--fs-5xl':24,'--fs-6xl':28,'--fs-7xl':34};
-test('base.css defines the 13 --fs-* scale tokens as calc(<px>px * var(--font-scale,1))',()=>{
+// UX-MOBILE-01 I-1 batch 2: every token is floored by --font-min (0px by default, 12px in the mobile layout).
+test('base.css defines the 13 --fs-* scale tokens as max(var(--font-min),calc(<px>px * var(--font-scale,1)))',()=>{
   assert.deepEqual(Object.keys(rootTokens).filter(n=>n.startsWith('--fs-')),Object.keys(FS));
-  for(const [name,px] of Object.entries(FS))assert.equal(rootTokens[name],`calc(${px}px * var(--font-scale,1))`,name);
+  for(const [name,px] of Object.entries(FS))assert.equal(rootTokens[name],`max(var(--font-min),calc(${px}px * var(--font-scale,1)))`,name);
+  assert.equal(rootTokens['--font-min'],'0px','desktop floor leaves every token at its scaled size');
+  assert.equal(base.split('@media(max-width:1099px),(max-height:699px){:root{--font-min:12px}').length,2,'one mobile 12px floor, same split as the mobile layout');
   assert.doesNotMatch(allCss,/--fs-\d+(?:-5)?(?![a-z\d])/,'old --fs-<px> name left');
 });
 // 59 former calc() sites plus 5 moved inline 11/12px sizes (scaled before by the preferences.css [style*=] rules),
@@ -46,7 +49,10 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-xs','--fs-xs','--fs-xs','--fs-xs','--fs-sm'],'2.6.0 stat layout: summary table, its header and row labels, estimate note, C2 key label, C2 event heading');
   assert.deepEqual([...styles['board-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-4xl','--fs-2xl','--fs-2xl','--fs-2xl'],'UI-LAYOUT-COMBO-01 batch 1: player name, period numbers, collapse toggle 総合, collapsed name');
   assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-5xl'],'UI-LAYOUT-COMBO-01 batch 2: retirement title');
-  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(styles['stat-layout.css'],'').replace(styles['board-layout.css'],'').replace(styles['note-layout.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)',''));
+  // UX-MOBILE-01 I-1 batch 2: the save message's fixed 11px moved to the shared token; pinned here, outside the 81.
+  const saveLive='#save-live{display:flex;align-items:center;gap:var(--space-xs);font-size:var(--fs-xs);';
+  assert.equal(styles['browser-save.css'].split(saveLive).length,2,'save message uses the shared extra-small token');
+  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(styles['stat-layout.css'],'').replace(styles['board-layout.css'],'').replace(styles['note-layout.css'],'').replace(rule[0],rule[0].replace('font-size:var(--fs-5xl)','')).replace(saveLive,'');
   const header='#bd-grid[data-pitcher="true"] :is(#bd-sal,#bd-tj-gauge){font-size:clamp(10px,2.8vw,var(--fs-lg))}';
   assert.equal(styles['game-shell.css'].split(header).length,2,'one approved responsive four-column font rule');
   const used=[...original.replace(header,header.replace('var(--fs-lg)','')).matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]);
@@ -109,10 +115,15 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   const guide=styles['guide.css'];
   const guideSpacing=[...guide.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]);
   assert.deepEqual(guideSpacing,['--space-lg','--space-xs','--space-xl','--space-3xl','--space-sm','--space-md','--space-sm','--space-sm','--space-sm','--space-sm','--space-lg','--space-lg','--space-xs','--space-lg'],'guide spacing uses the shared tokens');
-  assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs'],'2.6.0 stat layout uses fourteen shared spacing-token sites');
+  assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs'],'2.6.0 stat layout uses fourteen shared spacing-token sites; UX-MOBILE-01 I-1 batch 2 adds the yearly row column gap (15)');
   assert.deepEqual([...styles['board-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-2xl','--space-2xl','--space-2xs','--space-2xs','--space-2xs','--space-2xs','--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-md','--space-sm','--space-xl','--space-xs','--space-xs','--space-xs','--space-xs'],'UI-LAYOUT-COMBO-01 batch 1 uses eighteen shared spacing-token sites');
   assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-lg','--space-lg','--space-sm','--space-sm','--space-sm'],'UI-LAYOUT-COMBO-01 batch 2: card spacing in a year, year heading, pill button and event-choice padding, panel heading rule');
-  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(styles['stat-layout.css'],'').replace(styles['board-layout.css'],'').replace(styles['note-layout.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)',''));
+  // UX-MOBILE-01 I-1 batch 2: the event card summary grows to a 44px hit area, a negative margin keeps its position and
+  // position:relative keeps the overlapped bottom edge tappable;
+  // pinned here and counted as its former single padding site.
+  const summaryHit='[data-reader-details]>summary,[data-event-calculation]>summary{cursor:pointer;color:var(--dim);font-size:var(--fs-sm);position:relative;min-height:44px;padding-block:var(--space-md);margin-block:calc(var(--space-3xs) - var(--space-md))}';
+  assert.equal(styles['decision-presentation.css'].split(summaryHit).length,2,'summary hit area is 44px with an offsetting negative margin');
+  const original=withoutPly01(outsideRoot).replace(guide,'').replace(review,'').replace(styles['fa-market.css'],'').replace(report,'').replace(styles['stat-layout.css'],'').replace(styles['board-layout.css'],'').replace(styles['note-layout.css'],'').replace(rule[0],rule[0].replace('gap:var(--space-xs)','')).replace(summaryHit,summaryHit.replace('padding-block:var(--space-md);margin-block:calc(var(--space-3xs) - var(--space-md))','padding-block:var(--space-3xs)'));
   const used=[...original.matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace);
   assert.doesNotMatch(styles['decision-presentation.css'],/#decision-summary|#decision-question/,'approved removal of summary placeholder styles');
   assert.match(styles['decision-presentation.css'],/#decision-jump\{[^}]*font-size:calc\(var\(--fs-6xl\) \* \.8\)/,'80% arrow uses the shared size token');

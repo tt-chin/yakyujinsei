@@ -60,7 +60,8 @@ try{
     assert.ok(!s.collapsed&&s.hidden&&!s.shown&&s.expanded==='true',label+' top: expanded, toggle hidden '+JSON.stringify(s));
     assert.deepEqual([s.cut,s.overflow],[[],false],label+' top: no cut board text, no page overflow');
     assert.ok(synced(s),label+' top: --board-height and nav follow the board '+JSON.stringify(s));
-    if(width===390&&fontSize==='medium')assert.ok(s.share>=0.54,`${label}: expanded content share ${(s.share*100).toFixed(1)}% >= 54%`);
+    // UX-MOBILE-01 I-1 batch 2 (approved 2026-12-12): the 12px mobile floor makes the board labels taller; 54% -> 53%.
+    if(width===390&&fontSize==='medium')assert.ok(s.share>=0.53,`${label}: expanded content share ${(s.share*100).toFixed(1)}% >= 53%`);
     const expandedHeight=s.height;
     await wheelUntil(p,h=>document.getElementById('board').classList.contains('is-collapsed'));await frames(p);
     s=await look(p);

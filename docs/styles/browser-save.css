@@ -3,6 +3,6 @@
 .browser-save-panel p{margin:var(--space-2xs) 0}
 #start [hidden]{display:none!important}
 .save-actions{display:flex;flex-wrap:wrap;gap:var(--space-xs)}.save-actions .btn{flex:1;min-width:100px}.save-actions [hidden]{display:none}
-#save-live{display:flex;align-items:center;gap:var(--space-xs);font-size:11px;margin-top:var(--space-2xs)}#save-live p{flex:1;min-width:0;overflow-wrap:anywhere}#save-live button{flex:none;padding:var(--space-2xs);background:var(--panel);color:var(--chalk);border:1px solid var(--edge);border-radius:var(--radius-sm);min-height:32px}
+#save-live{display:flex;align-items:center;gap:var(--space-xs);font-size:var(--fs-xs);margin-top:var(--space-2xs)}#save-live p{flex:1;min-width:0;overflow-wrap:anywhere}#save-live button{flex:none;padding:var(--space-2xs);background:var(--panel);color:var(--chalk);border:1px solid var(--edge);border-radius:var(--radius-sm);min-height:44px}
 
 #save-live{flex-wrap:wrap}#save-live button{max-width:100%;overflow-wrap:anywhere}#save-live [hidden]{display:none}

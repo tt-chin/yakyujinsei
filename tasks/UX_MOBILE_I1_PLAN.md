@@ -51,3 +51,20 @@
 - **Q2 特大字級**：採 (a)。(a) 新增「特大」×1.3（建議，同提案）；(b) 不新增，只提高最小字級。
 - **Q3 #5 的範圍**：採 (a)。(a) 只有對話框（建議，影響面小）；(b) 對話框＋分頁切換（返回回到上一分頁）。
 - **Q4 順序**：採第1→2→3→4 批；第4批的實測可在任何時候先做。
+
+## 5. 第2批細部（使用者核准，2026-12-12）
+
+分支 `feat/ux-mobile-i1-batch2`，疊在第1批上並加入 stack #181。R2／MINOR（版號依合併順序，第1批先合併時為 2.12.0）。
+
+**決定（皆採建議）**：
+- 手機範圍沿用版面分界 `(max-width:1099px),(max-height:699px)`（不只看寬度，矮的筆電視窗也視為手機版面）。
+- 手機範圍內各字級（含「小さめ」）都守 12px 下限。實作：`:root` 加 `--font-min:0px`、手機 media 設 12px，13 個 `--fs-*` 全部改為 `max(var(--font-min),calc(Npx * var(--font-scale,1)))`（桌機計算值不變）。「小さめ」只縮小原本較大的字。
+- 疊在第1批上（兩批都改 `preferences.css`／`preferences.js`）。
+
+**#2**：`base.css` 加手機 media query 覆寫上述 4 個 token；`browser-save.css` 的 `#save-live` 固定 `11px` 改用 `var(--fs-xs)`；`preferences.css` 加 `[data-font-size="xlarge"]{--font-scale:1.3}`，`preferences.js` 允許值與標籤加 `xlarge`／「特大」（遊び方頁共用設定）。以 `em` 指定者依瀏覽器實測：`.menu-external`（`.85em`）加下限；`.event-important`（`.6em`）的★是圖示（文字為讀屏專用），排除（使用者決定）。實測另見的未滿 12px：無自身字級的 `<small>`（手機 media 內加下限）。
+
+**#3**：`#save-live button`（「タイトルへ」）`min-height` 32→44px；事件卡 `<summary>` 以 padding 擴大、負 margin 抵銷；`#seed-show` `min-height:44px`。390px 實測另見的未滿 44px 經使用者決定一併處理：選擇型決定按鈕（`min-content`→44px）、`#seed-re`、`.home-credit a`、共有對話框的輸入欄。summary 的負 margin 讓下方本文蓋住下緣，加 `position:relative`。這些規則不限手機，PC 也會變高。320px＋特大的年度別列 ▸ 換行一併修正（`.ui-yearly-who` 的 flex-basis）。
+
+**Quick 後的決定（使用者，2026-12-12）**：投手 4 欄記分板的年俸／TJ 維持 `clamp(10px,2.8vw,…)`（極端值在 320px 放不下 12px），列為例外；`board-collapse-e2e` 的展開內容佔比門檻 54%→53%；12px 下限保證範圍為 320px 以上。
+
+**驗證**：`design-tokens-06`、`display-preferences.test`／`-e2e` 期待值依承認的規格變更更新；新增 E2E（320／390px × 4字級 × 4主題：可見文字 computed ≥12px、上述目標 ≥44px；1280px 桌機字級不變）；截圖確認 320px＋特大的記分板、分頁、能力列、年度表。本機相關測試＋Quick；Full 依 merge gate（GitHub 手動）。
