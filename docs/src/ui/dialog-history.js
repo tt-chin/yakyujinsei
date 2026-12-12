@@ -4,6 +4,7 @@
 // Only native <dialog> elements are tracked (<details> also has an open attribute). No S/persistence/RNG.
 // While dialog entries exist, scroll restoration is manual: a background lock scrolls the page to 0 before the
 // entry is pushed, and the browser would restore that 0 over the dialog's own scroll restore on the way back.
+// WebKit reads the mode after popstate, so 'auto' returns one task later. Nothing else uses scrollRestoration.
 let settle=()=>Promise.resolve();
 
 // Resolves once the history entry of a dialog that has just closed has been taken back,
@@ -13,7 +14,8 @@ export function afterDialogHistory(){return settle();}
 export function initializeDialogHistory({windowRef=window,documentRef=document}={}){
   const history=windowRef.history;
   const open=[];
-  let entries=0,backs=0,pendingBack=null,waiters=[],restoration=null;
+  let entries=0,backs=0,pendingBack=null,waiters=[],manual=false;
+  history.scrollRestoration='auto';
   const idle=()=>backs===0&&pendingBack===null;
   const release=()=>{if(!idle())return;const list=waiters;waiters=[];list.forEach(resolve=>resolve());};
   const track=records=>{
@@ -31,16 +33,20 @@ export function initializeDialogHistory({windowRef=window,documentRef=document}=
   };
   function reconcile(){
     if(backs>0)return;
-    if(entries===0&&open.length>0&&restoration===null){restoration=history.scrollRestoration;history.scrollRestoration='manual';}
+    if(entries===0&&open.length>0){manual=true;history.scrollRestoration='manual';}
     while(entries<open.length){history.pushState({dialogHistory:1},'',windowRef.location.href);entries++;}
     if(entries>open.length&&pendingBack===null)pendingBack=windowRef.setTimeout(goBack,0);
   }
   const observer=new windowRef.MutationObserver(records=>{track(records);reconcile();});
   observer.observe(documentRef.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
-  const restoreScrolling=()=>{if(entries===0&&idle()&&restoration!==null){history.scrollRestoration=restoration;restoration=null;}};
+  const restoreScrolling=()=>{
+    if(!manual||entries!==0||!idle())return;
+    windowRef.setTimeout(()=>{if(manual&&entries===0&&idle()){manual=false;history.scrollRestoration='auto';}},0);
+  };
   windowRef.addEventListener('popstate',()=>{
     if(backs>0){backs--;track(observer.takeRecords());reconcile();restoreScrolling();release();return;}
-    if(!entries)return;
+    // Arriving on an entry left manual by a reload or a forward step: back to automatic one task later.
+    if(!entries){if(history.scrollRestoration==='manual'){manual=true;restoreScrolling();}return;}
     entries--;
     const top=open.at(-1);
     if(top&&top.dispatchEvent(new windowRef.Event('cancel',{cancelable:true}))&&top.open)top.close();

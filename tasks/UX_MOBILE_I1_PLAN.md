@@ -87,7 +87,7 @@
   - `popstate`：對最上層對話框發出可取消的 `cancel` 事件（＝Escape）；未被 `preventDefault()` 時 `close()`。對話框仍開著則重新 push 補回。沒有追蹤中的對話框時不處理。
   - 以其他方式關閉（按鈕、Escape、點背景）：延到下一個 macrotask 判斷。期間另一個對話框已開啟（☰選單接續）則沿用同一筆 history；否則 `history.back()` 退掉多出的一筆，該次 `popstate` 辨識為自己發出的，不關其他對話框。
 - `afterDialogHistory()`：回傳退回完成時 resolve 的 Promise（先以 `takeRecords()` 同步處理未送出的變動；上限1秒）。
-- 捲動復原（Full [Tests #410](https://github.com/tt-chin/yakyujinsei/actions/runs/48983056768) 的 `information-dialog-e2e` FAIL 後追加，使用者核准）：背景鎖定（`position:fixed`）會先把 `scrollY` 變成0，之後才 push，瀏覽器在退回時會把該筆記錄的0覆蓋在對話框自己的 `scrollTo` 之上。有對話框用的 history 時 `history.scrollRestoration='manual'`（第一次 push 前設定），全部退回並處理完 `popstate` 後還原為原值。
+- 捲動復原（Full [Tests #410](https://github.com/tt-chin/yakyujinsei/actions/runs/48983056768) 的 `information-dialog-e2e` FAIL 後追加，使用者核准）：背景鎖定（`position:fixed`）會先把 `scrollY` 變成0，之後才 push，瀏覽器在退回時會把該筆記錄的0覆蓋在對話框自己的 `scrollTo` 之上。有對話框用的 history 時 `history.scrollRestoration='manual'`（第一次 push 前設定），全部退回後在 `popstate` 處理的下一個 task 改回 `'auto'`（reviewer 以 WebKit 實測：WebKit 在 `popstate` 之後才讀模式，同步改回會再被覆蓋為0；Chromium 在之前讀，所以本機與 CI 看不出來）。初始化時設 `'auto'`；`entries` 為0時收到 `popstate` 且模式為 `'manual'`（重新整理或「前進」留下的）也在下一個 task 改回 `'auto'`。
 
 **`confirmation-dialog.js`**（未凍結）：`active.resolve(approved)` 改為 `afterDialogHistory()` 之後。理由：確認「新しく始める」後 `startJapanese` 以 `replaceState` 寫入 `?seed=`、「タイトルへ」改 `location.href`；若早於 `history.back()` 完成，`?seed=` 會寫在即將退掉的那筆上而遺失，或與退回互相競爭。背番号・資訊等關閉後不改 URL，不需改。
 

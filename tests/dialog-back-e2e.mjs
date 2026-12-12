@@ -133,6 +133,13 @@ try{
     await Promise.all([page.waitForURL(base),page.click('#confirmation-ok')]);
     await page.waitForFunction(()=>document.getElementById('start')?.style.display!=='none'&&document.getElementById('board').style.display==='none');checks++;
 
+    // Reload with a dialog open: the entry before it was left manual by the old page; arriving there turns it back to auto.
+    await page.click('.start-information [data-open-preferences]');await page.waitForFunction(()=>document.getElementById('display-preferences')?.open);await settled(page);
+    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.getElementById('start')?.style.display!=='none');await settled(page);
+    await page.evaluate(()=>history.back());await page.waitForTimeout(300);
+    const restored=await page.waitForFunction(()=>history.scrollRestoration==='auto',null,{timeout:2000}).then(()=>true,()=>false);
+    assert(restored,label+': an entry left manual before a reload is automatic again on arrival');checks++;
+
     // Storage unavailable: 「セーブせずに始める」 starts right after the confirmation resolves,
     // so the seed URL depends on the dialog entry being gone first.
     {
@@ -167,14 +174,20 @@ try{
       await back(page,'board-menu-panel');
       assert.equal(await page.evaluate(()=>scrollY),y,label+': background scroll position kept (menu, back)');checks++;
       // A background-locking dialog scrolls the page to 0 before its entry is pushed; the take-back must not restore that 0.
+      // WebKit reads the restoration mode after popstate, so it must still be manual for listeners after ours.
+      await page.evaluate(()=>{window.__modes=[];addEventListener('popstate',()=>window.__modes.push(history.scrollRestoration));});
       for(const how of ['button','back']){
+        await page.evaluate(()=>{window.__modes=[];});
         await page.evaluate(()=>document.getElementById('board-updates').click());
         await page.waitForFunction(()=>document.getElementById('information-updates')?.open);await settled(page);
         assert.equal(await page.evaluate(()=>scrollY),0,label+': the background lock is in place');
         if(how==='back')await back(page,'information-updates');
         else{await page.locator('#information-updates button').first().click();await page.waitForFunction(()=>!document.getElementById('information-updates').open);await settled(page);}
         assert.equal(await page.evaluate(()=>scrollY),y,`${label}: background scroll position kept (locking dialog, ${how})`);
-        assert.equal(await page.evaluate(()=>history.scrollRestoration),'auto',`${label}: scroll restoration is automatic again (${how})`);checks++;
+        const modes=await page.evaluate(()=>window.__modes);
+        assert(modes.length>0&&modes.every(mode=>mode==='manual'),`${label}: restoration stays manual through popstate (${how}): ${modes}`);
+        const auto=await page.waitForFunction(()=>history.scrollRestoration==='auto',null,{timeout:2000}).then(()=>true,()=>false);
+        assert(auto,`${label}: scroll restoration is automatic again (${how})`);checks++;
       }
     }
     await context.close();
