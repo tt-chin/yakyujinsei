@@ -68,3 +68,43 @@
 **Quick 後的決定（使用者，2026-12-12）**：投手 4 欄記分板的年俸／TJ 維持 `clamp(10px,2.8vw,…)`（極端值在 320px 放不下 12px），列為例外；`board-collapse-e2e` 的展開內容佔比門檻 54%→53%；12px 下限保證範圍為 320px 以上。
 
 **驗證**：`design-tokens-06`、`display-preferences.test`／`-e2e` 期待值依承認的規格變更更新；新增 E2E（標準主題在 320／390px 各驗 4 種字級，另在 320px／「小さめ」驗 4 種主題；依上述例外檢查可見文字的計算字級 ≥12px、指定操作區高度 ≥44px；1280px 桌機原有字級設定的 token 計算值不變，新增「特大」為標準的 ×1.3）；截圖確認 320px＋特大的記分板、分頁、能力列、年度表。本機相關測試＋Quick；Full 依 merge gate（GitHub 手動）。
+
+## 6. 第3批細部（使用者核准，2026-12-12）
+
+分支 `feat/ux-mobile-i1-batch3`，疊在第2批上。R2／MINOR（版號依合併順序，第1、2批先合併時為 2.13.0）。R2 的理由：共通 UI 控制，且確認對話框 resolve 時機延後（事件順序變更）；RNG、`S`、存檔不變。
+
+**現況（讀碼，`2354701`）**：原生 `<dialog>` 共7個：☰選單 `board-menu`、表示設定 `preferences`、共有 `seed-share`、確認 `confirmation-dialog`、資訊 `information-dialog`、背番号 `jersey-dialog`、不具合報告 `bug-report`。全部在 `cancel` 事件 `preventDefault()` 後走自己的關閉流程（解除背景鎖定、body class、焦點還原、resolve），返回鍵比照 Escape 即可沿用清理。確認／背番号／不具合報告在已有對話框開啟時拒絕開啟，實際沒有疊加；唯一的接續是☰選單→表示設定／共有／不具合報告／資訊（同一次點擊內選單先關、下一個再開）。凍結檔：`main.js`、`preferences.js`、`seed-share.js`（`award-identity-policy.test`）。
+
+**決定（皆採建議）**：
+- Q1：確認對話框等 history 退回完成後才 resolve。
+- Q2：不分寬度一律適用（PC 的返回鍵／滑鼠側鍵也關閉對話框）。
+- Q3：等待設 1 秒安全上限，`popstate` 未到也 resolve。
+- Q4：對話框開啟中重新整理後殘留的 history 列為已知限制，不處理。
+
+**新模組 `docs/src/ui/dialog-history.js`**（不改7個對話框模組）：
+- `initializeDialogHistory({windowRef,documentRef})`：以 `MutationObserver` 監看 `<dialog>` 的 `open` 屬性（只處理 DIALOG 元素，排除 `<details>`）。
+  - 開啟：`pushState({dialogHistory:1},'',location.href)`（URL 不變，`?seed=` 保留）。
+  - `popstate`：對最上層對話框發出可取消的 `cancel` 事件（＝Escape）；未被 `preventDefault()` 時 `close()`。對話框仍開著則重新 push 補回。沒有追蹤中的對話框時不處理。
+  - 以其他方式關閉（按鈕、Escape、點背景）：延到下一個 macrotask 判斷。期間另一個對話框已開啟（☰選單接續）則沿用同一筆 history；否則 `history.back()` 退掉多出的一筆，該次 `popstate` 辨識為自己發出的，不關其他對話框。
+- `afterDialogHistory()`：回傳退回完成時 resolve 的 Promise（先以 `takeRecords()` 同步處理未送出的變動；上限1秒）。
+
+**`confirmation-dialog.js`**（未凍結）：`active.resolve(approved)` 改為 `afterDialogHistory()` 之後。理由：確認「新しく始める」後 `startJapanese` 以 `replaceState` 寫入 `?seed=`、「タイトルへ」改 `location.href`；若早於 `history.back()` 完成，`?seed=` 會寫在即將退掉的那筆上而遺失，或與退回互相競爭。背番号・資訊等關閉後不改 URL，不需改。
+
+**`main.js`**（凍結）：在 theme-color 的 import 後加 import，檔尾加 `initializeDialogHistory();`。`award-identity-policy.test` 的核准置換鏈追加2組（使用者核准）。不可插在 `initializeDisplayPreferences();` 與 `initializeThemeColor();` 之間（`mobile-head.test` 的正規表達式）。
+
+**不變**：`career-entry.js` 的 `replaceState` 位置／次數／順序、RNG、`S`、存檔、分頁切換（Q3 (a)）、遊び方頁的 `pushState`。
+
+**測試**：新增 `dialog-back-e2e`（Quick／Full／Audit）：
+1. 7個對話框各自：開啟→`history.back()`→關閉，清理與 Escape 相同（body class、`aria-expanded`、焦點），URL 保留 `?seed=`。
+2. 以按鈕／Escape／點背景關閉後 `history.state` 回到原本那筆；連續開關5次不累積。
+3. ☰選單→表示設定只佔1筆；返回一次即關閉表示設定且 `history.state` 回到原本。
+4. 有存檔時確認「新しく始める」後 URL 有 `?seed=`；確認「タイトルへ」正常回到標題。
+5. 確認對話框中返回＝取消（不開始）；背番号對話框中返回＝取消。
+6. 開關事件卡 `<details>` 不產生 history。
+7. 390px、頁面捲到中段時以返回關閉，背景捲動位置不變。
+
+負向控制：移除 popstate 處理、移除關閉時的退回、移除 `afterDialogHistory` 等待、移除接續判斷、移除 DIALOG 過濾，各自須以 `ERR_ASSERTION` FAIL。既有測試風險：點確認 OK 後立即斷言的 E2E（`draft-income-e2e`、`scripts/test-browser-save-routes.mjs` 等）可能因 resolve 延後需要等待，以 Quick 確認。
+
+**驗收**：PC 1280／320／390px × 4主題、本機相關測試＋Quick；Full 依 merge gate（GitHub 手動）；Preview；實機 Android Chrome 返回鍵、iOS 右滑。
+
+**已知限制**：對話框開啟中重新整理後，殘留的 history 在返回時會重新載入同一 URL（Q4）。非使用者操作開啟的對話框可能被 Chrome 的 history intervention 略過；目前7個皆由點擊開啟。
