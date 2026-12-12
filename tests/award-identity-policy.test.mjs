@@ -222,6 +222,11 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
         "import { initializeBugReportDialog } from './ui/bug-report.js';\nimport { initializeThemeColor } from './ui/theme-color.js';");
       expected=exactReplacement(expected,'initializeDisplayPreferences();\n',
         'initializeDisplayPreferences();\ninitializeThemeColor();\n');
+      // UX-MOBILE-01 I-1 batch 3 (approved 2026-12-12): the back gesture closes the open dialog.
+      expected=exactReplacement(expected,"import { initializeThemeColor } from './ui/theme-color.js';",
+        "import { initializeThemeColor } from './ui/theme-color.js';\nimport { initializeDialogHistory } from './ui/dialog-history.js';");
+      expected=exactReplacement(expected,'initializeBugReportDialog({getContext:game.bugReportContext});\n',
+        'initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\n');
       assert.equal(current,expected,'main: exact approved UI wiring, no other edits');
       assert.throws(()=>assert.equal(current+'\n// unexpected',expected));
     }else if(file==='docs/src/ui/navigation.js'){
