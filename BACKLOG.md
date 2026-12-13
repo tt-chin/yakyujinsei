@@ -40,7 +40,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 第2節仍有 **12項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 第2節仍有 **14項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -121,9 +121,9 @@
   - 完成條件：先提出實作計畫（分批與檔案範圍）經使用者核准；屬R2、MINOR（依合併順序採番）。收合改為可聚焦按鈕（`aria-expanded`、鍵盤、讀屏、reduced motion），320px與大字級不截字；★標籤與類別徽章並排驗收；記錄新字型載入方式與失敗備援；共有画像改canvas繪製並在繪製前確保字型已載入；4主題對比度規則全數通過；本機相關測試與Quick、PC／320／390px與大字級；Preview補驗☰選單、表示設定、確認對話框及iPhone Safari／Android Chrome觸控；更新`CURRENT_SPEC.md`的版面與字體規定。
   - 依據：[提案](tasks/LAYOUT_COMBO_POC.md) §7（決定）、§10.4（收合實測）、§10.6（已知問題）、§10.7（追加決定）。
 
-### 2.7 品質工程（3項）
+### 2.7 品質工程（5項）
 
-依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08）登記。C～H未決定，不登記。
+依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08：A、B、I；[2026-12-13](https://github.com/tt-chin/yakyujinsei/pull/176#issuecomment-7670252499)：C～H）登記。採用順序D → C；A第二階段與I-2的既定順序不變。E FEEL-JUICE-01、F UX-PACING-01、G OPS-FLAG-01保留（E於四套新主題完成後再評估；G因dev Preview已提供預發布環境，暫不立項），不登記為待辦。H OPS-TELEMETRY-01不採用，不列為待辦或保留項目。
 
 - [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段`NOT_DECIDED`（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
@@ -146,6 +146,16 @@
   - 第2批（#2最小12px／特大、#3 44px；2.12.0，R2／MINOR，分支`feat/ux-mobile-i1-batch2`，疊在第1批上）已實作：手機版面（`(max-width:1099px),(max-height:699px)`）以`--font-min` 12px為13個`--fs-*`與無自身字級的`<small>`、`.menu-external`設下限（含「小さめ」）；新增「特大」×1.3；「タイトルへ」、事件卡summary（負margin＋`position:relative`）、`#seed-show`、`#seed-re`、`.home-credit a`、共有輸入欄、選擇型決定按鈕補到44px（不限手機）；320px＋特大的年度別列▸換行修正。使用者決定（2026-12-12）：投手4欄記分板的年俸／TJ維持`clamp(10px,…)`列為例外、`board-collapse-e2e`展開內容佔比門檻54%→53%、12px保證範圍為320px以上、`.event-important`的★視為圖示排除；凍結檔`preferences.js`的核准置換鏈追加2組（`award-identity-policy.test`）。新增`mobile-readability-e2e`（Quick／Full／Audit）。本機（macOS＋Brave，非CI）Quick 143 PASS／0 FAIL；負向控制14項皆以`ERR_ASSERTION` FAIL。[PR #191](https://github.com/tt-chin/yakyujinsei/pull/191)（→dev）。GitHub手動Full [Tests #407](https://github.com/tt-chin/yakyujinsei/actions/runs/48974436980)（`6388820`）：`{"status":"FAIL_OR_INCOMPLETE","expected":177,"acceptedPass":176}`，唯一FAIL為Full專用的`design-tokens-09-e2e`（間距遷移oracle，以目前共用CSS與`f8afd8e`逐元素比對；第2批的核准變更造成41,592處差異，非產品缺陷）。測試側修正：新版一側將第2批核准的宣告以完全一致字串還原為變更前（各斷言恰1次），新行為由`mobile-readability-e2e`驗證；本機0差異，保留1條未還原的負向控制以`ERR_ASSERTION` FAIL。修正後的GitHub手動Full [Tests #408](https://github.com/tt-chin/yakyujinsei/actions/runs/48977200582)（`7efa1e53fdedfa03043286c18ff7ba0cf55789b7`，使用者指示由開發端觸發）：`{"status":"PASS","expected":177,"acceptedPass":177}`。其後只追加本BACKLOG記錄（R0，測試與程式不變，未另跑Full）。PR #191已併入dev（`b3c7999`）。未完成：Preview、實機。[計畫§5](tasks/UX_MOBILE_I1_PLAN.md#5-第2批細部使用者核准2026-12-12)
   - 第3批（#5返回手勢；2.13.0，R2／MINOR，分支`feat/ux-mobile-i1-batch3`，2026-12-12 rebase到dev `b3c7999`）已實作：細部方案經使用者核准（Q1～Q4採建議：確認對話框等history退回完成才resolve、不分寬度、1秒安全上限、重新整理後殘留history列為已知限制）。新增`docs/src/ui/dialog-history.js`以`MutationObserver`集中處理7個`<dialog>`（開啟時push同URL的1筆、`popstate`時對最上層送`cancel`＝Escape、其他方式關閉時退回、☰選單接續沿用同1筆）；`confirmation-dialog.js`在退回完成後才resolve（負向控制證實：不等待時「セーブせずに始める」與「新しく始める」確認後`?seed=`會遺失）；凍結檔`main.js`的核准置換鏈追加2組（`award-identity-policy.test`，使用者核准）。新增`dialog-back-e2e`（Quick／Full／Audit，桌機／手機，35項）。本機（macOS＋Brave，非CI）Quick 144 PASS／0 FAIL；其後依reviewer意見補強`dialog-back-e2e`（確認後恰1次`popstate`、存檔不可用情境的console／404收集），單獨重跑35項PASS；負向控制5項皆以`ERR_ASSERTION` FAIL。reviewer無critical／high／medium；low #1（關閉後按「前進」會停在退掉的那筆）使用者決定列為已知限制（CURRENT_SPEC、計畫§6）。[PR #192](https://github.com/tt-chin/yakyujinsei/pull/192)（→dev）。GitHub手動Full [Tests #410](https://github.com/tt-chin/yakyujinsei/actions/runs/48983056768)（`59c459e`，使用者指示由開發端觸發）：`{"status":"FAIL_OR_INCOMPLETE","expected":178,"acceptedPass":177}`，唯一FAIL為Full專用的`information-dialog-e2e`（「direct opening restores its actual nonzero origin」，捲動位置180→0）。原因（本機重現：HEAD FAIL、origin/dev PASS；暫時設`scrollRestoration='manual'`即PASS）：背景鎖定先把`scrollY`變為0才push，退回時瀏覽器以該筆記錄的0覆蓋對話框自己的捲動還原。產品修正（使用者核准）：有對話框用的history時`history.scrollRestoration='manual'`，全部退回後還原；`dialog-back-e2e`補鎖定型對話框（按鈕／返回）的捲動與`auto`還原檢查（37項），負向控制增至7項皆以`ERR_ASSERTION` FAIL。修正（`ba90a0d`）後本機（macOS＋Brave，非CI）：Quick 144 PASS／0 FAIL；Full專用的`information-dialog-e2e`、`display-preferences-e2e`（`--baseline`＝origin/main `dfbf829`）、`jersey-e2e`、`event-fix-e2e`、`replay-share-theme-e2e --ui-only`、`trait-display-e2e`皆PASS。其後reviewer以Playwright WebKit（build 2035，非實機）實測high：WebKit在`popstate`之後才讀模式，`popstate`內同步改回`auto`時捲動仍歸0（Chromium在之前讀，本機與CI看不出）；另low：重新整理或「前進」留下的`manual`會被當成原值傳播。使用者核准修正並取消以`ba90a0d`觸發的Full [Tests #411](https://github.com/tt-chin/yakyujinsei/actions/runs/48996806628)：改回`auto`延到下一個task、一律改回`auto`、初始化設`auto`、`entries`為0時抵達`manual`的履歴也改回；`dialog-back-e2e`補「`popstate`期間仍為`manual`」與「重新整理後返回即`auto`」檢查（39項）；WebKit harness（scratchpad，未commit）按鈕／返回皆維持捲動位置。`54a5c86`本機：Quick 144 PASS／0 FAIL、`information-dialog-e2e` PASS、負向控制9項皆以`ERR_ASSERTION` FAIL。GitHub手動Full [Tests #412](https://github.com/tt-chin/yakyujinsei/actions/runs/48997944753)（`54a5c86`，使用者指示由開發端觸發）：`{"status":"FAIL_OR_INCOMPLETE","expected":178,"acceptedPass":177}`，唯一FAIL為Full專用的`display-preferences-e2e`（關閉表示設定後立即`page.reload()`→`net::ERR_ABORTED`；#410的`information-dialog-e2e`已PASS）。原因（本機探針：HEAD立即reload 20次中1次中止、等退回完成0次、origin/dev 0次）：關閉後的history退回為非同步，退回完成前開始的導航被瀏覽器中止。分類為已核准的非同步退回與測試立即導航的競爭（使用者核准修正測試）；scout全庫掃描後，`display-preferences-e2e`、`jersey-e2e`（`pick()`）、`scripts/test-browser-save-runtime.mjs`（確認對話框Escape後`goto`）在導航前等待`history.state`不再是對話框那筆（舊baseline無此筆，等待立即成立），斷言與期待值不變；CURRENT_SPEC、計畫§6列為已知限制。修正後GitHub手動Full [Tests #413](https://github.com/tt-chin/yakyujinsei/actions/runs/49000700285)（`78dd3cc`，mode full）：`{"status":"PASS","expected":178,"acceptedPass":178,"issues":[]}`。PR #192已併入dev（merge `d660598`，2026-12-13）；dev push的Quick [Tests #414](https://github.com/tt-chin/yakyujinsei/actions/runs/49042239599)：144 PASS／0 FAIL。Preview（`https://dev.yakyujinsei.pages.dev`）已部署`d660598`（抽查`/`、`src/config.js`（2.13.0）、`src/main.js`、`src/ui/dialog-history.js`、`src/ui/confirmation-dialog.js`與origin/dev逐位元組一致）。未完成：使用者Preview確認、實機（Android返回鍵、iOS右滑）。第4批未開始。[計畫§6](tasks/UX_MOBILE_I1_PLAN.md#6-第3批細部使用者核准2026-12-12)
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 I、附錄A。
+
+- [ ] **META-DAILY-01** — `ADOPTED / NOT_PLANNED`（提案D：每日シード；採用順序第1）。
+  - code owner決定（2026-12-13）：採用並優先進行；分級R2，只新增今日seed字串的產生與入口，不改RNG演算法或呼叫順序；分享網址仍只帶`?seed=`。
+  - 完成條件：先提出實作計畫經核准，再實作。
+  - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 D。
+
+- [ ] **UX-TELEGRAPH-01** — `ADOPTED / NOT_PLANNED`（提案C：選項後果預告；採用順序第2，接在META-DAILY-01之後）。
+  - code owner決定（2026-12-13）：採用；先盤點各選項實際影響的值並提出方案；範圍先限於出路選擇與入團／拒絕，不擴及練習、事件等所有選項。
+  - 完成條件：先提出盤點與實作計畫經核准，再實作。
+  - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 C。
 
 ## 3. 文件與歷史索引
 
