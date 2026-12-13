@@ -209,4 +209,22 @@ assert.equal(compared,Object.keys(scenarios).length);
   assert.equal(run('restore of a live prompt keeps the buttons')[1].generation,1);
   assert.deepEqual(run('the current button recovers a token that was marked stale').slice(0,2),[{value:0},1]);
 }
+// QA-REPLAY-01 phase 2a (tasks/QA_REPLAY_PLAN.md §9): one c<option index> per accepted option, recorded after every guard;
+// a stale prompt's button, a click after acceptance and a view from an older choice generation record nothing.
+{
+  const recorded=[],e=environment();let S=stateAt();
+  const prompt=new ChoicePrompt({...e,getState:()=>S,choiceViews:new WeakMap(),yearHandoffs:new WeakMap(),scrollAction:()=>{},recordInput:step=>recorded.push(step)});
+  prompt.choose('一',[{t:'甲',f:()=>{}},{t:'乙',f:()=>{}}]);const older=[...e.act.children];
+  prompt.choose('二',[{t:'丙',f:()=>{}},{t:'丁',f:()=>{}}]);const [first,second]=e.act.children;
+  quiet(()=>attempt(()=>older[1].onclick()));assert.deepEqual(recorded,[],'a stale prompt button records nothing');
+  second.onclick();assert.deepEqual(recorded,['c1'],'the accepted option records its index');
+  attempt(()=>second.onclick());attempt(()=>first.onclick());assert.deepEqual(recorded,['c1'],'clicks after acceptance record nothing');
+  prompt.choose('三',[{t:'戊',f:()=>{}}]);const current=e.act.children[0];e.careerSession.choiceGeneration++;
+  quiet(()=>attempt(()=>current.onclick()));assert.deepEqual(recorded,['c1'],'a view from an older choice generation records nothing');
+  S=stateAt(2031);prompt.choose('四',[{t:'己',f:()=>{}}]);e.act.children[0].onclick();assert.deepEqual(recorded,['c1','c0']);
+  // A started handoff of this year makes the click throw NEXT_YEAR_AMBIGUOUS before the option runs: nothing is recorded.
+  let runs=0;S=stateAt(2032);const handoffs=new WeakMap(),ambiguous=new ChoicePrompt({...e,getState:()=>S,choiceViews:new WeakMap(),yearHandoffs:handoffs,scrollAction:()=>{},recordInput:step=>recorded.push(step)});
+  ambiguous.choose('五',[{t:'庚',f:()=>runs++}]);handoffs.set(S,new Map([['k',{status:'STARTED',targetYear:2032}]]));
+  assert.deepEqual([quiet(()=>attempt(()=>e.act.children[0].onclick())).result,runs,recorded],[{error:'NEXT_YEAR_AMBIGUOUS'},0,['c1','c0']],'NEXT_YEAR_AMBIGUOUS records nothing');
+}
 console.log('choice prompt tests: ok ('+compared+' scenarios)');

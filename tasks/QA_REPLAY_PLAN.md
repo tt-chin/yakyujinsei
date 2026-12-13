@@ -113,3 +113,164 @@
 - **R1 範圍與順序**：(a) 2a → 2b → 2d＋I-2 → 2c（建議：先做不改玩家行為的記錄基礎；錯誤擷取獨立有價值；報告附帶在序列能跨重新整理保留後再做，避免只對部分生涯有效）；(b) 2a → 2b → 2c → 2d（先讓報告可用，接受重新整理後無法附帶的限制）；(c) 只做 2b，其餘延後。
 - **R2 編碼**：(a) 產品內與報告使用精簡編碼（種類＋索引／能力鍵／值，不含 `label`），測試端可轉回第一階段格式（建議，報告與存檔都小）；(b) 沿用含 `label` 的 JSON。
 - **R3 2b 的提示方式**：(a) 用既有的 `confirmAction` 詢問「不具合を報告しますか」，確認後開啟預填的報告（建議，沿用已驗收的對話框）；(b) 新增非模態提示。文案依 AGENTS 第4章另行提出。
+
+## 9. 第二階段 2a 細部計畫：產品內記錄選擇序列（2026-12-13，已核准）
+
+**使用者已核准本節與 9-4 的 Q1～Q6（2026-12-13，對話中，皆採建議）。** 範圍依 §8-4：產品在記憶體中記錄每一個會改變生涯狀態的玩家輸入，格式 v2（含對話框步驟、精簡編碼）；**不改存檔、不改玩家可見的行為、不增加抽籤**。2b（錯誤擷取）、2d（寫入存檔）、2c（報告附帶）各自另提計畫。位置以 dev `c33e4b7`（2.13.0）讀碼為準。
+
+**9-1. 讀碼事實（輸入點盤點）**
+
+| # | 輸入 | 經過的位置 | 改變 `S`／抽籤 |
+|---|---|---|---|
+| H1 | 一般選項（`choose(title,opts)`，按鈕依索引綁 `o.f`） | `engine/game.js:183` → `ui/choice-prompt.js:25-31` 的 onclick → `#invokeAnnualChoice`（:17-22，通過 generation／accepted／rendered 檢查後才執行 `f`）。FA 市場只重新排版同一組按鈕 | 是／依選項 |
+| H2 | 配點：列（`dataset.abilityKey`，點擊或 Enter／Space）、「元に戻す」、「すべてリセット」、確定 | `engine/player-ability.js:41-42,49,51,55`（`allocUI`，不經 `choose`） | 是；列／Undo／重設不抽籤，確定後 `allocDone` 抽籤 |
+| H3 | 背番号（入團時的「背番号を選ぶ」） | `engine/jersey-flow.js:16-22`：對話框回傳號碼字串或 `null`；選好後以 `accept:true` 重新 `choose` 並程式觸發 `first.click()` | 是（`jerseyHistory`）／否 |
+| H4 | 背番号（記分板的號碼按鈕，生涯中任何時候） | `game.js:356` → `jersey-flow.js:24-26`（`openChange`） | 是（只追加 `jerseyHistory`）／否 |
+| H5 | 開局：seed（NFKC、24 字元）、守位、姓名（NFKC、10 字元；空白時用另一個亂數來源產生） | `engine/career-entry.js:14`、`game.js:243-249` | 是／姓名不經 `careerRng` |
+| H6 | 從年初存檔繼續 | `career-entry.js:15`（`resume` 重建 `careerSession`，再 `startYear()`） | 序列無法接續開局 |
+
+不改變 `S` 的輸入不記錄：確認對話框（5 處都在標題／新開／刪除／重新開始流程，`game.js:343,349,357,364,371`）、☰選單、表示設定、分頁、`decision-jump`、共有、返回手勢。姓名只用於顯示與引退文字的 `{n}` 置換（`career-retirement.js:167`），不影響分歧與抽籤。
+
+**9-2. 設計**
+
+- **新模組 `docs/src/engine/choice-recorder.js`**：純資料，不碰 DOM、不抽籤、不讀寫 `S`。`start({seed,pos,name})`、`resume({year})`、`record(token)`、`snapshot()`（回傳複本）。由 `game.js` 建立一個實例並注入需要記錄的模組。
+- **精簡編碼（§8-4 R2）**：每步一個字串：`c<index>`（一般選項）、`r:<abilityKey>`（配點列）、`u`（元に戻す）、`x`（すべてリセット）、`a`（確定）、`j<號碼>`／`j-`（入團背番号對話框的結果／取消）、`n<號碼>`（記分板改號）。容器：`{format:'yakyujinsei-choice-sequence',schemaVersion:2,gameVersion,start:{seed,pos,name},from:{kind:'START'}|{kind:'SAVE',year},steps:[…]}`。
+- **記錄點**：H1 在 `#invokeAnnualChoice` 通過檢查、執行 `f` 之前記錄（被忽略的重複點擊或過期點擊不記錄）；H2 在 `allocate`、Undo、重設、確定各自通過 `live` 等檢查後記錄；H3 在對話框結果回來時記錄 `j…`，其後 `accept:true` 的程式點擊不另記（Q4）；H4 只在號碼實際變更時記錄；H5 在 `startNew` 決定 seed、守位、姓名後記錄；H6 `resume` 時以 `from:{kind:'SAVE',year}` 重新開始一份序列。
+- **測試端轉換**：`tests/support/replay.mjs` 新增 v2 的驗證與重播（含對話框：`j` 時在背番号對話框選該號碼或取消，`n` 時開啟記分板號碼對話框選號）；v1 保持不變。
+
+**9-3. 驗證**
+
+- 狀態與 RNG 不變：`qa-replay-e2e` 的 `finalStateDigest`／`rngState`／抽籤次數與今天 2.13.0 的值相同（投手 `418ffac3…`、野手 `1c8c9489…`）；Quick 的固定 seed 回歸全部 PASS；記錄前後每年的抽籤次數相同。
+- 產品序列可重播：`qa-replay-e2e` 改為重播**產品記錄的**序列（v2）並要求最終 `S` 逐欄一致；新增含背番号對話框與記分板改號的案例；`qa-fuzz-e2e` 取消「背番号を選ぶ」的排除，每條案例重播產品序列一致。
+- 單元測試：`choice-recorder` 的格式與複本（Q6）。
+- 負向控制：拿掉任一記錄點（H1～H5 各一）時重播以 `REPLAY_DIVERGED` 失敗；記錄器多抽一次時抽籤比較失敗。
+- 連帶影響（讀碼，預先列出）：`ability-allocation.test`（`allocUI` 原文）、`ui-redesign-review-e2e`（`player-ability.js` 凍結，需追加核准的置換鏈）、`award-identity-policy.test`（`game.js` 允許清單）、`choice-prompt.test`／`choice-action.test`、`jersey-flow.test`（呼叫順序 `['choose','click','next']`）、`career-entry.test`。Full 專用的固定 seed 比較，依 memory 的做法在 push 前逐支單獨執行。
+
+**9-4. 決定（使用者，2026-12-13，皆採各項第一個建議）**：R2＋狀態／RNG 前後比較；PATCH 2.13.1；配點在 `player-ability.js` 四個動作記錄；入團背番号只記 `j<號碼>`；從存檔繼續時開新序列；記錄器單元測試放 Quick，生涯重播沿用 audit 入口。
+
+- **Q1 分級**：(a) R2，附狀態／RNG 前後比較（建議；記錄器不改變任何結果，比較可以證明）；(b) R3（觸及多個中核模組的選擇流程）。
+- **Q2 版本**：(a) PATCH（2.13.1；配信的 JS 有變更，CHANGELOG 記為內部變更，RELEASE_NOTES 不寫玩家向內容）（建議）；(b) 依 AGENTS 9.3 視為行為不變、不升版本。
+- **Q3 配點的記錄方式**：(a) 在 `player-ability.js` 的四個動作各記一步（建議；忠實、可重播 Undo／重設；需在凍結測試追加核准的置換鏈）；(b) 在 `#act` 以事件委派從外部記錄，不改凍結檔（可能記到被產品忽略的點擊，重播較脆弱）。
+- **Q4 入團背番号**：(a) 記一步 `j<號碼>`，其後的程式點擊不記（建議；重播端選號後產品會自己前進）；(b) 對話框與程式點擊各記一步，重播端略過程式點擊。
+- **Q5 從存檔繼續**：(a) 開新的一份序列，標示 `from:{kind:'SAVE',year}`（建議；2a 只在記憶體，2d 再把序列存進存檔）；(b) 從存檔繼續時不記錄。
+- **Q6 測試位置**：(a) 記錄器的單元測試放 Quick，產品序列的重播 E2E 沿用 `qa-replay-e2e`／`qa-fuzz-e2e`（audit）（建議；產品變更有 Quick 守住格式，生涯重播仍在 audit）；(b) 新增一支 Quick 的短生涯重播 E2E。
+
+**9-5. 實作記錄與計畫差異（2026-12-13，分支 `feat/qa-replay-2a`，基準 dev `c33e4b7`＋計畫 commit `73e373d`）**
+
+- **實作**：新增 `engine/choice-recorder.js`（`start`／`resume`／`record`／`quiet`／`snapshot`，匯出 `CHOICE_STEP`、`CHOICE_SEQUENCE_FORMAT`、`CHOICE_SEQUENCE_SCHEMA=2`）。`game.js` 建立一個實例，以 `recordInput`／`quietInput`／`startRecording`／`resumeRecording` 注入 `ChoicePrompt`、`PlayerAbility`、`JerseyFlow`、`CareerEntry`；各模組的參數預設為 no-op。記錄點依 9-2，全部在既有的防護檢查之後。2.13.1（PATCH）：`config.js`、CHANGELOG、CURRENT_SPEC（標頭＋2.13.1 節）、RELEASE_NOTES、`release-notes.js`（產生）。
+- **與計畫的差異**：
+  - 記錄器多了 `quiet(action)`（Q4：入團背番号的程式點擊在其中執行，不記錄）與 `invalid` 旗標（不正的步驟不拋例外，整份序列標為不可用）。`resume` 收 `{seed,pos,name,year}`。
+  - RELEASE_NOTES 追加一行（「不具合の原因を調べやすくするための内部の準備…」）：`release-notes.test` 要求目前版本排在第一筆，Q2 的「不寫玩家向內容」無法完全做到。
+  - **`qa-fuzz-e2e` 的擴充延後**：`fuzz.mjs` 只在 PR #193 的分支上。改為在 `qa-replay-e2e` 加一條固定的背番号案例（使用者，2026-12-13）：`probe33-1`／野手，入團時「背番号を選ぶ」→ 取消 → 再選另一號碼，之後一年從記分板改號。fuzz 的擴充待 #193 合併後另開 PR。
+  - 測試端：記錄時加入 Undo／重設的探測（同一配點畫面「行 → 重設 → 行 → Undo」；先 Undo 再重設時，重設會蓋掉 Undo，漏記 `u` 也重播一致）；`BUTTON` 步驟另存產品畫面的選項索引 `option`，交叉比對要求 `c<option>`（FA 比較畫面的 `#act` 索引與選項索引不同）；背番号案例用 `JERSEY`／`BOARD` 步驟，只以 v2 重播。
+  - 連帶修改的測試（9-3 未全部列出）：`career-entry.test`、`verify-modularization`、`ui-foundation.test`、`bug-act-01-02-e2e`（錨點）、`ui-redesign-review-e2e`／`ui-redesign-allocation-e2e`（核准的置換，連同防護檢查前後文一起比對）、`bug-report-wiring.test`（`game.js` 的 6 處接線，使用者 2026-12-13 核准）。`award-identity-policy.test`、`ability-allocation.test`、`choice-action.test` 不需修改。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - 狀態與 RNG：`qa-replay-e2e` 投手 532 步／32 年／RNG 1,061 次／`rngState` 61785071、野手 448 步／26 年／684 次／1017652988，與 2.13.0 相同（步數多 4 是 Undo／重設探測）。最終 `S` digest 因 `S` 內的版本欄位改變；把 `VERSION` 暫時改回 2.13.0 重跑，兩條都與 2.13.0 基準完全相同（`418ffac3…`、`1c8c9489…`）。
+  - 產品序列：三條案例的產品 v2 序列都重播一致；與測試端步驟逐步一一對應（含選項索引）。背番号案例 452 步，記到 `j-`、`j0`、`n00`。
+  - 行為測試（Quick）：`choice-prompt.test`（過期按鈕、選後再點、舊世代、`NEXT_YEAR_AMBIGUOUS` 都不記）、`jersey-flow.test`（狀態失效不記 `j`／`n`、自動點擊在 `quiet` 內、取消記 `j-`、取消或同號不記 `n`）、`ui-redesign-allocation-e2e`（記錄順序 `r u r x (r)* a`；確定後點過期的行與按鈕不記也不改狀態）、`choice-recorder.test`。
+  - 負向控制，皆 FAIL：刪 H1～H5 各記錄點、記錄自動點擊、記錄器多抽一次 `R()`（10 項；拿掉交叉比對後 H1～H4 由重播本身攔下）；把 `c`／`r`／`u`／`x`／`a`／`j`／`n` 的記錄移到防護檢查前、拿掉 `quietInput`（8 項；配點的 4 項在拿掉凍結斷言後由行為檢查單獨攔下）；把 `c` 移到 `NEXT_YEAR_AMBIGUOUS` 之前。
+  - Quick：145 PASS／0 FAIL（之後只追加 `NEXT_YEAR_AMBIGUOUS` 一個情境，該測試單獨 PASS）。
+  - Full 專用項目（只挑相關的 8 項直接執行，不是 Full）：`browser-save-routes`、`jersey`、`player-random-name`、`smallschool-c`、`trait-display`、`game-view-dom`（8 careers vs `4f39a73`）、`full-power-pitching --part=fixtures`、`display-preferences`（`--baseline=dfbf829`）皆 PASS。
+  - 另外發現（與本次無關）：`bug-act-01-02-e2e` 不加 `--quick-representative` 直接執行時，Brave 上以頁面導航中斷 FAIL，乾淨的 origin/dev 也相同；CI 未確認。
+- **reviewer**：中 2、低 2。F1 凍結清單改為連同防護檢查前後文比對，並加行為檢查；F2 補上被忽略點擊的 Quick 情境；F3 交叉比對改用選項索引；F4（`quiet` 名稱）依使用者決定保留。複查追加的低級缺口（`NEXT_YEAR_AMBIGUOUS`）已補。
+- **未完成**：Full 需由使用者在 GitHub 手動執行（未執行）；`qa-fuzz-e2e` 的擴充待 PR #193。
+
+## 10. 第二階段 2b 細部計畫：錯誤擷取（2026-12-13，已核准）
+
+**使用者已核准本節、10-3 的文案與 10-6 的 Q1～Q6（2026-12-13，對話中，皆採建議）。**
+
+範圍依 §8-4：頁面上發生未處理的錯誤（`error`／`unhandledrejection`）時，用既有的 `confirmAction` 詢問玩家是否開啟不具合報告。玩家同意後才開啟報告，並把錯誤的第一行預先填入；**不自動送出**。不附選擇序列（那是 2c）。不改存檔、狀態和 RNG。位置以 `feat/qa-replay-2a` `d4f21b7`（2.13.1）讀碼為準。
+
+**10-1. 讀碼事實**
+
+| # | 事實 | 位置 |
+|---|---|---|
+| E1 | 沒有任何全域錯誤處理（`window.onerror`、`addEventListener('error')`、`unhandledrejection` 皆無）。 | `docs/src`、`docs/index.html` 全域搜尋 |
+| E2 | 不具合報告只匯出 `initializeBugReportDialog({getContext,fetcher})`，回傳 `{dialog}`。沒有開啟或預填的 API，只能點選單的 `#board-bug-report` 開啟。只要已有任何 `dialog[open]`，點擊就被忽略。欄位：本文 `#bug-report-description`（必填，4,000 字）、重現步驟（4,000 字）、Email。關閉後欄位內容保留；送出完成或結果不明時欄位鎖定。 | `ui/bug-report.js:7-48` |
+| E3 | `confirmAction({title,message,confirmLabel,cancelLabel})` 回傳 `Promise<boolean>`。已有其他確認在等待、或有任何 `dialog[open]` 時，直接回傳 `false`，不顯示對話框。開啟時焦點在「キャンセル」。 | `ui/confirmation-dialog.js:7,40,44` |
+| E4 | 選擇處理的錯誤：`runChoiceAction` 先用 `reportError` 顯示錯誤卡「処理中にエラーが発生しました…もう一度選択せず、この画面をスクリーンショットして報告してください。」，然後重新丟出錯誤。所以按鈕的 onclick 會成為未處理錯誤，觸發 window 的 `error` 事件。 | `ui/choice-action.js:44-56`、`ui/choice-prompt.js:32`、CURRENT_SPEC「使用者決定A」 |
+| E5 | `main.js` 依序執行 `await import(game.js)` → `initializeBrowserSave()` → 各對話框初始化。模組載入或初始化失敗時，報告對話框還不存在。頁面上只有一支同源的 module script，Google Fonts 是 CSS link，沒有跨來源腳本（不會出現 "Script error."）。 | `main.js:10-14`、`index.html:20-21,143` |
+| E6 | 規格 2.4.0：自動附加 VERSION 和 `S.seed`，「画面名・URL・存檔を自動取得せず」；表單只存在同一分頁的記憶體。Worker 只接受 7 個欄位，本文最多 4,000 字。 | `CURRENT_SPEC.md:99-104`、`_worker.js:49-52` |
+| E7 | 原文凍結：`award-identity-policy.test` 以核准的置換鏈比對 `main.js` 全文；`bug-report-wiring.test` 要求 `main.js` 含 `initializeBugReportDialog({getContext:game.bugReportContext})`，且 `bug-report.js` 不得含 `location.`、`localStorage` 等。`bug-report.js` 本身不在凍結清單（實作時再確認）。 | 各測試檔 |
+| E8 | 會故意引發錯誤、並經過選擇處理重新丟出的 E2E 有 4 支，都只在 Full／audit：`stage6-state-transaction-e2e`、`stage7-safety-e2e`、`stage10-risk-e2e`、`ui-redesign-decision-e2e`（`support/decision-dom-comparison` 只投影錯誤卡，不引發錯誤）。盤點結果見 10-7。 | grep＋scout |
+
+**10-2. 設計**
+
+- **新模組 `docs/src/ui/error-capture.js`**：`installErrorCapture({target=window,confirm=confirmAction,openReport,schedule=fn=>setTimeout(fn,0)})`。
+  - 在 `target` 上監聽 `error` 和 `unhandledrejection`。不呼叫 `preventDefault`，Console 照常輸出。
+  - 從事件取出錯誤的第一行（見 Q3），延後一個 task 再提示，讓錯誤卡先畫出來（E4）。
+  - 提示條件（Q2）：每次載入頁面只提示一次。已有任何 `dialog[open]`、或確認對話框回傳「未顯示」時，不算已提示，下一次錯誤再試。處理過程本身出錯時只寫 `console.error('ERROR_CAPTURE_FAILED',…)`，並防止重入，避免無限迴圈。
+  - 玩家按 OK 才呼叫 `openReport({description})`；取消就結束。
+- **`bug-report.js`**：`initializeBugReportDialog` 的回傳值增加 `open({description}={})`，開啟流程與點選單相同（snapshot、背景鎖定、`showModal`、焦點、challenge）。只有在本文欄是空的、而且不在送出中、已完成或結果不明的狀態時才預填；已經寫好的內容不會被覆蓋。關閉後焦點依 board-menu 的既有處理回到選單按鈕（E2：從錯誤開啟時也一樣，實作時確認不會造成焦點錯誤）。
+- **`main.js`**：`const bugReport=initializeBugReportDialog({getContext:game.bugReportContext});`，接著 `installErrorCapture({openReport:bugReport?.open});`。`bug-report-wiring.test` 的正規表達式仍然符合；`award-identity-policy.test` 要追加一組核准的置換。
+- **不涵蓋**：模組載入或初始化失敗（E5，報告對話框還不存在），以及標題畫面在初始化完成前的錯誤。這些留在 CURRENT_SPEC 註明。
+- **版本**：玩家會看到新的提示 → MINOR 2.14.0（Q5）。CHANGELOG、RELEASE_NOTES（＋產生 `release-notes.js`）、CURRENT_SPEC 2.4.0 節追加一段。
+- **分類**：R2（共用 UI，不碰狀態和 RNG）。驗證：關聯單元測試＋E2E＋Quick；最終 SHA 依合併條件跑 Full（GitHub 手動）。
+
+**10-3. 文案（AGENTS 第4章，使用者 2026-12-13 核准）**
+
+| 位置 | 文案 |
+|---|---|
+| 確認標題 | 不具合報告 |
+| 確認訊息 | エラーが発生しました。不具合報告を開きますか？エラーの内容は本文に入力されます。送信前に確認・編集できます。 |
+| OK／取消 | 報告を開く／キャンセル（沿用預設） |
+| 預填（本文） | `エラー：<第一行>`＋空一行，讓玩家接著寫 |
+
+**10-4. 測試**
+
+- 新增 `tests/error-capture.test.mjs`（Quick，假的 EventTarget、confirm 與 openReport）：
+  - `error` 與 `unhandledrejection`（Error 物件、字串、`undefined`）都會提示，第一行取得正確。
+  - OK → 用預填值開啟；取消 → 不開啟。
+  - 同一次載入只提示一次；有 `dialog[open]` 或確認未顯示時不算已提示。
+  - URL 處理與長度上限（Q3）；處理本身出錯時不重入。
+- `bug-report-e2e`（Full／audit）追加：用 `open({description})` 預填；已有內容時不覆蓋；送出完成後不覆蓋；預填的本文能正常送出。
+- 新增 `tests/error-capture-e2e.mjs`（Q4），在真的頁面上：
+  - 遊戲中丟出錯誤 → 確認對話框顯示 → OK → 報告開啟，本文已預填。
+  - 取消路徑。
+  - 選擇處理錯誤（E4）時錯誤卡和提示的順序。
+  - PC 與 390px 兩種寬度。
+  - `S`、RNG 和存檔都不變；Console 除了故意的錯誤之外沒有其他錯誤。
+- 修改既有測試：`award-identity-policy.test`（`main.js` 的核准置換），以及 E8 盤點出會受影響的 E2E（錯誤之後先關掉確認對話框，或確認它們的流程不受影響）。
+- 負向控制（本機暫存副本，不 commit）：
+  - 拿掉監聽 → E2E FAIL。
+  - 拿掉「只提示一次」 → 單元測試 FAIL。
+  - 不經確認直接開啟報告 → FAIL。
+  - 預填覆蓋已有內容 → FAIL。
+  - 不處理 URL → FAIL。
+  - 延後提示改為同步 → 錯誤卡順序的 E2E FAIL。
+
+**10-5. 順序**：PR #194 合併後，從 dev 開 `feat/qa-replay-2b`（2b 會改 CHANGELOG、CURRENT_SPEC、版本，現在開會與 #194 衝突）。
+
+**10-6. 決定（使用者，2026-12-13，皆採各項第一個建議）**：Q1 (a) 選擇處理錯誤也提示；Q2 (a) 每次載入頁面一次；Q3 (a) 第一行、網址只留檔名、最多 300 字、不附 stack；Q4 (a) 新 E2E 放 Full／audit；Q5 (a) MINOR 2.14.0；Q6 (a) 預填本文。
+
+- **Q1 選擇處理錯誤（E4）也要提示嗎**：(a) 要，錯誤卡已經叫玩家報告，提示可以直接開啟預填的報告（建議）；(b) 不要，以 WeakSet 標記已由錯誤卡處理的錯誤並略過。
+- **Q2 提示次數**：(a) 每次載入頁面一次（建議，避免錯誤連發時一直跳對話框）；(b) 每種錯誤第一行各一次；(c) 每次都提示。
+- **Q3 預填內容**：(a) `<錯誤名稱>: <訊息>` 的第一行，網址改為只留檔名（例如 `game.js:123`），最多 300 字，不附 stack（建議，符合規格「URL を自動取得せず」）；(b) 第一行原文照填；(c) 第一行加上 stack 的前 3 行（網址同樣改為檔名）。
+- **Q4 新 E2E 的執行模式**：(a) 放 Full／audit，與 `bug-report-e2e` 一致，Quick 交給單元測試（建議）；(b) 也放進 Quick。
+- **Q5 版本**：(a) MINOR 2.14.0（建議，新增玩家看得到的提示）；(b) PATCH 2.13.2。
+- **Q6 預填欄位**：(a) 本文（建議，本文是必填，錯誤本身就是「發生了什麼」）；(b) 重現步驟欄。
+
+**10-7. E8 盤點結果（2026-12-13，只讀，scout；未執行測試）**
+
+- **會走到「選擇處理錯誤 → onclick 重新丟出」的未處理錯誤**：共 4 支測試，全部只在 Full／audit 執行，Quick 不受影響。
+  1. `stage6-state-transaction-e2e`（`sign-fault-atomicity`、`sign-post-payment-fault`）：用 `offer('validation'|'post-payment')` 讓 `STAGE6_FAULT_INJECTION` 在選擇處理中丟出。等錯誤卡出現後，把預期的錯誤從 `h.errors` 移除，接著再點 `#act button` 兩次（重試、前進）。
+  2. `stage7-safety-e2e`（`sign-validation-before-commit`、`signed-retry-next-year-payment`）：同上的注入與流程。`corp-*` 三項是在 `evaluate` 內捕捉，不是未處理錯誤。
+  3. `stage10-risk-e2e`（`C-<寬度>-<故障點>`、`G-repeat-render-<寬度>`）：`S10_FAULT_*` 注入後點擊，再點一次重試。錯誤以 `S10_FAULT_` 過濾。按鈕是否經過 ChoicePrompt 尚未追到（可能性高）。
+  4. `ui-redesign-decision-e2e`：`__decisionProbe.error()` 的選項丟出 `PHASE3_UI_TEST`。之後斷言錯誤卡文字、**錯誤卡的 h4 取得焦點**、`S`／RNG 不變、按鈕數為 1。
+- **風險（推論，未執行）**：
+  - 1～3 在錯誤之後繼續點擊；確認對話框以模態開啟時，背景變成 inert，點擊會逾時。
+  - 4 的焦點斷言：錯誤卡的焦點由 `decision-presentation.js:239-241` 在兩個 animation frame 後設定，有 `dialog[open]` 時跳過。`setTimeout(0)` 通常早於 rAF，所以提示會先開，錯誤卡就拿不到焦點。
+- **不是未處理錯誤（產品自行捕捉，或只在 `evaluate` 內丟出）**：
+  - `dialog-back-e2e`（IndexedDB `SecurityError`，產品開「セーブせずに始める」確認）
+  - `scripts/test-browser-save-runtime`（`INJECTED_DELETE`）
+  - `display-preferences-e2e`（`localStorage`）
+  - `event-fix-e2e`、`replay-share-theme-e2e`（剪貼簿）
+  - `bug-report-e2e`（伺服器端故障、`route.abort`）
+  - `bug-act-01-02-e2e` 等只在 `evaluate` 內丟出的斷言
+  - 沒有任何測試使用 `unhandledrejection`。
+- **全域斷言**：約 40 支 E2E 斷言 page error／console error 為 0，但都不故意引發錯誤，不會出現提示。沒有共用的「不得有 `dialog[open]`」斷言。
+- **據此調整 10-2 的設計（屬於已核准「延後提示讓錯誤卡先畫出來」的細節，實作時確認）**：
+  - 提示延後到兩個 animation frame 之後（加一個 task），讓錯誤卡先取得焦點。
+  - `confirmAction` 會記住當時的焦點元素，取消後焦點回到錯誤卡的 h4，符合 CURRENT_SPEC「エラー時は診断見出し」。
+  - E2E 1～4 在錯誤卡出現後，先等待並斷言確認對話框出現，按「キャンセル」關閉，再照原流程繼續；4 另斷言關閉後焦點回到錯誤卡 h4。
+  - 這 4 支在實作後都要單獨直接執行（Full 專用，本機直接執行，不是 Full）。
