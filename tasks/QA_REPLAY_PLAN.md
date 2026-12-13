@@ -305,4 +305,5 @@
   - 失敗當下無 window `error`、無開啟中的 `<dialog>`（加探針的重現中確認），所以不是錯誤提示搶走焦點。2b 對 dev 的產品差異（error-capture 監聽、bug-report `open()`、版本）不涉及標題畫面的鍵盤處理。未為通過而改動斷言。
   - 再次 FAIL 時：在 CI 上記錄按鈕的 keydown／keyup／click 與焦點，再調查。
 - **調查中發現並修正的缺陷**：Chromium 的 `ResizeObserver loop completed with undelivered notifications.` 以沒有 error 物件的 window `error` 事件通知，2b 因此誤顯示「不具合報告」提示（本機瀏覽器實測；dev 不顯示；Playwright `pageerror` 抓不到，既有測試未發現）。修正：`error` 事件沒有 error 物件且訊息以 `ResizeObserver loop` 開頭時忽略，不算用掉一次提示；`CURRENT_SPEC` 2.14.0 節補一句。單元 5 情境、`error-capture-e2e` 於頁面實際產生 ResizeObserver loop（43 斷言 PASS）；負向控制 3 項（移除過濾、放寬為所有無 error 物件、拿掉 error 物件條件）皆在預期斷言 FAIL；`bug-report-e2e`、`ui-redesign-decision-e2e`、stage6／stage7 PASS；Quick 146 PASS／0 FAIL；reviewer 無發現。
-- **未完成**：修正後的最終 SHA 需由使用者在 GitHub 手動重跑 Full（未執行）。
+- **Full #421（`9e91919`，[run 49119021638](https://github.com/tt-chin/yakyujinsei/actions/runs/49119021638)，使用者指示由開發端觸發）：PASS**，`{"status":"PASS","expected":181,"acceptedPass":181}`；batch 5 的 `player-random-name-e2e` PASS。#419 的 FAIL 原因仍未定，記錄保留；再次 FAIL 時依上述方式調查。其後只追加本記錄與 BACKLOG（文件），不影響 Full 受測內容，未重跑。
+- **未完成**：Preview 確認。
