@@ -105,6 +105,40 @@ try{
     await open(p);check((await p.locator('#bug-report-status').innerText()).includes('受付番号'),'receipt survives close/reopen');await p.locator('#bug-report-new').click();check(await p.locator('#bug-report-description').inputValue()==='','explicit new draft');await p.keyboard.press('Escape');await p.waitForFunction(()=>document.activeElement.id==='board-menu-toggle');
     await context.close();
   }
+  // QA-REPLAY-01 2b: the error prompt opens this dialog through open({description}); one prompt per page load, so one page per case.
+  // Its two sends would otherwise use up the per-IP short-window limit the no-seed case below still needs.
+  env.BUG_REPORT_DB.sqlite.exec('DELETE FROM bug_report_limits');
+  const errorPage=async()=>{
+    const p=await browser.newPage();p.on('pageerror',e=>{if(!e.message.includes('E2E_PREFILL'))errors.push(e.message);});
+    await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await p.goto(base+'/?seed=bug-report-fixed');await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#btn-start').click();
+    await p.waitForFunction(()=>window.__bugState&&document.querySelector('#board-menu-toggle')?.getClientRects().length);return p;
+  };
+  const acceptErrorPrompt=async p=>{
+    await p.evaluate(()=>setTimeout(()=>{throw new Error('E2E_PREFILL at http://127.0.0.1/src/ui/x.js?v=1:12:3');},0));
+    await p.locator('#confirmation-dialog[open]').waitFor();await p.locator('#confirmation-ok').click();await p.locator('#bug-report[open]').waitFor();
+  };
+  {
+    const p=await errorPage();await acceptErrorPrompt(p);const prefill='エラー：Error: E2E_PREFILL at x.js:12:3\n\n';
+    check(await p.locator('#bug-report-description').inputValue()===prefill,'error prompt prefills the empty body');
+    check(await p.evaluate(()=>document.activeElement.id)==='bug-report-title','prefilled dialog opens like the menu item');
+    await p.locator('#bug-report-description').press('End');await p.keyboard.type('追記');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');
+    check(env.BUG_REPORT_DB.rows("SELECT description FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0].description===prefill+'追記','prefilled body is sent as edited');
+    await p.keyboard.press('Escape');await p.waitForFunction(()=>document.activeElement.id==='board-menu-toggle');check(!(await p.locator('dialog[open]').count()),'closing returns focus to the menu button as from the menu');
+    await p.close();
+  }
+  {
+    const p=await errorPage();await open(p);await p.locator('#bug-report-description').fill('自分で書いた内容');await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await acceptErrorPrompt(p);
+    check(await p.locator('#bug-report-description').inputValue()==='自分で書いた内容','prefill never overwrites a written body');await p.close();
+  }
+  // Same guard as the case above (a sent body is never empty): the receipt and the sent body stay.
+  {
+    const p=await errorPage();await open(p);await p.locator('#bug-report-description').fill('送信済みの内容');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');
+    await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await acceptErrorPrompt(p);
+    check(await p.locator('#bug-report-description').inputValue()==='送信済みの内容'&&(await p.locator('#bug-report-status').innerText()).includes('受付番号'),'a sent report keeps its receipt and body');await p.close();
+  }
+  env.BUG_REPORT_DB.sqlite.exec('DELETE FROM bug_report_limits');
   // Explicit no-active-seed fixture: same UI, injected null context, no S mutation.
   noSeed=true;const p=await browser.newPage();await p.goto(base+'/?seed=seed-not-attached');await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#btn-start').click();await open(p);await p.locator('#bug-report-description').fill('シードなし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');check(env.BUG_REPORT_DB.rows("SELECT seed FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0].seed===null,'null seed stored');check(mails.at(-1).text.includes('シード：なし'),'missing seed keeps the original notification wording');await p.close();
   assert.deepEqual(errors,[]);console.log(`PASS ${cases} focused browser assertions; real SQLite, mock Email; real iPhone Safari/cloud NOT_RUN`);

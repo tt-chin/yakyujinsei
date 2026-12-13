@@ -227,6 +227,11 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
         "import { initializeThemeColor } from './ui/theme-color.js';\nimport { initializeDialogHistory } from './ui/dialog-history.js';");
       expected=exactReplacement(expected,'initializeBugReportDialog({getContext:game.bugReportContext});\n',
         'initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\n');
+      // QA-REPLAY-01 phase 2b (approved 2026-12-13): an uncaught error asks before opening a prefilled bug report.
+      expected=exactReplacement(expected,"import { initializeDialogHistory } from './ui/dialog-history.js';",
+        "import { initializeDialogHistory } from './ui/dialog-history.js';\nimport { installErrorCapture } from './ui/error-capture.js';");
+      expected=exactReplacement(expected,'initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\n',
+        'const bugReport=initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\ninstallErrorCapture({openReport:bugReport?.open});\n');
       assert.equal(current,expected,'main: exact approved UI wiring, no other edits');
       assert.throws(()=>assert.equal(current+'\n// unexpected',expected));
     }else if(file==='docs/src/ui/navigation.js'){
