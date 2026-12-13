@@ -100,7 +100,7 @@ try{
     assert.equal(await page.evaluate(()=>document.documentElement.dataset.fontSize),fontSize,label+': stored font size applied');
     await page.evaluate(()=>{document.querySelector('#home-settings').open=true;});
     await noSmallText(page,label+' title');await noSmallTargets(page,label+' title');
-    await atLeast44(page,['#seed-show','#seed-re','.home-credit a'],label+' title');
+    await atLeast44(page,['#seed-show','#seed-re','#seed-daily','.home-credit a'],label+' title');
     await page.click('#btn-start');
     // Every choice decision passed on the way is checked (event choices are the shortest buttons).
     let choices=0;

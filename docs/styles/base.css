@@ -178,6 +178,7 @@ body.salary-detail-open{overflow:hidden}
 #btn-start{margin-top:var(--space-2xl)}
 #seed-show{width:120px;min-height:44px;border:1px solid;border-radius:var(--radius-sm);padding:var(--space-4xs) var(--space-2xs);font-family:inherit;font-size:var(--fs-sm);text-align:center}
 #seed-re{display:inline-flex;align-items:center;min-height:44px;color:var(--blue)}
+#seed-daily{display:inline-flex;align-items:center;min-height:44px;color:var(--blue)}
 .home-credit{text-align:center;margin-top:var(--space-xl);color:var(--dim);font-size:var(--fs-sm)}
 .home-credit a{display:inline-flex;align-items:center;min-height:44px;color:var(--amber);text-decoration:none}
 #bd-tj{color:var(--dim);font-size:var(--fs-xs);margin-left:var(--space-2xs);white-space:nowrap}
