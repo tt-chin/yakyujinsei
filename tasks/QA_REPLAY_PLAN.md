@@ -192,7 +192,7 @@
 | E5 | `main.js` 依序執行 `await import(game.js)` → `initializeBrowserSave()` → 各對話框初始化。模組載入或初始化失敗時，報告對話框還不存在。頁面上只有一支同源的 module script，Google Fonts 是 CSS link，沒有跨來源腳本（不會出現 "Script error."）。 | `main.js:10-14`、`index.html:20-21,143` |
 | E6 | 規格 2.4.0：自動附加 VERSION 和 `S.seed`，「画面名・URL・存檔を自動取得せず」；表單只存在同一分頁的記憶體。Worker 只接受 7 個欄位，本文最多 4,000 字。 | `CURRENT_SPEC.md:99-104`、`_worker.js:49-52` |
 | E7 | 原文凍結：`award-identity-policy.test` 以核准的置換鏈比對 `main.js` 全文；`bug-report-wiring.test` 要求 `main.js` 含 `initializeBugReportDialog({getContext:game.bugReportContext})`，且 `bug-report.js` 不得含 `location.`、`localStorage` 等。`bug-report.js` 本身不在凍結清單（實作時再確認）。 | 各測試檔 |
-| E8 | 會故意引發錯誤的 E2E（有了提示後，錯誤之後會多出模態的確認對話框）：`stage6-state-transaction-e2e`、`stage7-safety-e2e`、`stage10-risk-e2e`、`support/decision-dom-comparison`（檢查錯誤卡）。尚未逐一確認它們會不會因此失敗，實作前要全部盤點。 | grep |
+| E8 | 會故意引發錯誤、並經過選擇處理重新丟出的 E2E 有 4 支，都只在 Full／audit：`stage6-state-transaction-e2e`、`stage7-safety-e2e`、`stage10-risk-e2e`、`ui-redesign-decision-e2e`（`support/decision-dom-comparison` 只投影錯誤卡，不引發錯誤）。盤點結果見 10-7。 | grep＋scout |
 
 **10-2. 設計**
 
@@ -249,3 +249,28 @@
 - **Q4 新 E2E 的執行模式**：(a) 放 Full／audit，與 `bug-report-e2e` 一致，Quick 交給單元測試（建議）；(b) 也放進 Quick。
 - **Q5 版本**：(a) MINOR 2.14.0（建議，新增玩家看得到的提示）；(b) PATCH 2.13.2。
 - **Q6 預填欄位**：(a) 本文（建議，本文是必填，錯誤本身就是「發生了什麼」）；(b) 重現步驟欄。
+
+**10-7. E8 盤點結果（2026-12-13，只讀，scout；未執行測試）**
+
+- **會走到「選擇處理錯誤 → onclick 重新丟出」的未處理錯誤**：共 4 支測試，全部只在 Full／audit 執行，Quick 不受影響。
+  1. `stage6-state-transaction-e2e`（`sign-fault-atomicity`、`sign-post-payment-fault`）：用 `offer('validation'|'post-payment')` 讓 `STAGE6_FAULT_INJECTION` 在選擇處理中丟出。等錯誤卡出現後，把預期的錯誤從 `h.errors` 移除，接著再點 `#act button` 兩次（重試、前進）。
+  2. `stage7-safety-e2e`（`sign-validation-before-commit`、`signed-retry-next-year-payment`）：同上的注入與流程。`corp-*` 三項是在 `evaluate` 內捕捉，不是未處理錯誤。
+  3. `stage10-risk-e2e`（`C-<寬度>-<故障點>`、`G-repeat-render-<寬度>`）：`S10_FAULT_*` 注入後點擊，再點一次重試。錯誤以 `S10_FAULT_` 過濾。按鈕是否經過 ChoicePrompt 尚未追到（可能性高）。
+  4. `ui-redesign-decision-e2e`：`__decisionProbe.error()` 的選項丟出 `PHASE3_UI_TEST`。之後斷言錯誤卡文字、**錯誤卡的 h4 取得焦點**、`S`／RNG 不變、按鈕數為 1。
+- **風險（推論，未執行）**：
+  - 1～3 在錯誤之後繼續點擊；確認對話框以模態開啟時，背景變成 inert，點擊會逾時。
+  - 4 的焦點斷言：錯誤卡的焦點由 `decision-presentation.js:239-241` 在兩個 animation frame 後設定，有 `dialog[open]` 時跳過。`setTimeout(0)` 通常早於 rAF，所以提示會先開，錯誤卡就拿不到焦點。
+- **不是未處理錯誤（產品自行捕捉，或只在 `evaluate` 內丟出）**：
+  - `dialog-back-e2e`（IndexedDB `SecurityError`，產品開「セーブせずに始める」確認）
+  - `scripts/test-browser-save-runtime`（`INJECTED_DELETE`）
+  - `display-preferences-e2e`（`localStorage`）
+  - `event-fix-e2e`、`replay-share-theme-e2e`（剪貼簿）
+  - `bug-report-e2e`（伺服器端故障、`route.abort`）
+  - `bug-act-01-02-e2e` 等只在 `evaluate` 內丟出的斷言
+  - 沒有任何測試使用 `unhandledrejection`。
+- **全域斷言**：約 40 支 E2E 斷言 page error／console error 為 0，但都不故意引發錯誤，不會出現提示。沒有共用的「不得有 `dialog[open]`」斷言。
+- **據此調整 10-2 的設計（屬於已核准「延後提示讓錯誤卡先畫出來」的細節，實作時確認）**：
+  - 提示延後到兩個 animation frame 之後（加一個 task），讓錯誤卡先取得焦點。
+  - `confirmAction` 會記住當時的焦點元素，取消後焦點回到錯誤卡的 h4，符合 CURRENT_SPEC「エラー時は診断見出し」。
+  - E2E 1～4 在錯誤卡出現後，先等待並斷言確認對話框出現，按「キャンセル」關閉，再照原流程繼續；4 另斷言關閉後焦點回到錯誤卡 h4。
+  - 這 4 支在實作後都要單獨直接執行（Full 專用，本機直接執行，不是 Full）。
