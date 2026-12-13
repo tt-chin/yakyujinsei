@@ -39,13 +39,16 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
     const all=[...dialog.querySelectorAll('button,input,textarea,a[href]')].filter(n=>!n.disabled&&!n.hidden&&n.tabIndex!==-1&&n.getClientRects().length),at=all.indexOf(document.activeElement);
     if(event.shiftKey&&at<=0){event.preventDefault();all.at(-1)?.focus();}else if(!event.shiftKey&&at===all.length-1){event.preventDefault();all[0]?.focus();}
   });
-  trigger.addEventListener('click',()=>{
-    if(dialog.open||document.querySelector('dialog[open]'))return;
+  // The menu item and the error prompt open the same way. A prefill only goes into an empty, editable body.
+  const open=({description:text}={})=>{
+    if(dialog.open||document.querySelector('dialog[open]'))return false;
     opener=document.getElementById('board-menu-toggle');
-    if(!busy&&!uncertain&&!completed)snapshot();
+    if(!busy&&!uncertain&&!completed){snapshot();if(typeof text==='string'&&!description.value)description.value=text.slice(0,description.maxLength);}
     unlock=lockBackground();try{dialog.showModal();viewport.scrollTop=0;unwatch=watchScrollPosition(dialog,viewport,form,track,thumb,header,footer);title.focus({preventScroll:true});}catch(error){restore();throw error;}
     if(!completed&&!challenge)getChallenge().catch(()=>{if(!busy&&!completed)status.textContent='送信の準備ができませんでした。内容を入力後、もう一度「送信する」を押してください。';});
-  });
+    return true;
+  };
+  trigger.addEventListener('click',()=>{open();});
   fresh.addEventListener('click',()=>{form.reset();completed=false;uncertain=false;attempt=null;status.textContent='';fresh.hidden=true;challenge=null;snapshot();controls();description.focus();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();if(busy||completed)return;
@@ -68,5 +71,5 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
     finally{busy=false;controls();}
   });
   description.addEventListener('input',()=>description.setCustomValidity(''));
-  return {dialog};
+  return {dialog,open};
 }

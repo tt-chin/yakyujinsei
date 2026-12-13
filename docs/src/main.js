@@ -4,6 +4,7 @@ import { initializeInformationDialogs } from './ui/information-dialog.js';
 import { initializeBugReportDialog } from './ui/bug-report.js';
 import { initializeThemeColor } from './ui/theme-color.js';
 import { initializeDialogHistory } from './ui/dialog-history.js';
+import { installErrorCapture } from './ui/error-capture.js';
 
 initializeDisplayPreferences();
 initializeThemeColor();
@@ -11,6 +12,7 @@ const game=await import('./engine/game.js');
 await game.initializeBrowserSave();
 initializeBoardMenu();
 initializeInformationDialogs();
-initializeBugReportDialog({getContext:game.bugReportContext});
+const bugReport=initializeBugReportDialog({getContext:game.bugReportContext});
 initializeDialogHistory();
+installErrorCapture({openReport:bugReport?.open});
 

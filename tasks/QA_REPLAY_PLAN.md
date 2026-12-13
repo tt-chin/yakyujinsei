@@ -239,7 +239,7 @@
   - 不處理 URL → FAIL。
   - 延後提示改為同步 → 錯誤卡順序的 E2E FAIL。
 
-**10-5. 順序**：PR #194 合併後，從 dev 開 `feat/qa-replay-2b`（2b 會改 CHANGELOG、CURRENT_SPEC、版本，現在開會與 #194 衝突）。
+**10-5. 順序**：PR #194 合併後，從 dev 開 `feat/qa-replay-2b`（2b 會改 CHANGELOG、CURRENT_SPEC、版本，現在開會與 #194 衝突）。**變更（使用者，2026-12-13）**：不等 #194，改從 `feat/qa-replay-2a` `fbd8b2b` 開 `feat/qa-replay-2b` 疊在 2a 上實作；PR base 暫指 `feat/qa-replay-2a`，#194 併 dev 後改指 dev（squash 合併時需 rebase，屆時確認）。
 
 **10-6. 決定（使用者，2026-12-13，皆採各項第一個建議）**：Q1 (a) 選擇處理錯誤也提示；Q2 (a) 每次載入頁面一次；Q3 (a) 第一行、網址只留檔名、最多 300 字、不附 stack；Q4 (a) 新 E2E 放 Full／audit；Q5 (a) MINOR 2.14.0；Q6 (a) 預填本文。
 
@@ -274,3 +274,36 @@
   - `confirmAction` 會記住當時的焦點元素，取消後焦點回到錯誤卡的 h4，符合 CURRENT_SPEC「エラー時は診断見出し」。
   - E2E 1～4 在錯誤卡出現後，先等待並斷言確認對話框出現，按「キャンセル」關閉，再照原流程繼續；4 另斷言關閉後焦點回到錯誤卡 h4。
   - 這 4 支在實作後都要單獨直接執行（Full 專用，本機直接執行，不是 Full）。
+
+**10-8. 實作記錄與計畫差異（2026-12-13，分支 `feat/qa-replay-2b`，疊在 `feat/qa-replay-2a` `fbd8b2b` 上；2.14.0）**
+
+- **實作**：
+  - 新增 `docs/src/ui/error-capture.js`：`errorFirstLine(value)`（第一行、網址只留最後的路徑段＋`:行:列`、最多 300 字）與 `installErrorCapture({target,confirm,openReport,dialogOpen,schedule})`。
+  - `bug-report.js`：選單的點擊處理改為共用的 `open({description})`，回傳 `{dialog,open}`；只在本文為空且不在送出中／已完成／結果不明時預填。
+  - `main.js`：`const bugReport=initializeBugReportDialog(...)`，最後 `installErrorCapture({openReport:bugReport?.open})`。
+  - 版本 2.14.0，CHANGELOG、RELEASE_NOTES（＋`release-notes.js`）、CURRENT_SPEC 新增「2.14.0」一節並在 2.4.0 節加一行指向它。
+- **與計畫的差異**：
+  - 順序：不等 #194，疊在 2a 上先行實作（使用者，10-5 已註記）。第 3 步（`main.js` 接線）提前到第 2 步的 E2E 之前，因為 `open()` 只能經頁面內的錯誤提示觸發。
+  - `installErrorCapture` 多一個可注入的 `dialogOpen`：`confirmAction` 在「取消」與「未顯示」都回傳 `false`，所以在提示前先檢查 `dialog[open]`，才能做到「有對話框時不算已提示」。
+  - 預設排程為兩個 animation frame＋一個 task（10-7 的調整）。
+  - 10-7 與 Q4 的前提有誤：`ui-redesign-decision-e2e` 與 `bug-report-e2e` 都有 `quick:[]`，實際在 Quick。`error-capture-e2e` 依 Q4 的字面放 Full／audit（使用者確認）。
+  - 連帶修改的測試：`award-identity-policy.test`（`main.js` 核准置換 2 組）、`bug-report-e2e`（3 個案例；前後清空 `bug_report_limits`，避免多送的 2 份用掉後面無 seed 案例的每 IP 上限）、`tests/support/stage6-browser.mjs` 新增 `dismissErrorPrompt`（每頁第一次錯誤斷言提示出現並取消，之後斷言不再出現），用於 stage6／stage7／stage10；`ui-redesign-decision-e2e` 等提示並取消後，斷言焦點回到錯誤卡 h4。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `error-capture.test`（Quick）：PASS。負向控制 9 項皆 FAIL：拿掉「只提示一次」、跳過確認、拿掉 dialog 檢查、拿掉網址縮短、少一個 frame、選擇器改錯、加 `preventDefault`、catch 不重設 `busy`、不過濾空路徑段。
+  - `bug-report-e2e`：107 斷言 PASS。負向控制 4 項皆 FAIL：一律覆蓋、不預填、已送出時仍覆蓋（由「本文非空」的規則擋下，見下）、從錯誤開啟時焦點交給別的元素。
+  - `error-capture-e2e`（Full／audit）：39 斷言 PASS（1280／390，選擇錯誤與 unhandled rejection，`S`／RNG 次數／瀏覽器儲存不變，報告端點零請求）。負向控制 4 項皆 FAIL：拿掉監聽、不經確認直接開啟、只延後一個 task（順序斷言）、送出報告（零請求斷言）。
+  - Full 專用的 4 支（直接執行，不是 Full）：`stage6-state-transaction-e2e`、`stage7-safety-e2e`、`stage10-risk-e2e`、`ui-redesign-decision-e2e` 皆 PASS，0 FAIL／BLOCKED。
+  - Quick：146 PASS／0 FAIL／0 BLOCKED（manifest 的 quick 項目 146）。`release-notes.test`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner.test`、`ci-full-batches.test` PASS。
+  - 狀態與 RNG：產品只新增 UI；`S`、RNG、存檔不變由 `error-capture-e2e` 與 `bug-report-e2e` 的前後比較確認，未做生涯比較（R2）。
+- **reviewer**：
+  - 第 1 步：低 5（網址以 `/` 結尾整段消失、預設排程／選擇器未測、`preventDefault` 未測、catch 路徑未測），皆已修正並加負向控制。
+  - 第 2、3 步：無 bug；低 2（從錯誤開啟後的焦點未測 → 已補；「已送出不覆蓋」與「本文非空」為同一道防線 → 改寫說明，不改程式）。
+  - 第 4 步：無 bug；低 2（預期錯誤的收集排在關提示之後 → 移到前面；「沒有送出」的斷言無法失敗 → 改為計算報告請求數）。
+- **合併 dev 與改指 base（2026-12-13）**：PR #194 以 merge commit 併入 dev（`4e8eadb`），不需 rebase；PR #197 base 改為 dev，並合併 dev（`6039e74`，之後 #195 併入再合併一次 `38b8ec0`，BACKLOG 衝突手動解決）。
+- **Full #419（`6039e74`，[run 49110089496](https://github.com/tt-chin/yakyujinsei/actions/runs/49110089496)）：FAIL**。8 批中只有 batch 5 的 `player-random-name-e2e` FAIL（`'野村克也' !== '落合博満'`：標題畫面「名前をランダムに生成」按鈕上 Enter 生效後，Space 未觸發 click），其餘 7 批與 batch 5 其他 23 項 PASS。原因未定：
+  - 本機（macOS＋Brave）反覆單獨執行：dev（`5f2a97c`）0／104 FAIL；2b 2／55 FAIL（同一斷言）。Fisher p≈0.12，不能斷定由 2b 造成；最近 9 個 FAIL 的 Full batch 中此測試不曾 FAIL。
+  - 失敗當下無 window `error`、無開啟中的 `<dialog>`（加探針的重現中確認），所以不是錯誤提示搶走焦點。2b 對 dev 的產品差異（error-capture 監聽、bug-report `open()`、版本）不涉及標題畫面的鍵盤處理。未為通過而改動斷言。
+  - 再次 FAIL 時：在 CI 上記錄按鈕的 keydown／keyup／click 與焦點，再調查。
+- **調查中發現並修正的缺陷**：Chromium 的 `ResizeObserver loop completed with undelivered notifications.` 以沒有 error 物件的 window `error` 事件通知，2b 因此誤顯示「不具合報告」提示（本機瀏覽器實測；dev 不顯示；Playwright `pageerror` 抓不到，既有測試未發現）。修正：`error` 事件沒有 error 物件且訊息以 `ResizeObserver loop` 開頭時忽略，不算用掉一次提示；`CURRENT_SPEC` 2.14.0 節補一句。單元 5 情境、`error-capture-e2e` 於頁面實際產生 ResizeObserver loop（43 斷言 PASS）；負向控制 3 項（移除過濾、放寬為所有無 error 物件、拿掉 error 物件條件）皆在預期斷言 FAIL；`bug-report-e2e`、`ui-redesign-decision-e2e`、stage6／stage7 PASS；Quick 146 PASS／0 FAIL；reviewer 無發現。
+- **Full #421（`9e91919`，[run 49119021638](https://github.com/tt-chin/yakyujinsei/actions/runs/49119021638)，使用者指示由開發端觸發）：PASS**，`{"status":"PASS","expected":181,"acceptedPass":181}`；batch 5 的 `player-random-name-e2e` PASS。#419 的 FAIL 原因仍未定，記錄保留；再次 FAIL 時依上述方式調查。其後只追加本記錄與 BACKLOG（文件），不影響 Full 受測內容，未重跑。
+- **未完成**：Preview 確認。
