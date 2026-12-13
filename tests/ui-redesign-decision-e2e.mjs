@@ -120,7 +120,9 @@ try{
   assert.equal(await p.locator('#act button').count(),count,'all original progress/action buttons remain');assert.deepEqual(await get(p),before,'continuation presentation leaves S/RNG unchanged');
   if(!show){await p.screenshot({path:path.join(out,'continuation-390.png'),animations:'disabled'});await p.locator('[data-main-view="player"]').click();await p.locator('#decision-return').click();assert.equal(await p.locator('#act button').evaluate(e=>document.activeElement===e),true,'return targets the actual progress button');}
  }
- await p.evaluate(()=>window.__decisionProbe.error());const errorBefore=await get(p);await p.locator('#act button').click();await frames(p);
+ await p.evaluate(()=>window.__decisionProbe.error());const errorBefore=await get(p);await p.locator('#act button').click();
+ // QA-REPLAY-01 2b: the error prompt opens after the error card takes focus; キャンセル gives focus back to the card's h4.
+ await p.locator('#confirmation-dialog[open]').waitFor();assert.equal(await p.locator('#confirmation-title').textContent(),'不具合報告');await p.locator('#confirmation-cancel').click();await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await frames(p);
  const diagnostic=p.locator('[data-reader-error]').last();assert.match(await diagnostic.textContent(),/もう一度選択せず/);assert.equal(await diagnostic.locator('h4').evaluate(e=>e===document.activeElement),true,'error gets focus: '+await p.evaluate(()=>JSON.stringify({active:{tag:document.activeElement.tagName,id:document.activeElement.id,text:document.activeElement.textContent.slice(0,80)},header:document.querySelector('[data-reader-error] h4')?.outerHTML,summary:document.getElementById('decision-summary')?.outerHTML})));assert.deepEqual(await get(p),errorBefore,'UI error fixture preserves state and RNG');assert.equal(await p.locator('#act button').count(),1,'existing choice restoration retained; no new retry control');
  await c.close();checks.push({resultFixtures:6,errorFocus:'PASS',existingRecovery:'PASS'});
  }
