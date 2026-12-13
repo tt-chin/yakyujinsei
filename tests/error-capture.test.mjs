@@ -105,6 +105,29 @@ for (const answer of [true, false]) {
   assert.deepEqual(h.opened, [{ description: 'エラー：Error: shown\n\n' }]);
 }
 
+// A ResizeObserver loop notice is ignored and does not use up the prompt; a real error with that text still prompts.
+for (const message of ['ResizeObserver loop completed with undelivered notifications.', 'ResizeObserver loop limit exceeded']) {
+  const h = harness();
+  h.fire('error', { message });
+  h.fire('error', { message, error: null });
+  assert.equal(h.queued.length, 0, `${message} is not scheduled`);
+  await h.run();
+  assert.equal(h.confirms.length, 0, `${message} does not prompt`);
+  h.fire('error', { error: new Error('after') });
+  await h.run();
+  assert.deepEqual(h.opened, [{ description: 'エラー：Error: after\n\n' }], 'a later real error still prompts');
+}
+for (const [type, fields, line] of [
+  ['error', { message: 'ResizeObserver loop limit exceeded', error: new Error('ResizeObserver loop limit exceeded') }, 'Error: ResizeObserver loop limit exceeded'],
+  ['unhandledrejection', { reason: 'ResizeObserver loop limit exceeded' }, 'ResizeObserver loop limit exceeded'],
+  ['error', { message: 'Uncaught Error: ResizeObserver loop' }, 'Uncaught Error: ResizeObserver loop'],
+]) {
+  const h = harness();
+  h.fire(type, fields);
+  await h.run();
+  assert.deepEqual(h.opened, [{ description: `エラー：${line}\n\n` }], `${type} ${line} still prompts`);
+}
+
 // First line only, URLs cut to the file name, at most 300 characters.
 assert.equal(errorFirstLine(new Error('line one\nline two')), 'Error: line one');
 assert.equal(errorFirstLine('a\r\nb'), 'a');

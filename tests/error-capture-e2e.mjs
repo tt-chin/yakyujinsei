@@ -92,6 +92,14 @@ try{
     // An unhandled rejection; キャンセル opens nothing and gives focus back.
     {
       const {context,p}=await start(width,height);const before=await p.evaluate(()=>window.__errorProbe.get()),saved=await storage(p);
+      // A real ResizeObserver loop notice (an error event without an error object) is not a fault: no prompt, and the
+      // one prompt is still available for the rejection below.
+      const loops=await p.evaluate(async()=>{let seen=0;const count=e=>{if(/^ResizeObserver loop/.test(e.message)&&e.error==null)seen++;};addEventListener('error',count);
+        const box=document.createElement('div');box.style.width='10px';document.body.append(box);let n=0;const ro=new ResizeObserver(()=>{if(n++<3)box.style.width=(20+n*10)+'px';});ro.observe(box);
+        for(let i=0;i<6;i++)await new Promise(r=>requestAnimationFrame(r));ro.disconnect();box.remove();removeEventListener('error',count);return seen;});
+      await frames(p,4);await p.waitForTimeout(200);
+      check(loops>0,'the page saw a ResizeObserver loop notice ('+loops+')');
+      check(await p.locator('dialog[open]').count()===0,'a ResizeObserver loop notice opens no prompt');
       const opener=await p.evaluate(()=>{const b=document.querySelector('#act button');b.focus();return b.textContent;});
       await p.evaluate(()=>{Promise.reject(new TypeError('E2E_CAPTURE rejected'));});
       await p.locator('#confirmation-dialog[open]').waitFor();await p.locator('#confirmation-cancel').click();

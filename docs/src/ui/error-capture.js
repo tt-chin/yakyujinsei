@@ -20,6 +20,12 @@ export function errorFirstLine(value){
   return chars.length>MAX_LINE?chars.slice(0,MAX_LINE-1).join('')+'…':line;
 }
 
+// Browsers report a ResizeObserver loop as an error event without an error object. It is not a page fault:
+// ignore it without using up the one prompt.
+function isResizeObserverLoop(event){
+  return event.type==='error'&&event.error==null&&/^ResizeObserver loop\b/.test(String(event.message??''));
+}
+
 function eventFirstLine(event){
   const value=event.type==='unhandledrejection'?event.reason:(event.error??event.message);
   return errorFirstLine(value)||event.type;
@@ -47,7 +53,7 @@ export function installErrorCapture({
     if(approved)openReport({description:`エラー：${line}\n\n`});
   };
   const handle=event=>{
-    if(prompted||busy)return;
+    if(prompted||busy||isResizeObserverLoop(event))return;
     busy=true;
     try{
       const line=eventFirstLine(event);
