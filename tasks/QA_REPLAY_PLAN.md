@@ -239,7 +239,7 @@
   - 不處理 URL → FAIL。
   - 延後提示改為同步 → 錯誤卡順序的 E2E FAIL。
 
-**10-5. 順序**：PR #194 合併後，從 dev 開 `feat/qa-replay-2b`（2b 會改 CHANGELOG、CURRENT_SPEC、版本，現在開會與 #194 衝突）。
+**10-5. 順序**：PR #194 合併後，從 dev 開 `feat/qa-replay-2b`（2b 會改 CHANGELOG、CURRENT_SPEC、版本，現在開會與 #194 衝突）。**變更（使用者，2026-12-13）**：不等 #194，改從 `feat/qa-replay-2a` `fbd8b2b` 開 `feat/qa-replay-2b` 疊在 2a 上實作；PR base 暫指 `feat/qa-replay-2a`，#194 併 dev 後改指 dev（squash 合併時需 rebase，屆時確認）。
 
 **10-6. 決定（使用者，2026-12-13，皆採各項第一個建議）**：Q1 (a) 選擇處理錯誤也提示；Q2 (a) 每次載入頁面一次；Q3 (a) 第一行、網址只留檔名、最多 300 字、不附 stack；Q4 (a) 新 E2E 放 Full／audit；Q5 (a) MINOR 2.14.0；Q6 (a) 預填本文。
 
