@@ -174,3 +174,78 @@
   - 另外發現（與本次無關）：`bug-act-01-02-e2e` 不加 `--quick-representative` 直接執行時，Brave 上以頁面導航中斷 FAIL，乾淨的 origin/dev 也相同；CI 未確認。
 - **reviewer**：中 2、低 2。F1 凍結清單改為連同防護檢查前後文比對，並加行為檢查；F2 補上被忽略點擊的 Quick 情境；F3 交叉比對改用選項索引；F4（`quiet` 名稱）依使用者決定保留。複查追加的低級缺口（`NEXT_YEAR_AMBIGUOUS`）已補。
 - **未完成**：Full 需由使用者在 GitHub 手動執行（未執行）；`qa-fuzz-e2e` 的擴充待 PR #193。
+
+## 10. 第二階段 2b 細部計畫：錯誤擷取（2026-12-13，已核准）
+
+**使用者已核准本節、10-3 的文案與 10-6 的 Q1～Q6（2026-12-13，對話中，皆採建議）。**
+
+範圍依 §8-4：頁面上發生未處理的錯誤（`error`／`unhandledrejection`）時，用既有的 `confirmAction` 詢問玩家是否開啟不具合報告。玩家同意後才開啟報告，並把錯誤的第一行預先填入；**不自動送出**。不附選擇序列（那是 2c）。不改存檔、狀態和 RNG。位置以 `feat/qa-replay-2a` `d4f21b7`（2.13.1）讀碼為準。
+
+**10-1. 讀碼事實**
+
+| # | 事實 | 位置 |
+|---|---|---|
+| E1 | 沒有任何全域錯誤處理（`window.onerror`、`addEventListener('error')`、`unhandledrejection` 皆無）。 | `docs/src`、`docs/index.html` 全域搜尋 |
+| E2 | 不具合報告只匯出 `initializeBugReportDialog({getContext,fetcher})`，回傳 `{dialog}`。沒有開啟或預填的 API，只能點選單的 `#board-bug-report` 開啟。只要已有任何 `dialog[open]`，點擊就被忽略。欄位：本文 `#bug-report-description`（必填，4,000 字）、重現步驟（4,000 字）、Email。關閉後欄位內容保留；送出完成或結果不明時欄位鎖定。 | `ui/bug-report.js:7-48` |
+| E3 | `confirmAction({title,message,confirmLabel,cancelLabel})` 回傳 `Promise<boolean>`。已有其他確認在等待、或有任何 `dialog[open]` 時，直接回傳 `false`，不顯示對話框。開啟時焦點在「キャンセル」。 | `ui/confirmation-dialog.js:7,40,44` |
+| E4 | 選擇處理的錯誤：`runChoiceAction` 先用 `reportError` 顯示錯誤卡「処理中にエラーが発生しました…もう一度選択せず、この画面をスクリーンショットして報告してください。」，然後重新丟出錯誤。所以按鈕的 onclick 會成為未處理錯誤，觸發 window 的 `error` 事件。 | `ui/choice-action.js:44-56`、`ui/choice-prompt.js:32`、CURRENT_SPEC「使用者決定A」 |
+| E5 | `main.js` 依序執行 `await import(game.js)` → `initializeBrowserSave()` → 各對話框初始化。模組載入或初始化失敗時，報告對話框還不存在。頁面上只有一支同源的 module script，Google Fonts 是 CSS link，沒有跨來源腳本（不會出現 "Script error."）。 | `main.js:10-14`、`index.html:20-21,143` |
+| E6 | 規格 2.4.0：自動附加 VERSION 和 `S.seed`，「画面名・URL・存檔を自動取得せず」；表單只存在同一分頁的記憶體。Worker 只接受 7 個欄位，本文最多 4,000 字。 | `CURRENT_SPEC.md:99-104`、`_worker.js:49-52` |
+| E7 | 原文凍結：`award-identity-policy.test` 以核准的置換鏈比對 `main.js` 全文；`bug-report-wiring.test` 要求 `main.js` 含 `initializeBugReportDialog({getContext:game.bugReportContext})`，且 `bug-report.js` 不得含 `location.`、`localStorage` 等。`bug-report.js` 本身不在凍結清單（實作時再確認）。 | 各測試檔 |
+| E8 | 會故意引發錯誤的 E2E（有了提示後，錯誤之後會多出模態的確認對話框）：`stage6-state-transaction-e2e`、`stage7-safety-e2e`、`stage10-risk-e2e`、`support/decision-dom-comparison`（檢查錯誤卡）。尚未逐一確認它們會不會因此失敗，實作前要全部盤點。 | grep |
+
+**10-2. 設計**
+
+- **新模組 `docs/src/ui/error-capture.js`**：`installErrorCapture({target=window,confirm=confirmAction,openReport,schedule=fn=>setTimeout(fn,0)})`。
+  - 在 `target` 上監聽 `error` 和 `unhandledrejection`。不呼叫 `preventDefault`，Console 照常輸出。
+  - 從事件取出錯誤的第一行（見 Q3），延後一個 task 再提示，讓錯誤卡先畫出來（E4）。
+  - 提示條件（Q2）：每次載入頁面只提示一次。已有任何 `dialog[open]`、或確認對話框回傳「未顯示」時，不算已提示，下一次錯誤再試。處理過程本身出錯時只寫 `console.error('ERROR_CAPTURE_FAILED',…)`，並防止重入，避免無限迴圈。
+  - 玩家按 OK 才呼叫 `openReport({description})`；取消就結束。
+- **`bug-report.js`**：`initializeBugReportDialog` 的回傳值增加 `open({description}={})`，開啟流程與點選單相同（snapshot、背景鎖定、`showModal`、焦點、challenge）。只有在本文欄是空的、而且不在送出中、已完成或結果不明的狀態時才預填；已經寫好的內容不會被覆蓋。關閉後焦點依 board-menu 的既有處理回到選單按鈕（E2：從錯誤開啟時也一樣，實作時確認不會造成焦點錯誤）。
+- **`main.js`**：`const bugReport=initializeBugReportDialog({getContext:game.bugReportContext});`，接著 `installErrorCapture({openReport:bugReport?.open});`。`bug-report-wiring.test` 的正規表達式仍然符合；`award-identity-policy.test` 要追加一組核准的置換。
+- **不涵蓋**：模組載入或初始化失敗（E5，報告對話框還不存在），以及標題畫面在初始化完成前的錯誤。這些留在 CURRENT_SPEC 註明。
+- **版本**：玩家會看到新的提示 → MINOR 2.14.0（Q5）。CHANGELOG、RELEASE_NOTES（＋產生 `release-notes.js`）、CURRENT_SPEC 2.4.0 節追加一段。
+- **分類**：R2（共用 UI，不碰狀態和 RNG）。驗證：關聯單元測試＋E2E＋Quick；最終 SHA 依合併條件跑 Full（GitHub 手動）。
+
+**10-3. 文案（AGENTS 第4章，使用者 2026-12-13 核准）**
+
+| 位置 | 文案 |
+|---|---|
+| 確認標題 | 不具合報告 |
+| 確認訊息 | エラーが発生しました。不具合報告を開きますか？エラーの内容は本文に入力されます。送信前に確認・編集できます。 |
+| OK／取消 | 報告を開く／キャンセル（沿用預設） |
+| 預填（本文） | `エラー：<第一行>`＋空一行，讓玩家接著寫 |
+
+**10-4. 測試**
+
+- 新增 `tests/error-capture.test.mjs`（Quick，假的 EventTarget、confirm 與 openReport）：
+  - `error` 與 `unhandledrejection`（Error 物件、字串、`undefined`）都會提示，第一行取得正確。
+  - OK → 用預填值開啟；取消 → 不開啟。
+  - 同一次載入只提示一次；有 `dialog[open]` 或確認未顯示時不算已提示。
+  - URL 處理與長度上限（Q3）；處理本身出錯時不重入。
+- `bug-report-e2e`（Full／audit）追加：用 `open({description})` 預填；已有內容時不覆蓋；送出完成後不覆蓋；預填的本文能正常送出。
+- 新增 `tests/error-capture-e2e.mjs`（Q4），在真的頁面上：
+  - 遊戲中丟出錯誤 → 確認對話框顯示 → OK → 報告開啟，本文已預填。
+  - 取消路徑。
+  - 選擇處理錯誤（E4）時錯誤卡和提示的順序。
+  - PC 與 390px 兩種寬度。
+  - `S`、RNG 和存檔都不變；Console 除了故意的錯誤之外沒有其他錯誤。
+- 修改既有測試：`award-identity-policy.test`（`main.js` 的核准置換），以及 E8 盤點出會受影響的 E2E（錯誤之後先關掉確認對話框，或確認它們的流程不受影響）。
+- 負向控制（本機暫存副本，不 commit）：
+  - 拿掉監聽 → E2E FAIL。
+  - 拿掉「只提示一次」 → 單元測試 FAIL。
+  - 不經確認直接開啟報告 → FAIL。
+  - 預填覆蓋已有內容 → FAIL。
+  - 不處理 URL → FAIL。
+  - 延後提示改為同步 → 錯誤卡順序的 E2E FAIL。
+
+**10-5. 順序**：PR #194 合併後，從 dev 開 `feat/qa-replay-2b`（2b 會改 CHANGELOG、CURRENT_SPEC、版本，現在開會與 #194 衝突）。
+
+**10-6. 決定（使用者，2026-12-13，皆採各項第一個建議）**：Q1 (a) 選擇處理錯誤也提示；Q2 (a) 每次載入頁面一次；Q3 (a) 第一行、網址只留檔名、最多 300 字、不附 stack；Q4 (a) 新 E2E 放 Full／audit；Q5 (a) MINOR 2.14.0；Q6 (a) 預填本文。
+
+- **Q1 選擇處理錯誤（E4）也要提示嗎**：(a) 要，錯誤卡已經叫玩家報告，提示可以直接開啟預填的報告（建議）；(b) 不要，以 WeakSet 標記已由錯誤卡處理的錯誤並略過。
+- **Q2 提示次數**：(a) 每次載入頁面一次（建議，避免錯誤連發時一直跳對話框）；(b) 每種錯誤第一行各一次；(c) 每次都提示。
+- **Q3 預填內容**：(a) `<錯誤名稱>: <訊息>` 的第一行，網址改為只留檔名（例如 `game.js:123`），最多 300 字，不附 stack（建議，符合規格「URL を自動取得せず」）；(b) 第一行原文照填；(c) 第一行加上 stack 的前 3 行（網址同樣改為檔名）。
+- **Q4 新 E2E 的執行模式**：(a) 放 Full／audit，與 `bug-report-e2e` 一致，Quick 交給單元測試（建議）；(b) 也放進 Quick。
+- **Q5 版本**：(a) MINOR 2.14.0（建議，新增玩家看得到的提示）；(b) PATCH 2.13.2。
+- **Q6 預填欄位**：(a) 本文（建議，本文是必填，錯誤本身就是「發生了什麼」）；(b) 重現步驟欄。
