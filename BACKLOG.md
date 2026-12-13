@@ -133,9 +133,10 @@
   - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
-- [ ] **QA-FUZZ-01** — `PLAN_APPROVED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
+- [ ] **QA-FUZZ-01** — `PR_OPEN`（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)→dev）（提案B：隨機策略測試＋明示invariants）。
   - code owner決定：先放在手動Audit，不加入Quick。
-  - 計畫：[QA_FUZZ_PLAN](tasks/QA_FUZZ_PLAN.md)（2026-12-13，使用者核准，Q1～Q6皆採建議）：只改測試端、只放`audit`；隨機策略用獨立PRNG並以QA-REPLAY格式記錄；invariants V1～V7（console／page error 0、deadlock／livelock（同年度300步）、年齡／年份／stageYr各+1、能力1～80（依`CURRENT_SPEC.md:554`潛在值不是上限，不檢查≤潛在值）、金額有限數、年初存檔驗證／2 MiB／還原一致、檢查不增加抽籤）；預設每守位2條共8條、排除Undo／全リセット、自願引退只在30歲以後約5%、對話框以`FUZZ_UNSUPPORTED_DIALOG`記錄並實測頻率；金額≥0／整數性先實測再另案提案。
+  - 計畫：[QA_FUZZ_PLAN](tasks/QA_FUZZ_PLAN.md)（2026-12-13，使用者核准，Q1～Q6皆採建議）：只改測試端、只放`audit`；隨機策略用獨立PRNG並以QA-REPLAY格式記錄；invariants V1～V7（console／page error 0、deadlock／livelock（同年度300步）、年齡／年份／stageYr各+1、能力1～80（依`CURRENT_SPEC.md:554`潛在值不是上限，不檢查≤潛在值）、金額為≥0的安全整數（Q5實測後追加）、年初存檔驗證／2 MiB／還原一致、檢查不增加抽籤）；預設每守位2條共8條、排除Undo／全リセット、自願引退只在30歲以後約5%、對話框以`FUZZ_UNSUPPORTED_DIALOG`記錄並實測頻率。
+  - 已實作（分支`test/qa-fuzz-phase1`，基準dev `c33e4b7`，只改測試，不升版本，`6af9493`，[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)→dev）：新增`tests/support/fuzz.mjs`、`tests/qa-fuzz-e2e.mjs`（只在`audit`），manifest登記。本機（macOS＋Brave，非CI）：預設8條PASS（約26秒），同fuzz seed兩次結果相同；`--fuzz-seed=2 --count=10` 40條PASS（最大存檔518 KB）；Quick（`6af9493`）144 PASS／0 FAIL；負向控制11項皆以預期代碼FAIL；reviewer medium 2／low 5已處理。與計畫的差異（`stageYr`重設、排除「背番号を選ぶ」、引退文字擴大、V6不含獎項證明）見[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)。Q5金額調查：80條生涯（fuzz seed 2、3）38,246次觀測，7個`career*`欄位全部≥0且為整數；依使用者決定（2026-12-13）V5追加`FUZZ_MONEY_RANGE`並寫入CURRENT_SPEC（[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)）。未完成：PR合併。audit入口不在Quick／Full內，CI不執行。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 B。
 
 - [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
