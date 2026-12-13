@@ -85,6 +85,8 @@ export function initializeDailySeed({documentRef=document,now=()=>new Date()}={}
 - §3-3：CSS 不把 `#seed-re` 改為 `#seed-re,#seed-daily`，改為另立內容相同的 `#seed-daily{…}`。原因：`design-tokens-09-e2e` 依原文把 `#seed-re` 規則換回舊版後比較（不一致時伺服器回 404，`base.css` 缺失使卡片尺寸失敗）；`design-tokens-06.test` 也以 `'\n#seed-re{'` 計數。另立規則後兩者不需改動。
 - §3-2：`initializeDailySeed()` 放在 `await game.initializeBrowserSave()` 之後（reviewer 指出：若在 `game.js` 載入前綁定，載入期間按下的 `daily-…` 會被 `game.js` 求值時設定的隨機 seed 覆蓋而無提示；改後與「新しいシード」相同，`game.js` 載入完成後才生效）。
 
+- §3-3 追加（PR 截圖檢查時發現，使用者 2026-12-13 核准方案 A）：`#seed-show` 固定 120px（為 8 字元隨機 seed 設計），`daily-2026-12-13`（16 字元）只顯示到 `daily-2026-`；390px 時連結換行並在行尾留下「·」。修正：`.seedline #seed-show{width:19ch;max-width:100%}`（另立選擇器，因 `design-tokens-06.test` 要求 `#seed-show{` 規則只有一條；不用 `--space-*` token 以免改變其使用數），「· 今日のシード」以 `.seed-daily-group{white-space:nowrap}` 包成一組。`daily-seed-e2e` 追加「欄內顯示完整 seed」「分隔號與連結同一行」（34 斷言）。`design-tokens-09-e2e` 不比較此寬度（拿掉核准項目仍 PASS），所以不改。負向控制：移除寬度規則 → 1280 FAIL；移除 nowrap → 390 FAIL。
+
 **本機驗證**（macOS＋Brave，非 CI）：`daily-seed.test` PASS；`daily-seed-e2e` 30 斷言 PASS（1280／390；日本時間 23:59:30 與跨午夜 00:00:01；按下不抽籤、不寫 storage、URL 不變；以每日 seed 開局與手動輸入同字串的 `S`（含 `rngState`）與抽籤次數一致；seed-only URL；44px）；`mobile-readability-e2e`、`design-tokens-09-e2e`（0 differences）、`award-identity-policy`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner`、`ci-full-batches` 與讀取 `index.html` 的單元測試 PASS。負向控制 4 項（UTC、按下不寫入、不 `preventDefault`、日期在載入時固定）在單元與 E2E 皆於預期斷言 FAIL。reviewer：low 2 項（載入競態、計畫文字），已處理。
 
 **未完成**：版本（PR #197 的 2.14.0 併入 dev 後合併 dev，再升 2.15.0：`config.js`、`CHANGELOG.md`、`RELEASE_NOTES.md`＋`update-release-notes.mjs`、`CURRENT_SPEC.md`）；BACKLOG 狀態；Full（GitHub 手動）；Preview 確認。
