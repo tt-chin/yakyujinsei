@@ -75,3 +75,16 @@ export function initializeDailySeed({documentRef=document,now=()=>new Date()}={}
 | Q4 | 名字／位置限制 | **(a) 不限制**（同seed不同位置／名字是不同人生）；(b) 當日固定 |
 | Q5 | 遊び方頁說明 | **(a) 不加**；(b) 在seed說明處加一句 |
 | Q6 | 新E2E是否進Quick | **(a) Quick＋Full**；(b) 只Full／audit |
+
+## 7. 實作記錄與計畫差異（2026-12-13，分支 `feat/meta-daily-01`，基準 dev `5f2a97c`）
+
+**檔案**：新增 `docs/src/ui/daily-seed.js`、`tests/daily-seed.test.mjs`（Quick 自動）、`tests/daily-seed-e2e.mjs`（manifest `quick:[]`，Quick＋Full）；修改 `docs/index.html`（`seedline` 加 `#seed-daily`）、`docs/src/main.js`（1 個 import、1 行呼叫）、`docs/styles/base.css`、`tests/award-identity-policy.test.mjs`（`main.js` 核准置換 2 組）、`tests/mobile-readability-e2e.mjs`（44px 清單加 `#seed-daily`）、`scripts/test-manifest.mjs`。`game.js` 未改。
+
+**與計畫的差異**
+- §3-2：`dailyLabel` 回傳完整文字「今日のシード（12/13）」（計畫寫只回傳日期部分），呼叫端直接寫入連結文字。
+- §3-3：CSS 不把 `#seed-re` 改為 `#seed-re,#seed-daily`，改為另立內容相同的 `#seed-daily{…}`。原因：`design-tokens-09-e2e` 依原文把 `#seed-re` 規則換回舊版後比較（不一致時伺服器回 404，`base.css` 缺失使卡片尺寸失敗）；`design-tokens-06.test` 也以 `'\n#seed-re{'` 計數。另立規則後兩者不需改動。
+- §3-2：`initializeDailySeed()` 放在 `await game.initializeBrowserSave()` 之後（reviewer 指出：若在 `game.js` 載入前綁定，載入期間按下的 `daily-…` 會被 `game.js` 求值時設定的隨機 seed 覆蓋而無提示；改後與「新しいシード」相同，`game.js` 載入完成後才生效）。
+
+**本機驗證**（macOS＋Brave，非 CI）：`daily-seed.test` PASS；`daily-seed-e2e` 30 斷言 PASS（1280／390；日本時間 23:59:30 與跨午夜 00:00:01；按下不抽籤、不寫 storage、URL 不變；以每日 seed 開局與手動輸入同字串的 `S`（含 `rngState`）與抽籤次數一致；seed-only URL；44px）；`mobile-readability-e2e`、`design-tokens-09-e2e`（0 differences）、`award-identity-policy`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner`、`ci-full-batches` 與讀取 `index.html` 的單元測試 PASS。負向控制 4 項（UTC、按下不寫入、不 `preventDefault`、日期在載入時固定）在單元與 E2E 皆於預期斷言 FAIL。reviewer：low 2 項（載入競態、計畫文字），已處理。
+
+**未完成**：版本（PR #197 的 2.14.0 併入 dev 後合併 dev，再升 2.15.0：`config.js`、`CHANGELOG.md`、`RELEASE_NOTES.md`＋`update-release-notes.mjs`、`CURRENT_SPEC.md`）；BACKLOG 狀態；Full（GitHub 手動）；Preview 確認。
