@@ -299,4 +299,10 @@
   - 第 1 步：低 5（網址以 `/` 結尾整段消失、預設排程／選擇器未測、`preventDefault` 未測、catch 路徑未測），皆已修正並加負向控制。
   - 第 2、3 步：無 bug；低 2（從錯誤開啟後的焦點未測 → 已補；「已送出不覆蓋」與「本文非空」為同一道防線 → 改寫說明，不改程式）。
   - 第 4 步：無 bug；低 2（預期錯誤的收集排在關提示之後 → 移到前面；「沒有送出」的斷言無法失敗 → 改為計算報告請求數）。
-- **未完成**：最終 SHA 的 Full 需由使用者在 GitHub 手動執行（未執行）；PR #194 併入 dev 後，PR base 改指 dev。
+- **合併 dev 與改指 base（2026-12-13）**：PR #194 以 merge commit 併入 dev（`4e8eadb`），不需 rebase；PR #197 base 改為 dev，並合併 dev（`6039e74`，之後 #195 併入再合併一次 `38b8ec0`，BACKLOG 衝突手動解決）。
+- **Full #419（`6039e74`，[run 49110089496](https://github.com/tt-chin/yakyujinsei/actions/runs/49110089496)）：FAIL**。8 批中只有 batch 5 的 `player-random-name-e2e` FAIL（`'野村克也' !== '落合博満'`：標題畫面「名前をランダムに生成」按鈕上 Enter 生效後，Space 未觸發 click），其餘 7 批與 batch 5 其他 23 項 PASS。原因未定：
+  - 本機（macOS＋Brave）反覆單獨執行：dev（`5f2a97c`）0／104 FAIL；2b 2／55 FAIL（同一斷言）。Fisher p≈0.12，不能斷定由 2b 造成；最近 9 個 FAIL 的 Full batch 中此測試不曾 FAIL。
+  - 失敗當下無 window `error`、無開啟中的 `<dialog>`（加探針的重現中確認），所以不是錯誤提示搶走焦點。2b 對 dev 的產品差異（error-capture 監聽、bug-report `open()`、版本）不涉及標題畫面的鍵盤處理。未為通過而改動斷言。
+  - 再次 FAIL 時：在 CI 上記錄按鈕的 keydown／keyup／click 與焦點，再調查。
+- **調查中發現並修正的缺陷**：Chromium 的 `ResizeObserver loop completed with undelivered notifications.` 以沒有 error 物件的 window `error` 事件通知，2b 因此誤顯示「不具合報告」提示（本機瀏覽器實測；dev 不顯示；Playwright `pageerror` 抓不到，既有測試未發現）。修正：`error` 事件沒有 error 物件且訊息以 `ResizeObserver loop` 開頭時忽略，不算用掉一次提示；`CURRENT_SPEC` 2.14.0 節補一句。單元 5 情境、`error-capture-e2e` 於頁面實際產生 ResizeObserver loop（43 斷言 PASS）；負向控制 3 項（移除過濾、放寬為所有無 error 物件、拿掉 error 物件條件）皆在預期斷言 FAIL；`bug-report-e2e`、`ui-redesign-decision-e2e`、stage6／stage7 PASS；Quick 146 PASS／0 FAIL；reviewer 無發現。
+- **未完成**：修正後的最終 SHA 需由使用者在 GitHub 手動重跑 Full（未執行）。
