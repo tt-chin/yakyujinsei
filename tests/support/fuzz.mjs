@@ -10,6 +10,9 @@ export const EXCLUDED = /元に戻す|すべてリセット|背番号を選ぶ/;
 // Q2: Undo / reset are not chosen. Q6: buttons measured to open a dialog (unsupported by the sequence format) are
 // excluded too: 背番号を選ぶ opened the jersey dialog in 3 of 4 cases (fuzz seed 1, 2026-12-13); the default number
 // path stays reachable. Any other dialog still fails the case as FUZZ_UNSUPPORTED_DIALOG.
+// V5 / Q5 (80-career survey 2026-12-13, user decision): career* money totals must be non-negative safe integers (yen).
+// Checked by name so a missing or non-number total fails; careerOutsideIncome is absent until ensureEventState sets it.
+export const MONEY_KEYS = ['careerEarnings', 'careerBaseSalary', 'careerIncentive', 'careerSigningBonus', 'careerDevelopmentStipend', 'careerBuyout', 'careerOutsideIncome'];
 export const RETIRE_MIN_AGE = 30, RETIRE_CHANCE = 0.05; // Q3
 export const YEAR_STEP_LIMIT = 300; // Q4: livelock when one year takes more steps
 export const SAVE_BYTES = 2 * 1024 * 1024; // CURRENT_SPEC 年度保存の技術契約
@@ -44,7 +47,8 @@ window.__qf={rand:null,years:[],perYear:0,lastYear:null,saves:[],savedYears:new 
   const ab=Object.entries(S.ab||{});if(!ab.length)return this.fail('FUZZ_ABILITY_RANGE',{reason:'no abilities'});
   for(const [k,v]of ab)if(typeof v!=='number'||!Number.isFinite(v)||v<1||v>80)return this.fail('FUZZ_ABILITY_RANGE',{key:k,value:v});
   for(const k of Object.keys(S))if(/^career[A-Z]/.test(k)&&typeof S[k]==='number'&&!Number.isFinite(S[k]))return this.fail('FUZZ_MONEY_NONFINITE',{key:k,value:S[k]});
-  if(!Number.isFinite(S.careerEarnings))return this.fail('FUZZ_MONEY_NONFINITE',{key:'careerEarnings',value:S.careerEarnings});},
+  if(!Number.isFinite(S.careerEarnings))return this.fail('FUZZ_MONEY_NONFINITE',{key:'careerEarnings',value:S.careerEarnings});
+  for(const k of ${JSON.stringify(MONEY_KEYS)}){if(S[k]===undefined&&k==='careerOutsideIncome')continue;if(!Number.isSafeInteger(S[k])||S[k]<0)return this.fail('FUZZ_MONEY_RANGE',{key:k,value:S[k]===undefined?'undefined':S[k]});}},
  onCapture(state,readHistory){
   if(this.savedYears.has(state.year))return;this.savedYears.add(state.year);
   this.guard(()=>{

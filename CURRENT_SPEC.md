@@ -569,6 +569,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 - 保証年俸総額・支払済み・未払い年俸・買い取りはannualScheduleのみで算出。契約金・支度金・postingFeeを含めない。支度金はcareerDevelopmentStipend、契約金はcareerSigningBonusへ別々に集計し、careerEarningsへ各一度のみ加算する。postingFeeは球団間費用で収入へ加算しない。
 - 年俸詳細は正額の契約金・育成支度金・postingFeeを別ラベルで表示する。支払完了でannualSalaryが0の場合、保存済み年度表の最終年度額を表示し、状態を変更しない。
 - 所得内訳は契約金・育成支度金・固定年俸・出来高・買い取り・スポンサー・社会人給与の累計と、生涯総収入careerEarningsを読み取り表示する。合算の再計算・再記帳はしない。今季スポンサー収入も維持する。
+- `career`で始まる金額累計（careerEarnings、careerBaseSalary、careerIncentive、careerSigningBonus、careerDevelopmentStipend、careerBuyout、careerOutsideIncome）は常に0以上の安全な整数（円）とし、加算のみで減算しない。0以上の安全な整数であることをQA-FUZZ-01のV5で検査する（減算しないことは検査しない）。
 - 年俸詳細・キャリア・FA報価・FA成立・延長の表示は「保証年俸総額」へ統一し、「未払い保証額」は「未払い年俸」とする。ドラフト成立カードには新人年俸も併記する。
 - 出典：[契約金表示修正指示](https://github.com/tt-chin/yakyujinsei/blob/6a31b27d11ce125ff3cc4104b3c0ad3fda785b29/FIX_DRAFT_SIGNING_BONUS_INCOME_DISPLAY.md)と第11節。v1.9.0では承認済みの金額・市場政策を更新するが、追加RNG・seed-only URL変更・テーマ変更・引退画像のレイアウト変更は行わない。
 
