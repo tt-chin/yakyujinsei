@@ -6,10 +6,12 @@ import {firstDifference} from './replay.mjs';
 // Every voluntary-retirement choice label (t:/s: text of career-movement.js:146,150,285, amateur-career.js:33,
 // season-phases.js:90 on dev a7a7bc8); Q3 applies to all of them.
 export const RETIRE = /現役引退|現役を引退|引退を選択|現役を退く|野球をやめる|引退記者会見/;
-export const EXCLUDED = /元に戻す|すべてリセット|背番号を選ぶ/;
-// Q2: Undo / reset are not chosen. Q6: buttons measured to open a dialog (unsupported by the sequence format) are
-// excluded too: 背番号を選ぶ opened the jersey dialog in 3 of 4 cases (fuzz seed 1, 2026-12-13); the default number
-// path stays reachable. Any other dialog still fails the case as FUZZ_UNSUPPORTED_DIALOG.
+export const EXCLUDED = /元に戻す|すべてリセット/;
+// Q2: Undo / reset are not chosen. Q6 (phase 1) also excluded 背番号を選ぶ because the v1 format had no dialog steps.
+// QA-REPLAY 2a (format v2) records the jersey dialog, so 背番号を選ぶ is chosen again and the entry jersey dialog is
+// answered at random (cancel with JERSEY_CANCEL, else a uniformly drawn number) and recorded as a JERSEY step.
+// Any other dialog still fails the case as FUZZ_UNSUPPORTED_DIALOG.
+export const JERSEY_CANCEL = 1 / 3;
 // V5 / Q5 (80-career survey 2026-12-13, user decision): career* money totals must be non-negative safe integers (yen).
 // Checked by name so a missing or non-number total fails; careerOutsideIncome is absent until ensureEventState sets it.
 export const MONEY_KEYS = ['careerEarnings', 'careerBaseSalary', 'careerIncentive', 'careerSigningBonus', 'careerDevelopmentStipend', 'careerBuyout', 'careerOutsideIncome'];
@@ -69,6 +71,15 @@ window.__qf={rand:null,years:[],perYear:0,lastYear:null,saves:[],savedYears:new 
   });},
  step(){
   if(this.violation)return 'violation';
+  const dlg=document.querySelector('dialog[open]');
+  if(dlg?.id==='jersey-dialog'&&!S.done){
+   if(++this.perYear>${YEAR_STEP_LIMIT})return this.fail('FUZZ_LIVELOCK',{steps:this.perYear});
+   const select=dlg.querySelector('#jersey-select'),values=[...select.options].map(o=>o.value);
+   const v=!values.length||this.rand()<${JERSEY_CANCEL}?'-':values[Math.floor(this.rand()*values.length)];
+   window.__qr.steps.push({n:window.__qr.steps.length,year:S.year,kind:'JERSEY',value:v});
+   if(v==='-')dlg.querySelector('#jersey-cancel').click();else{select.value=v;dlg.querySelector('#jersey-ok').click();}
+   return 'waiting';
+  }
   const b0=window.__qr.blocked();if(b0)return b0;
   this.guard(()=>{this.checkYear();this.checkState();});if(this.violation)return 'violation';
   const {rows,buttons}=window.__qr.screen(),usable=buttons.filter(e=>!e.disabled&&!/${EXCLUDED.source}/.test(e.innerText));
@@ -80,7 +91,7 @@ window.__qf={rand:null,years:[],perYear:0,lastYear:null,saves:[],savedYears:new 
   if(++this.perYear>${YEAR_STEP_LIMIT})return this.fail('FUZZ_LIVELOCK',{steps:this.perYear});
   window.__qr.cp();
   const n=window.__qr.steps.length;
-  window.__qr.steps.push(pick.classList.contains('abrow')?{n,year:S.year,kind:'ROW',key:pick.dataset.abilityKey}:{n,year:S.year,kind:'BUTTON',index:buttons.indexOf(pick),label:pick.innerText.trim()});
+  window.__qr.steps.push(pick.classList.contains('abrow')?{n,year:S.year,kind:'ROW',key:pick.dataset.abilityKey}:{n,year:S.year,kind:'BUTTON',index:buttons.indexOf(pick),option:window.__qr.option(pick),label:pick.innerText.trim(),...(pick.hasAttribute('data-fa-sort')?{sort:true}:{})});
   pick.click();return S.done?'done':'action';
  },
  final(){this.guard(()=>this.checkState());return {violation:this.violation,years:this.years,saves:this.saves};}

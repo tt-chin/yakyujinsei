@@ -3,6 +3,8 @@
 // seed + fuzz seed + its choice sequence (QA-REPLAY format) so the same fuzz seed reproduces it. Audit only
 // (user decision 2026-12-13). Defaults: 2 cases per position (8), fuzz seed 1; --count=<per position>,
 // --fuzz-seed=<n>, --positions=P,C,IF,OF and --output=<dir> for larger local runs.
+// QA-REPLAY 2a: every case also checks the product's own v2 record (choice-recorder.js) step by step against the
+// fuzz steps and replays it in a fresh page; final state, pre-endGame state, checkpoints and RNG must be identical.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
@@ -13,7 +15,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {VERSION} from '../docs/src/config.js';
 import {instrumentRng} from './support/rng-instrument.mjs';
-import {SEQUENCE_FORMAT, POSITIONS, validateSequence, pageHook} from './support/replay.mjs';
+import {SEQUENCE_FORMAT, POSITIONS, validateSequence, validateProductSequence, firstDifference, pageHook} from './support/replay.mjs';
+import {CHOICE_STEP} from '../docs/src/engine/choice-recorder.js';
 import {FuzzError, caseSeed, fuzzHook} from './support/fuzz.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,7 +36,8 @@ const CASES = positions.flatMap(pos => Array.from({length: COUNT}, (_, i) => {
 // The product keeps 24 characters of a seed (game.js normalizeSeed); longer case seeds would collide.
 for (const c of CASES) assert.ok([...c.seed].length <= 24, `case seed ${c.seed} exceeds 24 characters; use a shorter --fuzz-seed`);
 assert.ok(CASES.length > 0, 'no case selected');
-// Each case must finish well inside the runner timeout max(180, seconds*4) = 480 s for the 8 default cases.
+// Each case must finish well inside the runner timeout max(180, seconds*4) = 480 s for the 8 default cases:
+// CASE_MS bounds the whole case, the fuzz run and the product replay together.
 const STEP_LIMIT = 4000, CASE_MS = 45000, EVAL_MS = 15000, WAIT_LIMIT = 20;
 const outputDir = path.join(arg('output') || path.join(os.tmpdir(), 'yakyujinsei-qa-fuzz'), `run-${FUZZ_SEED}-${Date.now()}`);
 const sha = v => createHash('sha256').update(typeof v === 'string' ? v : JSON.stringify(v)).digest('hex');
@@ -58,22 +62,69 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({channel: arg('browser') || 'chrome', headless: true});
 
-// Every Playwright call (navigation, waits, locator actions, evaluate) is bounded by EVAL_MS, and the whole case,
-// set-up and wrap-up included, by CASE_MS. Each timeout records the phase it happened in.
-async function runCase(input) {
-  const begin = Date.now(), errors = [], steps = [];
-  let phase = 'open', page = null, abandoned = false;
-  const clean = () => { if (errors.length) throw new FuzzError('FUZZ_PAGE_ERROR', {phase, errors: errors.slice(0, 5)}); };
+// Product step expected for one fuzz step (same mapping as qa-replay-e2e); options match by their choice-view index.
+// FA comparison sort headers (data-fa-sort) only reorder the table and change no state, so the product records none.
+function productStepFor(h) {
+  if (h.kind === 'ROW') return `r:${h.key}`;
+  if (h.kind === 'JERSEY') return `j${h.value}`;
+  if (/元に戻す/.test(h.label)) return 'u';
+  if (/すべてリセット/.test(h.label)) return 'x';
+  if (/^(確定|能力が上限)/.test(h.label)) return 'a';
+  return h.option >= 0 ? `c${h.option}` : null;
+}
+
+// Every Playwright call on a case page (newPage, navigation, waits, locator actions, evaluate) is bounded by EVAL_MS;
+// runCase bounds the whole case, the product replay included, by CASE_MS. Timeouts and page errors record ctx.phase.
+async function openPage(ctx) {
+  // A page that opens only after the case was abandoned is closed at once.
+  const opening = browser.newPage();
+  opening.then(p => { if (ctx.abandoned) p.close().catch(() => {}); }, () => {});
+  const page = await bounded(opening, EVAL_MS, 'FUZZ_PAGE_HANG'), errors = [];
+  ctx.pages.push(page);
+  page.setDefaultTimeout(EVAL_MS);
+  page.setDefaultNavigationTimeout(EVAL_MS);
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' || /SAVE_CAPTURE_REJECTED/.test(m.text())) errors.push(m.text()); });
+  const clean = () => { if (errors.length) throw new FuzzError('FUZZ_PAGE_ERROR', {phase: ctx.phase, errors: errors.slice(0, 5)}); };
   const call = (fn, value) => bounded(page.evaluate(fn, value), EVAL_MS, 'FUZZ_PAGE_HANG');
+  return {page, clean, call};
+}
+
+// Replays the product's v2 record in a fresh page through the QA-REPLAY hook (window.__qr.replay2).
+async function replayProduct(product, caseBegin, ctx) {
+  ctx.phase = 'product replay';
+  const begin = Date.now(), {page, clean, call} = await openPage(ctx);
+  try {
+    await page.goto(base + '/?seed=' + encodeURIComponent(product.start.seed));
+    await page.waitForFunction(() => !document.querySelector('#btn-start').disabled && window.__qf?.codec);
+    await page.locator('#seg-pos [data-v="' + product.start.pos + '"]').click();
+    await page.locator('#in-name').fill(product.start.name);
+    await page.locator('#btn-start').click();
+    let n = 0, waiting = 0, last = null;
+    while (n < product.steps.length) {
+      if (Date.now() - caseBegin > CASE_MS) throw new FuzzError('FUZZ_TIMEOUT', {phase: 'product replay', ms: CASE_MS, step: n, last});
+      const r = await call(s => window.__qr.replay2(s), product.steps[n]);
+      clean();
+      if (r.status === 'action') { n++; waiting = 0; continue; }
+      if (r.status === 'done') { n++; break; }
+      if (r.status === 'dialog') throw new FuzzError('FUZZ_PRODUCT_REPLAY_DIALOG', {step: n, expected: product.steps[n]});
+      last = r;
+      if (++waiting > WAIT_LIMIT) throw new FuzzError('FUZZ_PRODUCT_REPLAY_DIVERGED', {step: n, expected: product.steps[n], actual: r.actual || r.status});
+      await page.waitForTimeout(100);
+    }
+    ctx.phase = 'product replay end';
+    await page.waitForTimeout(500);
+    clean();
+    const observed = await call(() => window.__qr.get());
+    if (!observed.state.done || n < product.steps.length) throw new FuzzError('FUZZ_PRODUCT_REPLAY_DIVERGED', {reason: 'sequence and career end differ', consumed: n, steps: product.steps.length, done: observed.state.done, year: observed.state.year});
+    return {observed, seconds: (Date.now() - begin) / 1000};
+  } finally { await Promise.race([page.close(), new Promise(r => setTimeout(r, 5000))]); }
+}
+
+async function runCase(input) {
+  const begin = Date.now(), steps = [], ctx = {phase: 'open', abandoned: false, pages: []};
   const play = async () => {
-    // A page that opens only after the case was abandoned is closed at once.
-    const opening = browser.newPage();
-    opening.then(p => { if (abandoned) p.close().catch(() => {}); }, () => {});
-    page = await bounded(opening, EVAL_MS, 'FUZZ_PAGE_HANG');
-    page.setDefaultTimeout(EVAL_MS);
-    page.setDefaultNavigationTimeout(EVAL_MS);
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error' || /SAVE_CAPTURE_REJECTED/.test(m.text())) errors.push(m.text()); });
+    const {page, clean, call} = await openPage(ctx);
     await page.goto(base + '/?seed=' + encodeURIComponent(input.seed));
     await page.waitForFunction(() => !document.querySelector('#btn-start').disabled && window.__qf?.codec);
     await call(s => window.__qf.init(s), input.strategySeed);
@@ -81,7 +132,7 @@ async function runCase(input) {
     await page.locator('#in-name').fill(input.name);
     await page.locator('#btn-start').click();
     clean();
-    phase = 'play';
+    ctx.phase = 'play';
     let waiting = 0, status;
     for (let i = 0; i < STEP_LIMIT; i++) {
       // Steps are copied to Node after every batch so a later hang still leaves the sequence on disk.
@@ -94,10 +145,10 @@ async function runCase(input) {
       if (status === 'violation') throw new FuzzError(batch.violation.code, batch.violation.detail);
       if (status === 'dialog') throw new FuzzError('FUZZ_UNSUPPORTED_DIALOG', {step: steps.at(-1)});
       if (status === 'waiting') { if (++waiting > WAIT_LIMIT) throw new FuzzError('FUZZ_DEADLOCK', {year: batch.year}); await page.waitForTimeout(100); } else waiting = 0;
-      if (Date.now() - begin > CASE_MS) throw new FuzzError('FUZZ_TIMEOUT', {phase, ms: CASE_MS});
+      if (Date.now() - begin > CASE_MS) throw new FuzzError('FUZZ_TIMEOUT', {phase: ctx.phase, ms: CASE_MS});
     }
     if (status !== 'done') throw new FuzzError('FUZZ_STEP_LIMIT', {limit: STEP_LIMIT});
-    phase = 'final';
+    ctx.phase = 'final';
     await page.waitForTimeout(500);
     clean();
     const fin = await call(() => window.__qf.final());
@@ -110,30 +161,50 @@ async function runCase(input) {
     const saved = new Set(fin.saves.map(s => s.year)), missing = fin.years.map(y => y.year).filter(y => !saved.has(y));
     assert.deepEqual(missing, [], `V6: year-start save not checked for ${missing.join(',')}`);
     const sequence = validateSequence({format: SEQUENCE_FORMAT, schemaVersion: 1, gameVersion: VERSION, start: {seed: input.seed, pos: input.pos, name: input.name}, steps, checkpoints: observed.checkpoints});
-    if (abandoned) return null;
+    if (ctx.abandoned) return null;
     await writeFile(path.join(outputDir, `sequence-${input.seed}-${input.pos}.json`), JSON.stringify({...sequence, fuzzSeed: FUZZ_SEED, strategySeed: input.strategySeed}));
+    // QA-REPLAY 2a: the product recorded one step per fuzz step, and its record replays to the same career.
+    // Written before validation so an invalid record is still on disk as the product kept it.
+    if (ctx.abandoned) return null;
+    await writeFile(path.join(outputDir, `product-${input.seed}-${input.pos}.json`), JSON.stringify(observed.product));
+    let product;
+    try { product = validateProductSequence(observed.product, {stepPattern: CHOICE_STEP}); }
+    catch (e) { throw new FuzzError('FUZZ_PRODUCT_SEQUENCE_INVALID', {reason: e.detail?.reason || e.message}); }
+    if (JSON.stringify(product.start) !== JSON.stringify(sequence.start)) throw new FuzzError('FUZZ_PRODUCT_MISMATCH', {reason: 'start', product: product.start, fuzz: sequence.start});
+    const recorded = steps.filter(h => !h.sort);
+    if (product.steps.length !== recorded.length) throw new FuzzError('FUZZ_PRODUCT_MISMATCH', {reason: 'step count', product: product.steps.length, fuzz: recorded.length, sortClicks: steps.length - recorded.length});
+    recorded.forEach((h, n) => { const want = productStepFor(h); if (!want || product.steps[n] !== want) throw new FuzzError('FUZZ_PRODUCT_MISMATCH', {step: n, product: product.steps[n], want, fuzz: h}); });
+    const rep = await replayProduct(product, begin, ctx);
+    for (const [label, a, b] of [['final state', observed.state, rep.observed.state], ['pre-endGame state', observed.before, rep.observed.before], ['checkpoints', observed.checkpoints, rep.observed.checkpoints]]) {
+      const at = firstDifference(a, b);
+      if (at) throw new FuzzError('FUZZ_PRODUCT_REPLAY_STATE', {label, at});
+    }
+    if (!observed.before) throw new FuzzError('FUZZ_PRODUCT_REPLAY_STATE', {label: 'pre-endGame state not captured'});
+    if (rep.observed.rngState !== observed.rngState || rep.observed.calls !== observed.calls || sha(rep.observed.draws) !== sha(observed.draws))
+      throw new FuzzError('FUZZ_PRODUCT_REPLAY_RNG', {rngState: [observed.rngState, rep.observed.rngState], calls: [observed.calls, rep.observed.calls]});
     return {seed: input.seed, pos: input.pos, fuzzSeed: FUZZ_SEED, strategySeed: input.strategySeed, steps: sequence.steps.length,
       years: fin.years.length, finalAge: observed.state.age, stage: observed.state.stage, lv: observed.state.lv, rngCalls: observed.calls,
       savesChecked: fin.saves.length, maxSaveBytes: Math.max(...fin.saves.map(s => s.bytes)), sequenceDigest: sha(sequence.steps),
-      finalStateDigest: sha(observed.state), seconds: (Date.now() - begin) / 1000};
+      finalStateDigest: sha(observed.state), sortClicks: steps.length - recorded.length, jerseySteps: product.steps.filter(t => t[0] === 'j'), productReplaySeconds: rep.seconds,
+      seconds: (Date.now() - begin) / 1000};
   };
   try {
-    // A case past its deadline is abandoned; closing the page in finally ends what is still running.
+    // A case past its deadline is abandoned; closing its pages in finally ends what is still running.
     const playing = play();
     playing.catch(() => {});
     return await bounded(playing, CASE_MS, 'FUZZ_TIMEOUT');
   } catch (caught) {
-    abandoned = true;
+    ctx.abandoned = true;
     let error = caught;
-    if (error?.name === 'TimeoutError') error = new FuzzError('FUZZ_PAGE_HANG', {phase, ms: EVAL_MS, message: String(error.message).split('\n')[0]});
-    else if (error instanceof FuzzError && error.detail && typeof error.detail === 'object' && !Array.isArray(error.detail) && !('phase' in error.detail)) error = new FuzzError(error.code, {phase, ...error.detail});
+    if (error?.name === 'TimeoutError') error = new FuzzError('FUZZ_PAGE_HANG', {phase: ctx.phase, ms: EVAL_MS, message: String(error.message).split('\n')[0]});
+    else if (error instanceof FuzzError && error.detail && typeof error.detail === 'object' && !Array.isArray(error.detail) && !('phase' in error.detail)) error = new FuzzError(error.code, {phase: ctx.phase, ...error.detail});
     const file = path.join(outputDir, `failure-${input.seed}-${input.pos}.json`);
     await writeFile(file, JSON.stringify({error: error.code || 'FUZZ_HARNESS_ERROR', message: error.message, detail: error.detail ?? null,
       fuzzSeed: FUZZ_SEED, strategySeed: input.strategySeed,
       sequence: {format: SEQUENCE_FORMAT, schemaVersion: 1, gameVersion: VERSION, start: {seed: input.seed, pos: input.pos, name: input.name}, steps}}));
     error.file = file;
     throw error;
-  } finally { if (page) await Promise.race([page.close(), new Promise(r => setTimeout(r, 5000))]); }
+  } finally { await Promise.race([Promise.all(ctx.pages.map(p => p.close().catch(() => {}))), new Promise(r => setTimeout(r, 5000))]); }
 }
 
 const results = [], failures = [];
@@ -143,7 +214,7 @@ try {
     try {
       const row = await runCase(input);
       results.push(row);
-      console.error(`${row.seed}/${row.pos}: ${row.steps} steps, ${row.years} years, age ${row.finalAge} ${row.lv}, RNG ${row.rngCalls}, saves ${row.savesChecked} (max ${row.maxSaveBytes} B), ${row.seconds.toFixed(1)}s`);
+      console.error(`${row.seed}/${row.pos}: ${row.steps} steps, ${row.years} years, age ${row.finalAge} ${row.lv}, RNG ${row.rngCalls}, saves ${row.savesChecked} (max ${row.maxSaveBytes} B), product replay identical${row.jerseySteps.length ? ' [jersey ' + row.jerseySteps.join(',') + ']' : ''}, ${row.seconds.toFixed(1)}s`);
     } catch (error) {
       failures.push({seed: input.seed, pos: input.pos, code: error.code || 'FUZZ_HARNESS_ERROR', message: error.message.slice(0, 500), file: error.file});
       console.error(`FAIL ${input.seed}/${input.pos}: ${error.message.slice(0, 500)} -> ${error.file}`);
