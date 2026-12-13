@@ -71,6 +71,7 @@ const browserProfiles = {
 };
 const nonTests = {
   'support/replay.mjs': ['support','QA-REPLAY-01 choice-sequence format, validation, shared record/replay page hook and state diff; consumed by qa-replay-e2e.'],
+  'support/fuzz.mjs': ['support','QA-FUZZ-01 random-strategy chooser (own PRNG) and invariant checks V1-V7, appended after the QA-REPLAY page hook; consumed by qa-fuzz-e2e.'],
   'support/representative-test-args.mjs': ['support','Validate representative E2E arguments before starting a browser or server.'],
   'support/bug-report-env.mjs':['support','Real SQLite schema with simulated Email transport; fault injection for bug-report tests only.'],
   'support/browser-cleanup.mjs': ['support','Bound only browser-profile cleanup after disconnection; connected timeouts and real close errors remain fatal.'],
@@ -117,6 +118,7 @@ export function inventory(root) {
   const entries=files.map(file=>{
     const relative=file.slice(6), id=relative.replace(/\.mjs$|\.json$/,'');
     if (nonTests[relative]) return {id,file,category:nonTests[relative][0],modes:[],reason:nonTests[relative][1],dependencies:'data/consumer',seconds:0,network:false,browser:false};
+    if (relative==='qa-fuzz-e2e.mjs') return {id,file,category:'random-strategy/full-career invariants',modes:['audit'],args:[],seconds:120,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Playwright + browser',reason:'QA-FUZZ-01: 8 random-strategy careers (P/C/IF/OF x2, fuzz seed 1) with invariants V1-V7 (errors, deadlock/livelock, year/age, ability 1-80, finite money, year-start save round trip, no check draws); audit only (user decision 2026-12-13).'};
     if (relative==='qa-replay-e2e.mjs') return {id,file,category:'fixed-seed/full-career replay',modes:['audit'],args:[],seconds:60,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Playwright + browser',reason:'QA-REPLAY-01 phase 1: record P/IF careers, replay the choice sequence, require identical state/RNG; audit only (user decision 2026-12-12).'};
     if (relative==='retirement-hof-pilot.mjs') return {id,file,category:'fixed-seed/full-career analysis',modes:['audit'],args:['--seeds=hof111-pilot-01,hof111-pilot-04','--strategy=balanced-stay'],seconds:60,browser:true,network:'loopback + Google Fonts CDN',dependencies:'Node + Git + Playwright + browser',reason:'Two P/IF careers plus replay; not the 4,000-career balance acceptance.'};
     const profile=browserProfiles[id];
