@@ -130,12 +130,12 @@
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
   - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
   - 第一階段已實作（分支`test/qa-replay-phase1`，基準dev `5a86e27`，[PR #184](https://github.com/tt-chin/yakyujinsei/pull/184)於2026-12-12併入dev，`d09ce0b`；只改測試，不升版本）：新增`tests/support/replay.mjs`、`tests/qa-replay-e2e.mjs`（只在`audit`），`scripts/test-manifest.mjs`登記。案例`probe33-3`／投手、`probe33-1`／野手，balanced-stay記錄後依序列重播，最終`S`逐欄一致（含`rngState`）、抽籤次數與值序列相同；負向控制5項皆FAIL；與計畫的差異（`ROW`／`BUTTON`兩種步驟、對話框以`REPLAY_UNSUPPORTED_DIALOG`失敗）見計畫§7。dev `e40d46e`（2.13.0）本機（macOS＋Brave，非CI）重跑PASS（2026-12-13）：投手528步／32年／RNG 1,061次、野手444步／26年／RNG 684次，重播皆一致。audit入口不在Quick／Full內，CI未執行。
-  - 剩餘：第二階段（序列寫入存檔（R3）、`window.onerror`擷取、不具合報告附帶序列）與I-2的順序，依第一階段結果另案決定。
+  - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
-- [ ] **QA-FUZZ-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
+- [ ] **QA-FUZZ-01** — `PLAN_APPROVED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
   - code owner決定：先放在手動Audit，不加入Quick。
-  - 待決：案例數與執行時間上限；invariants逐條以`CURRENT_SPEC.md`確認。失敗輸出沿用QA-REPLAY-01的序列格式，排在其後。
+  - 計畫：[QA_FUZZ_PLAN](tasks/QA_FUZZ_PLAN.md)（2026-12-13，使用者核准，Q1～Q6皆採建議）：只改測試端、只放`audit`；隨機策略用獨立PRNG並以QA-REPLAY格式記錄；invariants V1～V7（console／page error 0、deadlock／livelock（同年度300步）、年齡／年份／stageYr各+1、能力1～80（依`CURRENT_SPEC.md:554`潛在值不是上限，不檢查≤潛在值）、金額有限數、年初存檔驗證／2 MiB／還原一致、檢查不增加抽籤）；預設每守位2條共8條、排除Undo／全リセット、自願引退只在30歲以後約5%、對話框以`FUZZ_UNSUPPORTED_DIALOG`記錄並實測頻率；金額≥0／整數性先實測再另案提案。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 B。
 
 - [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
