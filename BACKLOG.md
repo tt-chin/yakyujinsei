@@ -133,7 +133,7 @@
   - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致（讀碼：姓名只用於顯示與引退文字`{n}`置換，`career-retirement.js:167`）。
   - 2a細部計畫：[計畫§9](tasks/QA_REPLAY_PLAN.md#9-第二階段-2a-細部計畫產品內記錄選擇序列2026-12-13已核准)（2026-12-13，使用者核准，Q1～Q6皆採建議）：新模組`engine/choice-recorder.js`在記憶體記錄H1一般選項、H2配點（列／Undo／重設／確定）、H3入團背番号、H4記分板改號、H5開局輸入，格式v2精簡編碼；不改存檔、不改可見行為、不增加抽籤；R2＋狀態／RNG前後比較，PATCH 2.13.1；分支`feat/qa-replay-2a`。
   - 2a已實作（2026-12-13，`4ca9bde`，[PR #194](https://github.com/tt-chin/yakyujinsei/pull/194)→dev；實作記錄與計畫差異見[計畫§9-5](tasks/QA_REPLAY_PLAN.md)）：2.13.1。本機（macOS＋Brave，非CI）：`qa-replay-e2e`投手／野手的RNG次數與`rngState`與2.13.0相同，`VERSION`暫改回2.13.0時最終`S` digest也相同；產品記錄的v2序列重播一致，新增背番号案例（`j-`、`j<號碼>`、`n<號碼>`）；負向控制19項皆FAIL；Quick 145 PASS／0 FAIL；相關的Full專用項目8項直接執行皆PASS。reviewer指摘F1～F3已處理，F4（`quiet`名稱）依使用者決定保留。`4ca9bde13293d9eb7113d6df24f463d1871e246e`經[Tests #416](https://github.com/tt-chin/yakyujinsei/actions/runs/49083724613) Full 179 PASS／0 FAIL。
-  - 2a已併dev；剩餘為Preview確認。`qa-fuzz-e2e`的背番号隨機選擇與產品v2序列逐步比對／重播擴充，另由PR #195處理。
+  - 2a已併dev；剩餘為Preview確認。`qa-fuzz-e2e`的背番号隨機選擇與產品v2序列逐步比對／重播擴充，已由[PR #195](https://github.com/tt-chin/yakyujinsei/pull/195)於2026-12-13併入dev（`5f2a97c`）。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
 - [ ] **QA-FUZZ-01** — phase 1已併入dev（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)，2026-12-13）；phase 2a擴充由[PR #195](https://github.com/tt-chin/yakyujinsei/pull/195)追蹤（提案B：隨機策略測試＋明示invariants）。
