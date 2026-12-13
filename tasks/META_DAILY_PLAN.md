@@ -6,7 +6,7 @@
 
 - 提案：[GAME_QUALITY_PROPOSAL](GAME_QUALITY_PROPOSAL.md) §3 D。
 - code owner決定（[PR #176留言](https://github.com/tt-chin/yakyujinsei/pull/176#issuecomment-7670252499)，2026-12-13）：採用，優先進行；**R2**；**只新增今日seed字串的產生與入口，不改RNG演算法或呼叫順序**。
-- 讀碼基準：dev `5f2a97c`（2.13.1）。版本依合併順序決定：#197（2.14.0）先併入時為 **2.15.0**（MINOR，新功能）。
+- 讀碼基準：實作開始時的 dev `5f2a97c`（2.13.1）。PR #197（2.14.0）已於 2026-12-13 合併至 dev，合併後 dev 為 `1d7ef02`；本 PR 版本確定為 **2.15.0**（MINOR，新功能）。
 
 **不做**：改RNG／`normalizeSeed`／開局流程；改分享網址（仍只有`?seed=`，`AGENTS.md` §3）；伺服器端；預設seed改為今日seed；每日排行或成績比較。
 
@@ -87,6 +87,6 @@ export function initializeDailySeed({documentRef=document,now=()=>new Date()}={}
 
 - §3-3 追加（PR 截圖檢查時發現，使用者 2026-12-13 核准方案 A）：`#seed-show` 固定 120px（為 8 字元隨機 seed 設計），`daily-2026-12-13`（16 字元）只顯示到 `daily-2026-`；390px 時連結換行並在行尾留下「·」。修正：`.seedline #seed-show{width:19ch;max-width:100%}`（另立選擇器，因 `design-tokens-06.test` 要求 `#seed-show{` 規則只有一條；不用 `--space-*` token 以免改變其使用數），「· 今日のシード」以 `.seed-daily-group{white-space:nowrap}` 包成一組。`daily-seed-e2e` 追加「欄內顯示完整 seed」「分隔號與連結同一行」（34 斷言）。`design-tokens-09-e2e` 不比較此寬度（拿掉核准項目仍 PASS），所以不改。負向控制：移除寬度規則 → 1280 FAIL；移除 nowrap → 390 FAIL。
 
-**本機驗證**（macOS＋Brave，非 CI）：`daily-seed.test` PASS；`daily-seed-e2e` 30 斷言 PASS（1280／390；日本時間 23:59:30 與跨午夜 00:00:01；按下不抽籤、不寫 storage、URL 不變；以每日 seed 開局與手動輸入同字串的 `S`（含 `rngState`）與抽籤次數一致；seed-only URL；44px）；`mobile-readability-e2e`、`design-tokens-09-e2e`（0 differences）、`award-identity-policy`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner`、`ci-full-batches` 與讀取 `index.html` 的單元測試 PASS。負向控制 4 項（UTC、按下不寫入、不 `preventDefault`、日期在載入時固定）在單元與 E2E 皆於預期斷言 FAIL。reviewer：low 2 項（載入競態、計畫文字），已處理。
+**本機驗證**（macOS＋Brave，非 CI）：`daily-seed.test` PASS；`daily-seed-e2e` 34 斷言 PASS（1280／390；日本時間 23:59:30 與跨午夜 00:00:01；按下不抽籤、不寫 storage、URL 不變；以每日 seed 開局與手動輸入同字串的 `S`（含 `rngState`）與抽籤次數一致；seed-only URL；44px）；`mobile-readability-e2e`、`design-tokens-09-e2e`（0 differences）、`award-identity-policy`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner`、`ci-full-batches` 與讀取 `index.html` 的單元測試 PASS。負向控制 4 項（UTC、按下不寫入、不 `preventDefault`、日期在載入時固定）在單元與 E2E 皆於預期斷言 FAIL。reviewer：low 2 項（載入競態、計畫文字），已處理。
 
-**未完成**：版本（PR #197 的 2.14.0 併入 dev 後合併 dev，再升 2.15.0：`config.js`、`CHANGELOG.md`、`RELEASE_NOTES.md`＋`update-release-notes.mjs`、`CURRENT_SPEC.md`）；BACKLOG 狀態；Full（GitHub 手動）；Preview 確認。
+**未完成**：將最新 dev（含已合併的 PR #197／2.14.0；目前 dev `1d7ef02`）合併進本分支後，更新本 PR 為 2.15.0：`config.js`、`CHANGELOG.md`、`RELEASE_NOTES.md`＋`update-release-notes.mjs`、`CURRENT_SPEC.md`；更新 BACKLOG 狀態；Full（GitHub 手動）；Preview 確認。
