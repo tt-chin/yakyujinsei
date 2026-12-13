@@ -222,6 +222,11 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
         "import { initializeBugReportDialog } from './ui/bug-report.js';\nimport { initializeThemeColor } from './ui/theme-color.js';");
       expected=exactReplacement(expected,'initializeDisplayPreferences();\n',
         'initializeDisplayPreferences();\ninitializeThemeColor();\n');
+      // META-DAILY-01 (approved 2026-12-13): the daily seed entry fills the seed field, wired after game.js has set its initial seed.
+      expected=exactReplacement(expected,"import { initializeDisplayPreferences } from './ui/preferences.js';\n",
+        "import { initializeDisplayPreferences } from './ui/preferences.js';\nimport { initializeDailySeed } from './ui/daily-seed.js';\n");
+      expected=exactReplacement(expected,'await game.initializeBrowserSave();\n',
+        'await game.initializeBrowserSave();\ninitializeDailySeed();\n');
       // UX-MOBILE-01 I-1 batch 3 (approved 2026-12-12): the back gesture closes the open dialog.
       expected=exactReplacement(expected,"import { initializeThemeColor } from './ui/theme-color.js';",
         "import { initializeThemeColor } from './ui/theme-color.js';\nimport { initializeDialogHistory } from './ui/dialog-history.js';");
