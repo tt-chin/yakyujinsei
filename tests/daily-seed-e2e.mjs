@@ -70,6 +70,8 @@ try{
       check(typed.length>0&&!typed.startsWith('daily-'),'default seed stays random');
       await link.click();
       check(await p.locator('#seed-show').inputValue()==='daily-2026-12-13','pressing fills today\'s seed');
+      check(await p.evaluate(()=>{const i=document.getElementById('seed-show');return i.scrollWidth<=i.clientWidth;}),'the whole daily seed is visible in the field at '+width);
+      check(await p.evaluate(()=>{const range=document.createRange();range.selectNodeContents(document.querySelector('.seed-daily-group').firstChild);const dot=range.getBoundingClientRect(),link=document.getElementById('seed-daily').getBoundingClientRect(),mid=(dot.top+dot.bottom)/2;return dot.width>0&&mid>link.top&&mid<link.bottom;}),'the separator stays on the entry\'s line at '+width);
       check(p.url()===url,'no navigation or URL change');
       check(await p.evaluate(()=>window.__rngCalls||0)===calls,'pressing draws nothing');
       check(await storage(p)===saved,'pressing writes no storage');
