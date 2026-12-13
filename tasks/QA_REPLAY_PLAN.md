@@ -274,3 +274,29 @@
   - `confirmAction` 會記住當時的焦點元素，取消後焦點回到錯誤卡的 h4，符合 CURRENT_SPEC「エラー時は診断見出し」。
   - E2E 1～4 在錯誤卡出現後，先等待並斷言確認對話框出現，按「キャンセル」關閉，再照原流程繼續；4 另斷言關閉後焦點回到錯誤卡 h4。
   - 這 4 支在實作後都要單獨直接執行（Full 專用，本機直接執行，不是 Full）。
+
+**10-8. 實作記錄與計畫差異（2026-12-13，分支 `feat/qa-replay-2b`，疊在 `feat/qa-replay-2a` `fbd8b2b` 上；2.14.0）**
+
+- **實作**：
+  - 新增 `docs/src/ui/error-capture.js`：`errorFirstLine(value)`（第一行、網址只留最後的路徑段＋`:行:列`、最多 300 字）與 `installErrorCapture({target,confirm,openReport,dialogOpen,schedule})`。
+  - `bug-report.js`：選單的點擊處理改為共用的 `open({description})`，回傳 `{dialog,open}`；只在本文為空且不在送出中／已完成／結果不明時預填。
+  - `main.js`：`const bugReport=initializeBugReportDialog(...)`，最後 `installErrorCapture({openReport:bugReport?.open})`。
+  - 版本 2.14.0，CHANGELOG、RELEASE_NOTES（＋`release-notes.js`）、CURRENT_SPEC 新增「2.14.0」一節並在 2.4.0 節加一行指向它。
+- **與計畫的差異**：
+  - 順序：不等 #194，疊在 2a 上先行實作（使用者，10-5 已註記）。第 3 步（`main.js` 接線）提前到第 2 步的 E2E 之前，因為 `open()` 只能經頁面內的錯誤提示觸發。
+  - `installErrorCapture` 多一個可注入的 `dialogOpen`：`confirmAction` 在「取消」與「未顯示」都回傳 `false`，所以在提示前先檢查 `dialog[open]`，才能做到「有對話框時不算已提示」。
+  - 預設排程為兩個 animation frame＋一個 task（10-7 的調整）。
+  - 10-7 與 Q4 的前提有誤：`ui-redesign-decision-e2e` 與 `bug-report-e2e` 都有 `quick:[]`，實際在 Quick。`error-capture-e2e` 依 Q4 的字面放 Full／audit（使用者確認）。
+  - 連帶修改的測試：`award-identity-policy.test`（`main.js` 核准置換 2 組）、`bug-report-e2e`（3 個案例；前後清空 `bug_report_limits`，避免多送的 2 份用掉後面無 seed 案例的每 IP 上限）、`tests/support/stage6-browser.mjs` 新增 `dismissErrorPrompt`（每頁第一次錯誤斷言提示出現並取消，之後斷言不再出現），用於 stage6／stage7／stage10；`ui-redesign-decision-e2e` 等提示並取消後，斷言焦點回到錯誤卡 h4。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `error-capture.test`（Quick）：PASS。負向控制 9 項皆 FAIL：拿掉「只提示一次」、跳過確認、拿掉 dialog 檢查、拿掉網址縮短、少一個 frame、選擇器改錯、加 `preventDefault`、catch 不重設 `busy`、不過濾空路徑段。
+  - `bug-report-e2e`：107 斷言 PASS。負向控制 4 項皆 FAIL：一律覆蓋、不預填、已送出時仍覆蓋（由「本文非空」的規則擋下，見下）、從錯誤開啟時焦點交給別的元素。
+  - `error-capture-e2e`（Full／audit）：39 斷言 PASS（1280／390，選擇錯誤與 unhandled rejection，`S`／RNG 次數／瀏覽器儲存不變，報告端點零請求）。負向控制 4 項皆 FAIL：拿掉監聽、不經確認直接開啟、只延後一個 task（順序斷言）、送出報告（零請求斷言）。
+  - Full 專用的 4 支（直接執行，不是 Full）：`stage6-state-transaction-e2e`、`stage7-safety-e2e`、`stage10-risk-e2e`、`ui-redesign-decision-e2e` 皆 PASS，0 FAIL／BLOCKED。
+  - Quick：146 PASS／0 FAIL／0 BLOCKED（manifest 的 quick 項目 146）。`release-notes.test`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner.test`、`ci-full-batches.test` PASS。
+  - 狀態與 RNG：產品只新增 UI；`S`、RNG、存檔不變由 `error-capture-e2e` 與 `bug-report-e2e` 的前後比較確認，未做生涯比較（R2）。
+- **reviewer**：
+  - 第 1 步：低 5（網址以 `/` 結尾整段消失、預設排程／選擇器未測、`preventDefault` 未測、catch 路徑未測），皆已修正並加負向控制。
+  - 第 2、3 步：無 bug；低 2（從錯誤開啟後的焦點未測 → 已補；「已送出不覆蓋」與「本文非空」為同一道防線 → 改寫說明，不改程式）。
+  - 第 4 步：無 bug；低 2（預期錯誤的收集排在關提示之後 → 移到前面；「沒有送出」的斷言無法失敗 → 改為計算報告請求數）。
+- **未完成**：最終 SHA 的 Full 需由使用者在 GitHub 手動執行（未執行）；PR #194 併入 dev 後，PR base 改指 dev。
