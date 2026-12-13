@@ -130,7 +130,8 @@
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
   - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
   - 第一階段已實作（分支`test/qa-replay-phase1`，基準dev `5a86e27`，[PR #184](https://github.com/tt-chin/yakyujinsei/pull/184)於2026-12-12併入dev，`d09ce0b`；只改測試，不升版本）：新增`tests/support/replay.mjs`、`tests/qa-replay-e2e.mjs`（只在`audit`），`scripts/test-manifest.mjs`登記。案例`probe33-3`／投手、`probe33-1`／野手，balanced-stay記錄後依序列重播，最終`S`逐欄一致（含`rngState`）、抽籤次數與值序列相同；負向控制5項皆FAIL；與計畫的差異（`ROW`／`BUTTON`兩種步驟、對話框以`REPLAY_UNSUPPORTED_DIALOG`失敗）見計畫§7。dev `e40d46e`（2.13.0）本機（macOS＋Brave，非CI）重跑PASS（2026-12-13）：投手528步／32年／RNG 1,061次、野手444步／26年／RNG 684次，重播皆一致。audit入口不在Quick／Full內，CI未執行。
-  - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致。
+  - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致（讀碼：姓名只用於顯示與引退文字`{n}`置換，`career-retirement.js:167`）。
+  - 2a細部計畫：[計畫§9](tasks/QA_REPLAY_PLAN.md#9-第二階段-2a-細部計畫產品內記錄選擇序列2026-12-13已核准)（2026-12-13，使用者核准，Q1～Q6皆採建議）：新模組`engine/choice-recorder.js`在記憶體記錄H1一般選項、H2配點（列／Undo／重設／確定）、H3入團背番号、H4記分板改號、H5開局輸入，格式v2精簡編碼；不改存檔、不改可見行為、不增加抽籤；R2＋狀態／RNG前後比較，PATCH 2.13.1；分支`feat/qa-replay-2a`，實作中。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
 - [ ] **QA-FUZZ-01** — `PLAN_APPROVED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。

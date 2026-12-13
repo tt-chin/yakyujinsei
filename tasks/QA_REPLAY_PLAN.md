@@ -113,3 +113,44 @@
 - **R1 範圍與順序**：(a) 2a → 2b → 2d＋I-2 → 2c（建議：先做不改玩家行為的記錄基礎；錯誤擷取獨立有價值；報告附帶在序列能跨重新整理保留後再做，避免只對部分生涯有效）；(b) 2a → 2b → 2c → 2d（先讓報告可用，接受重新整理後無法附帶的限制）；(c) 只做 2b，其餘延後。
 - **R2 編碼**：(a) 產品內與報告使用精簡編碼（種類＋索引／能力鍵／值，不含 `label`），測試端可轉回第一階段格式（建議，報告與存檔都小）；(b) 沿用含 `label` 的 JSON。
 - **R3 2b 的提示方式**：(a) 用既有的 `confirmAction` 詢問「不具合を報告しますか」，確認後開啟預填的報告（建議，沿用已驗收的對話框）；(b) 新增非模態提示。文案依 AGENTS 第4章另行提出。
+
+## 9. 第二階段 2a 細部計畫：產品內記錄選擇序列（2026-12-13，已核准）
+
+**使用者已核准本節與 9-4 的 Q1～Q6（2026-12-13，對話中，皆採建議）。** 範圍依 §8-4：產品在記憶體中記錄每一個會改變生涯狀態的玩家輸入，格式 v2（含對話框步驟、精簡編碼）；**不改存檔、不改玩家可見的行為、不增加抽籤**。2b（錯誤擷取）、2d（寫入存檔）、2c（報告附帶）各自另提計畫。位置以 dev `c33e4b7`（2.13.0）讀碼為準。
+
+**9-1. 讀碼事實（輸入點盤點）**
+
+| # | 輸入 | 經過的位置 | 改變 `S`／抽籤 |
+|---|---|---|---|
+| H1 | 一般選項（`choose(title,opts)`，按鈕依索引綁 `o.f`） | `engine/game.js:183` → `ui/choice-prompt.js:25-31` 的 onclick → `#invokeAnnualChoice`（:17-22，通過 generation／accepted／rendered 檢查後才執行 `f`）。FA 市場只重新排版同一組按鈕 | 是／依選項 |
+| H2 | 配點：列（`dataset.abilityKey`，點擊或 Enter／Space）、「元に戻す」、「すべてリセット」、確定 | `engine/player-ability.js:41-42,49,51,55`（`allocUI`，不經 `choose`） | 是；列／Undo／重設不抽籤，確定後 `allocDone` 抽籤 |
+| H3 | 背番号（入團時的「背番号を選ぶ」） | `engine/jersey-flow.js:16-22`：對話框回傳號碼字串或 `null`；選好後以 `accept:true` 重新 `choose` 並程式觸發 `first.click()` | 是（`jerseyHistory`）／否 |
+| H4 | 背番号（記分板的號碼按鈕，生涯中任何時候） | `game.js:356` → `jersey-flow.js:24-26`（`openChange`） | 是（只追加 `jerseyHistory`）／否 |
+| H5 | 開局：seed（NFKC、24 字元）、守位、姓名（NFKC、10 字元；空白時用另一個亂數來源產生） | `engine/career-entry.js:14`、`game.js:243-249` | 是／姓名不經 `careerRng` |
+| H6 | 從年初存檔繼續 | `career-entry.js:15`（`resume` 重建 `careerSession`，再 `startYear()`） | 序列無法接續開局 |
+
+不改變 `S` 的輸入不記錄：確認對話框（5 處都在標題／新開／刪除／重新開始流程，`game.js:343,349,357,364,371`）、☰選單、表示設定、分頁、`decision-jump`、共有、返回手勢。姓名只用於顯示與引退文字的 `{n}` 置換（`career-retirement.js:167`），不影響分歧與抽籤。
+
+**9-2. 設計**
+
+- **新模組 `docs/src/engine/choice-recorder.js`**：純資料，不碰 DOM、不抽籤、不讀寫 `S`。`start({seed,pos,name})`、`resume({year})`、`record(token)`、`snapshot()`（回傳複本）。由 `game.js` 建立一個實例並注入需要記錄的模組。
+- **精簡編碼（§8-4 R2）**：每步一個字串：`c<index>`（一般選項）、`r:<abilityKey>`（配點列）、`u`（元に戻す）、`x`（すべてリセット）、`a`（確定）、`j<號碼>`／`j-`（入團背番号對話框的結果／取消）、`n<號碼>`（記分板改號）。容器：`{format:'yakyujinsei-choice-sequence',schemaVersion:2,gameVersion,start:{seed,pos,name},from:{kind:'START'}|{kind:'SAVE',year},steps:[…]}`。
+- **記錄點**：H1 在 `#invokeAnnualChoice` 通過檢查、執行 `f` 之前記錄（被忽略的重複點擊或過期點擊不記錄）；H2 在 `allocate`、Undo、重設、確定各自通過 `live` 等檢查後記錄；H3 在對話框結果回來時記錄 `j…`，其後 `accept:true` 的程式點擊不另記（Q4）；H4 只在號碼實際變更時記錄；H5 在 `startNew` 決定 seed、守位、姓名後記錄；H6 `resume` 時以 `from:{kind:'SAVE',year}` 重新開始一份序列。
+- **測試端轉換**：`tests/support/replay.mjs` 新增 v2 的驗證與重播（含對話框：`j` 時在背番号對話框選該號碼或取消，`n` 時開啟記分板號碼對話框選號）；v1 保持不變。
+
+**9-3. 驗證**
+
+- 狀態與 RNG 不變：`qa-replay-e2e` 的 `finalStateDigest`／`rngState`／抽籤次數與今天 2.13.0 的值相同（投手 `418ffac3…`、野手 `1c8c9489…`）；Quick 的固定 seed 回歸全部 PASS；記錄前後每年的抽籤次數相同。
+- 產品序列可重播：`qa-replay-e2e` 改為重播**產品記錄的**序列（v2）並要求最終 `S` 逐欄一致；新增含背番号對話框與記分板改號的案例；`qa-fuzz-e2e` 取消「背番号を選ぶ」的排除，每條案例重播產品序列一致。
+- 單元測試：`choice-recorder` 的格式與複本（Q6）。
+- 負向控制：拿掉任一記錄點（H1～H5 各一）時重播以 `REPLAY_DIVERGED` 失敗；記錄器多抽一次時抽籤比較失敗。
+- 連帶影響（讀碼，預先列出）：`ability-allocation.test`（`allocUI` 原文）、`ui-redesign-review-e2e`（`player-ability.js` 凍結，需追加核准的置換鏈）、`award-identity-policy.test`（`game.js` 允許清單）、`choice-prompt.test`／`choice-action.test`、`jersey-flow.test`（呼叫順序 `['choose','click','next']`）、`career-entry.test`。Full 專用的固定 seed 比較，依 memory 的做法在 push 前逐支單獨執行。
+
+**9-4. 決定（使用者，2026-12-13，皆採各項第一個建議）**：R2＋狀態／RNG 前後比較；PATCH 2.13.1；配點在 `player-ability.js` 四個動作記錄；入團背番号只記 `j<號碼>`；從存檔繼續時開新序列；記錄器單元測試放 Quick，生涯重播沿用 audit 入口。
+
+- **Q1 分級**：(a) R2，附狀態／RNG 前後比較（建議；記錄器不改變任何結果，比較可以證明）；(b) R3（觸及多個中核模組的選擇流程）。
+- **Q2 版本**：(a) PATCH（2.13.1；配信的 JS 有變更，CHANGELOG 記為內部變更，RELEASE_NOTES 不寫玩家向內容）（建議）；(b) 依 AGENTS 9.3 視為行為不變、不升版本。
+- **Q3 配點的記錄方式**：(a) 在 `player-ability.js` 的四個動作各記一步（建議；忠實、可重播 Undo／重設；需在凍結測試追加核准的置換鏈）；(b) 在 `#act` 以事件委派從外部記錄，不改凍結檔（可能記到被產品忽略的點擊，重播較脆弱）。
+- **Q4 入團背番号**：(a) 記一步 `j<號碼>`，其後的程式點擊不記（建議；重播端選號後產品會自己前進）；(b) 對話框與程式點擊各記一步，重播端略過程式點擊。
+- **Q5 從存檔繼續**：(a) 開新的一份序列，標示 `from:{kind:'SAVE',year}`（建議；2a 只在記憶體，2d 再把序列存進存檔）；(b) 從存檔繼續時不記錄。
+- **Q6 測試位置**：(a) 記錄器的單元測試放 Quick，產品序列的重播 E2E 沿用 `qa-replay-e2e`／`qa-fuzz-e2e`（audit）（建議；產品變更有 Quick 守住格式，生涯重播仍在 audit）；(b) 新增一支 Quick 的短生涯重播 E2E。
