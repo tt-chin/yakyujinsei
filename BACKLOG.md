@@ -125,7 +125,7 @@
 
 依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08）登記。C～H未決定，不登記。
 
-- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a完成（[PR #194](https://github.com/tt-chin/yakyujinsei/pull/194)，Full PASS，待併dev）；2b已實作（2.14.0，[計畫§10-8](tasks/QA_REPLAY_PLAN.md)；疊在2a上：分支`feat/qa-replay-2b`自`fbd8b2b`開出，PR base暫指`feat/qa-replay-2a`，#194併dev後改指dev（使用者，2026-12-13）；本機Quick 146 PASS，Full未執行）；2c、2d未開始（提案A：選擇序列重現）。
+- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a已併入dev（PR #194，2.13.1）；2b已實作（2.14.0，[計畫§10-8](tasks/QA_REPLAY_PLAN.md)，[PR #197](https://github.com/tt-chin/yakyujinsei/pull/197)→dev；原疊在2a上，#194併入後改指dev；本機Quick 146 PASS，Full [run 49110089496](https://github.com/tt-chin/yakyujinsei/actions/runs/49110089496)執行中）；2c、2d未開始（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
   - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
@@ -133,13 +133,13 @@
   - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致（讀碼：姓名只用於顯示與引退文字`{n}`置換，`career-retirement.js:167`）。
   - 2a細部計畫：[計畫§9](tasks/QA_REPLAY_PLAN.md#9-第二階段-2a-細部計畫產品內記錄選擇序列2026-12-13已核准)（2026-12-13，使用者核准，Q1～Q6皆採建議）：新模組`engine/choice-recorder.js`在記憶體記錄H1一般選項、H2配點（列／Undo／重設／確定）、H3入團背番号、H4記分板改號、H5開局輸入，格式v2精簡編碼；不改存檔、不改可見行為、不增加抽籤；R2＋狀態／RNG前後比較，PATCH 2.13.1；分支`feat/qa-replay-2a`。
   - 2a已實作（2026-12-13，`4ca9bde`，[PR #194](https://github.com/tt-chin/yakyujinsei/pull/194)→dev；實作記錄與計畫差異見[計畫§9-5](tasks/QA_REPLAY_PLAN.md)）：2.13.1。本機（macOS＋Brave，非CI）：`qa-replay-e2e`投手／野手的RNG次數與`rngState`與2.13.0相同，`VERSION`暫改回2.13.0時最終`S` digest也相同；產品記錄的v2序列重播一致，新增背番号案例（`j-`、`j<號碼>`、`n<號碼>`）；負向控制19項皆FAIL；Quick 145 PASS／0 FAIL；相關的Full專用項目8項直接執行皆PASS。reviewer指摘F1～F3已處理，F4（`quiet`名稱）依使用者決定保留。`4ca9bde13293d9eb7113d6df24f463d1871e246e`經[Tests #416](https://github.com/tt-chin/yakyujinsei/actions/runs/49083724613) Full 179 PASS／0 FAIL。
-  - 剩餘（2a）：PR #194併dev、Preview確認；`qa-fuzz-e2e`取消「背番号を選ぶ」排除並重播產品序列，待PR #193併入後另開PR。
+  - 2a已併dev；剩餘為Preview確認。`qa-fuzz-e2e`的背番号隨機選擇與產品v2序列逐步比對／重播擴充，另由PR #195處理。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
-- [ ] **QA-FUZZ-01** — `PR_OPEN`（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)→dev）（提案B：隨機策略測試＋明示invariants）。
+- [ ] **QA-FUZZ-01** — phase 1已併入dev（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)，2026-12-13）；phase 2a擴充由[PR #195](https://github.com/tt-chin/yakyujinsei/pull/195)追蹤（提案B：隨機策略測試＋明示invariants）。
   - code owner決定：先放在手動Audit，不加入Quick。
   - 計畫：[QA_FUZZ_PLAN](tasks/QA_FUZZ_PLAN.md)（2026-12-13，使用者核准，Q1～Q6皆採建議）：只改測試端、只放`audit`；隨機策略用獨立PRNG並以QA-REPLAY格式記錄；invariants V1～V7（console／page error 0、deadlock／livelock（同年度300步）、年齡／年份／stageYr各+1、能力1～80（依`CURRENT_SPEC.md:554`潛在值不是上限，不檢查≤潛在值）、金額為≥0的安全整數（Q5實測後追加）、年初存檔驗證／2 MiB／還原一致、檢查不增加抽籤）；預設每守位2條共8條、排除Undo／全リセット、自願引退只在30歲以後約5%、對話框以`FUZZ_UNSUPPORTED_DIALOG`記錄並實測頻率。
-  - 已實作（分支`test/qa-fuzz-phase1`，基準dev `c33e4b7`，只改測試，不升版本，`6af9493`，[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)→dev）：新增`tests/support/fuzz.mjs`、`tests/qa-fuzz-e2e.mjs`（只在`audit`），manifest登記。本機（macOS＋Brave，非CI）：預設8條PASS（約26秒），同fuzz seed兩次結果相同；`--fuzz-seed=2 --count=10` 40條PASS（最大存檔518 KB）；Quick（`6af9493`）144 PASS／0 FAIL；負向控制11項皆以預期代碼FAIL；reviewer medium 2／low 5已處理。與計畫的差異（`stageYr`重設、排除「背番号を選ぶ」、引退文字擴大、V6不含獎項證明）見[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)。Q5金額調查：80條生涯（fuzz seed 2、3）38,246次觀測，7個`career*`欄位全部≥0且為整數；依使用者決定（2026-12-13）V5追加`FUZZ_MONEY_RANGE`並寫入CURRENT_SPEC（[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)）。未完成：PR合併。audit入口不在Quick／Full內，CI不執行。
+  - 已實作（分支`test/qa-fuzz-phase1`，基準dev `c33e4b7`，只改測試，不升版本，`6af9493`，[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)→dev）：新增`tests/support/fuzz.mjs`、`tests/qa-fuzz-e2e.mjs`（只在`audit`），manifest登記。本機（macOS＋Brave，非CI）：預設8條PASS（約26秒），同fuzz seed兩次結果相同；`--fuzz-seed=2 --count=10` 40條PASS（最大存檔518 KB）；Quick（`6af9493`）144 PASS／0 FAIL；負向控制11項皆以預期代碼FAIL；reviewer medium 2／low 5已處理。與計畫的差異（`stageYr`重設、排除「背番号を選ぶ」、引退文字擴大、V6不含獎項證明）見[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)。Q5金額調查：80條生涯（fuzz seed 2、3）38,246次觀測，7個`career*`欄位全部≥0且為整數；依使用者決定（2026-12-13）V5追加`FUZZ_MONEY_RANGE`並寫入CURRENT_SPEC（[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)）。phase 1已併入dev；背番号與產品序列擴充見PR #195，尚待合併及Audit驗證。audit入口不在Quick／Full內，CI不執行。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 B。
 
 - [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
