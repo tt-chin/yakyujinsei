@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.14.0｜2026/12/13",
+    "lines": [
+      "- 予期しないエラーが起きたとき、エラーの内容を入力した不具合報告をすぐに開けるようにしました。"
+    ]
+  },
+  {
     "title": "2.13.1｜2026/12/13",
     "lines": [
       "- 不具合の原因を調べやすくするための内部の準備を行いました。画面や遊び方は変わりません。"
