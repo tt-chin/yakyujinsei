@@ -125,15 +125,15 @@
 
 依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08）登記。C～H未決定，不登記。
 
-- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a實作完成（未commit，待PR／Full），2b～2d未開始（提案A：選擇序列重現）。
+- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a完成（[PR #194](https://github.com/tt-chin/yakyujinsei/pull/194)，Full PASS，待併dev），2b～2d未開始（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
   - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
   - 第一階段已實作（分支`test/qa-replay-phase1`，基準dev `5a86e27`，[PR #184](https://github.com/tt-chin/yakyujinsei/pull/184)於2026-12-12併入dev，`d09ce0b`；只改測試，不升版本）：新增`tests/support/replay.mjs`、`tests/qa-replay-e2e.mjs`（只在`audit`），`scripts/test-manifest.mjs`登記。案例`probe33-3`／投手、`probe33-1`／野手，balanced-stay記錄後依序列重播，最終`S`逐欄一致（含`rngState`）、抽籤次數與值序列相同；負向控制5項皆FAIL；與計畫的差異（`ROW`／`BUTTON`兩種步驟、對話框以`REPLAY_UNSUPPORTED_DIALOG`失敗）見計畫§7。dev `e40d46e`（2.13.0）本機（macOS＋Brave，非CI）重跑PASS（2026-12-13）：投手528步／32年／RNG 1,061次、野手444步／26年／RNG 684次，重播皆一致。audit入口不在Quick／Full內，CI未執行。
   - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致（讀碼：姓名只用於顯示與引退文字`{n}`置換，`career-retirement.js:167`）。
   - 2a細部計畫：[計畫§9](tasks/QA_REPLAY_PLAN.md#9-第二階段-2a-細部計畫產品內記錄選擇序列2026-12-13已核准)（2026-12-13，使用者核准，Q1～Q6皆採建議）：新模組`engine/choice-recorder.js`在記憶體記錄H1一般選項、H2配點（列／Undo／重設／確定）、H3入團背番号、H4記分板改號、H5開局輸入，格式v2精簡編碼；不改存檔、不改可見行為、不增加抽籤；R2＋狀態／RNG前後比較，PATCH 2.13.1；分支`feat/qa-replay-2a`。
-  - 2a已實作（2026-12-13，未commit；實作記錄與計畫差異見[計畫§9-5](tasks/QA_REPLAY_PLAN.md)）：2.13.1。本機（macOS＋Brave，非CI）：`qa-replay-e2e`投手／野手的RNG次數與`rngState`與2.13.0相同，`VERSION`暫改回2.13.0時最終`S` digest也相同；產品記錄的v2序列重播一致，新增背番号案例（`j-`、`j<號碼>`、`n<號碼>`）；負向控制19項皆FAIL；Quick 145 PASS／0 FAIL；相關的Full專用項目8項直接執行皆PASS。reviewer指摘F1～F3已處理，F4（`quiet`名稱）依使用者決定保留。Full需GitHub手動執行（未執行）。
-  - 剩餘（2a）：commit／PR、Full；`qa-fuzz-e2e`取消「背番号を選ぶ」排除並重播產品序列，待PR #193併入後另開PR。
+  - 2a已實作（2026-12-13，`4ca9bde`，[PR #194](https://github.com/tt-chin/yakyujinsei/pull/194)→dev；實作記錄與計畫差異見[計畫§9-5](tasks/QA_REPLAY_PLAN.md)）：2.13.1。本機（macOS＋Brave，非CI）：`qa-replay-e2e`投手／野手的RNG次數與`rngState`與2.13.0相同，`VERSION`暫改回2.13.0時最終`S` digest也相同；產品記錄的v2序列重播一致，新增背番号案例（`j-`、`j<號碼>`、`n<號碼>`）；負向控制19項皆FAIL；Quick 145 PASS／0 FAIL；相關的Full專用項目8項直接執行皆PASS。reviewer指摘F1～F3已處理，F4（`quiet`名稱）依使用者決定保留。`4ca9bde13293d9eb7113d6df24f463d1871e246e`經[Tests #416](https://github.com/tt-chin/yakyujinsei/actions/runs/49083724613) Full 179 PASS／0 FAIL。
+  - 剩餘（2a）：PR #194併dev、Preview確認；`qa-fuzz-e2e`取消「背番号を選ぶ」排除並重播產品序列，待PR #193併入後另開PR。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
 - [ ] **QA-FUZZ-01** — `PLAN_APPROVED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
