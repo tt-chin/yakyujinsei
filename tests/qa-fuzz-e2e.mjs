@@ -58,19 +58,30 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({channel: arg('browser') || 'chrome', headless: true});
 
+// Every Playwright call (navigation, waits, locator actions, evaluate) is bounded by EVAL_MS, and the whole case,
+// set-up and wrap-up included, by CASE_MS. Each timeout records the phase it happened in.
 async function runCase(input) {
-  const begin = Date.now(), page = await browser.newPage(), errors = [], steps = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' || /SAVE_CAPTURE_REJECTED/.test(m.text())) errors.push(m.text()); });
-  const clean = phase => { if (errors.length) throw new FuzzError('FUZZ_PAGE_ERROR', {phase, errors: errors.slice(0, 5)}); };
+  const begin = Date.now(), errors = [], steps = [];
+  let phase = 'open', page = null, abandoned = false;
+  const clean = () => { if (errors.length) throw new FuzzError('FUZZ_PAGE_ERROR', {phase, errors: errors.slice(0, 5)}); };
   const call = (fn, value) => bounded(page.evaluate(fn, value), EVAL_MS, 'FUZZ_PAGE_HANG');
-  try {
+  const play = async () => {
+    // A page that opens only after the case was abandoned is closed at once.
+    const opening = browser.newPage();
+    opening.then(p => { if (abandoned) p.close().catch(() => {}); }, () => {});
+    page = await bounded(opening, EVAL_MS, 'FUZZ_PAGE_HANG');
+    page.setDefaultTimeout(EVAL_MS);
+    page.setDefaultNavigationTimeout(EVAL_MS);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error' || /SAVE_CAPTURE_REJECTED/.test(m.text())) errors.push(m.text()); });
     await page.goto(base + '/?seed=' + encodeURIComponent(input.seed));
     await page.waitForFunction(() => !document.querySelector('#btn-start').disabled && window.__qf?.codec);
     await call(s => window.__qf.init(s), input.strategySeed);
     await page.locator('#seg-pos [data-v="' + input.pos + '"]').click();
     await page.locator('#in-name').fill(input.name);
     await page.locator('#btn-start').click();
+    clean();
+    phase = 'play';
     let waiting = 0, status;
     for (let i = 0; i < STEP_LIMIT; i++) {
       // Steps are copied to Node after every batch so a later hang still leaves the sequence on disk.
@@ -78,16 +89,17 @@ async function runCase(input) {
         return {status: s, steps: window.__qr.steps.slice(from), violation: window.__qf.violation, year: window.__qf.lastYear}; }, steps.length);
       steps.push(...batch.steps);
       status = batch.status;
-      clean('play');
+      clean();
       if (status === 'done') break;
       if (status === 'violation') throw new FuzzError(batch.violation.code, batch.violation.detail);
       if (status === 'dialog') throw new FuzzError('FUZZ_UNSUPPORTED_DIALOG', {step: steps.at(-1)});
       if (status === 'waiting') { if (++waiting > WAIT_LIMIT) throw new FuzzError('FUZZ_DEADLOCK', {year: batch.year}); await page.waitForTimeout(100); } else waiting = 0;
-      if (Date.now() - begin > CASE_MS) throw new FuzzError('FUZZ_TIMEOUT', {ms: CASE_MS});
+      if (Date.now() - begin > CASE_MS) throw new FuzzError('FUZZ_TIMEOUT', {phase, ms: CASE_MS});
     }
     if (status !== 'done') throw new FuzzError('FUZZ_STEP_LIMIT', {limit: STEP_LIMIT});
+    phase = 'final';
     await page.waitForTimeout(500);
-    clean('end');
+    clean();
     const fin = await call(() => window.__qf.final());
     if (fin.violation) throw new FuzzError(fin.violation.code, fin.violation.detail);
     const observed = await call(() => window.__qr.get());
@@ -98,19 +110,30 @@ async function runCase(input) {
     const saved = new Set(fin.saves.map(s => s.year)), missing = fin.years.map(y => y.year).filter(y => !saved.has(y));
     assert.deepEqual(missing, [], `V6: year-start save not checked for ${missing.join(',')}`);
     const sequence = validateSequence({format: SEQUENCE_FORMAT, schemaVersion: 1, gameVersion: VERSION, start: {seed: input.seed, pos: input.pos, name: input.name}, steps, checkpoints: observed.checkpoints});
+    if (abandoned) return null;
     await writeFile(path.join(outputDir, `sequence-${input.seed}-${input.pos}.json`), JSON.stringify({...sequence, fuzzSeed: FUZZ_SEED, strategySeed: input.strategySeed}));
     return {seed: input.seed, pos: input.pos, fuzzSeed: FUZZ_SEED, strategySeed: input.strategySeed, steps: sequence.steps.length,
       years: fin.years.length, finalAge: observed.state.age, stage: observed.state.stage, lv: observed.state.lv, rngCalls: observed.calls,
       savesChecked: fin.saves.length, maxSaveBytes: Math.max(...fin.saves.map(s => s.bytes)), sequenceDigest: sha(sequence.steps),
       finalStateDigest: sha(observed.state), seconds: (Date.now() - begin) / 1000};
-  } catch (error) {
+  };
+  try {
+    // A case past its deadline is abandoned; closing the page in finally ends what is still running.
+    const playing = play();
+    playing.catch(() => {});
+    return await bounded(playing, CASE_MS, 'FUZZ_TIMEOUT');
+  } catch (caught) {
+    abandoned = true;
+    let error = caught;
+    if (error?.name === 'TimeoutError') error = new FuzzError('FUZZ_PAGE_HANG', {phase, ms: EVAL_MS, message: String(error.message).split('\n')[0]});
+    else if (error instanceof FuzzError && error.detail && typeof error.detail === 'object' && !Array.isArray(error.detail) && !('phase' in error.detail)) error = new FuzzError(error.code, {phase, ...error.detail});
     const file = path.join(outputDir, `failure-${input.seed}-${input.pos}.json`);
     await writeFile(file, JSON.stringify({error: error.code || 'FUZZ_HARNESS_ERROR', message: error.message, detail: error.detail ?? null,
       fuzzSeed: FUZZ_SEED, strategySeed: input.strategySeed,
       sequence: {format: SEQUENCE_FORMAT, schemaVersion: 1, gameVersion: VERSION, start: {seed: input.seed, pos: input.pos, name: input.name}, steps}}));
     error.file = file;
     throw error;
-  } finally { await Promise.race([page.close(), new Promise(r => setTimeout(r, 5000))]); }
+  } finally { if (page) await Promise.race([page.close(), new Promise(r => setTimeout(r, 5000))]); }
 }
 
 const results = [], failures = [];
