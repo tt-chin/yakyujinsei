@@ -32,7 +32,7 @@
 | V2 | 步數上限內到達 `S.done`；沒有可按的元素時（等待逾時）為 deadlock；同一年度內步數超過上限（Q4）為 livelock | F7 |
 | V3 | 相鄰 checkpoint 的 `year`、`age`、`stageYr` 各恰好 +1 | F4 |
 | V4 | 每個 `S.ab[k]` 為 1～80 的有限數；**不檢查 ≤ 潛在值** | F3 |
-| V5 | `career*` 金額欄位為有限數；≥0 與整數性依 Q5 | F6 |
+| V5 | `career*` 金額欄位為有限數（`FUZZ_MONEY_NONFINITE`），且 7 個金額累計（`MONEY_KEYS`）為 ≥0 的安全整數（`FUZZ_MONEY_RANGE`，依 Q5 實測後追加；以欄位名稱檢查，缺少或非數值也 FAIL，只有 `careerOutsideIncome` 在事件狀態建立前允許不存在；不檢查「不減少」） | F6 |
 | V6 | 每年 checkpoint：`createSaveEnvelope(S)` 通過 `validateSaveEnvelope`、編碼後 ≤2 MiB，`hydrateSavedState` 還原後可列舉資料的 JSON 與原 `S` 相同（只比資料，不比 F5 的存取子） | F5 |
 | V7 | 檢查本身不增加抽籤：每年 checkpoint 的 `__rngCalls` 與 `onDraw` 記錄數相同（沿用 replay 的觀測方式） | F1 |
 
@@ -63,3 +63,21 @@ V6 在頁面內以 `import('./src/engine/browser-save-codec.js')`／`browser-sav
 - **Q4 livelock 門檻**：(a) 同一年度超過 300 步即 FAIL（建議；balanced-stay 平均約 17 步／年）；(b) 依實測分布決定後再寫入計畫。
 - **Q5 金額規則**：(a) 第一版只檢查有限數，≥0／整數性先以本機實測（例 40 條生涯）調查後另行提案寫入 CURRENT_SPEC（建議，規格未寫，不臆測）；(b) 直接要求 ≥0。
 - **Q6 對話框**：(a) 開啟對話框時該案例記為 `FUZZ_UNSUPPORTED_DIALOG`（FAIL，附序列），先實測出現頻率；頻率高到妨礙測試時，再把實測到的開啟對話框按鈕文字加入排除清單（建議）；(b) 擴充序列格式加入對話框步驟（會改 `replay.mjs` 格式，schemaVersion 2），與 QA-REPLAY 第二階段一起做。
+
+## 7. 實作記錄與計畫差異（2026-12-13，分支 `test/qa-fuzz-phase1`，基準 dev `c33e4b7`）
+
+- **檔案**：`tests/support/fuzz.mjs`（PRNG、隨機選擇、V1～V7）、`tests/qa-fuzz-e2e.mjs`（入口）、`scripts/test-manifest.mjs`（`modes:['audit']`、`seconds:120`）。`tests/support/replay.mjs` 未改。參數：`--count`、`--fuzz-seed`、`--positions`、`--seeds`、`--output`；未知參數直接失敗。案例 seed 超過 24 字元（產品 `normalizeSeed` 的上限）時直接失敗。輸出寫到 `--output` 下每次執行各自的 `run-<fuzz seed>-<時刻>/`（`sequence-*.json`、`failure-*.json`、`summary.json`）。
+- **V3 差異**：`stageYr` 在換階段／簽約時於年度中途重設為 0（`career-contract.js:236`、`amateur-career.js:31,33`、`career-movement.js:313`），所以改為「+1，或重設後為 1」；`year`、`age` 仍要求恰好 +1。
+- **Q6 實測**：第一次 4 條中有 3 條按到「背番号を選ぶ」開啟背番号對話框；依 Q6 (a) 加入排除清單。其他對話框仍以 `FUZZ_UNSUPPORTED_DIALOG` 失敗；40 條擴大執行未再出現。
+- **Q3 補充**：引退判斷擴大為所有自願引退選項的文字（`現役引退|現役を引退|引退を選択|現役を退く|野球をやめる|引退記者会見`）。原本漏掉「野球をやめる」等，2 條生涯在 18／23 歲以均等機率引退，等於繞過 Q3。`replay.mjs` 的 balanced-stay 也使用較窄的判斷，本計畫範圍外，未改。
+- **V6 做法**：包裝 `BrowserSaveController.prototype.capture`，在正式存檔前以 `createSaveEnvelope` 建立同一份 envelope，檢查大小（≤2 MiB）、以 `hydrateSavedState` 還原 JSON 副本，與原 `S`（去掉根層的 `salary`、`orgTeam` 存取子）逐欄比較，並確認 `S` 未被改動。hook 拿不到獎項證明的授權，所以還原時清空 `awardProofs`，獎項證明的還原不在 V6 範圍內。開局年度也會存檔（`career-entry` → `startYear` → `capture`），所以要求每個年度都有檢查。
+- **V7 做法**：每次檢查（年度、狀態、存檔、結束）前後比較抽籤次數與 `rngState`，必須不變。
+- **逾時**：每次頁面呼叫上限 15 秒（`FUZZ_PAGE_HANG`），每條 45 秒（PR #193 code owner 留言 2026-12-13 後補齊：`setDefaultTimeout`／`setDefaultNavigationTimeout` 15 秒涵蓋 goto、waitForFunction、locator 操作，`newPage` 另以 15 秒包住；45 秒期限包住開頁到收尾全程（逾時後不再寫 sequence 檔）；逾時與頁面錯誤記錄 `phase`＝open／play／final。負向控制：newPage、goto、click、final 卡住 → `FUZZ_PAGE_HANG`，開頁慢於期限 → `FUZZ_TIMEOUT`，開頁階段的頁面錯誤 → `FUZZ_PAGE_ERROR`，皆附正確 phase）；每批步驟回傳 Node 端累積，卡住時失敗紀錄仍保有最後一批之前的步驟（同一 fuzz seed 可完全重現）。
+- **本機結果（macOS＋Brave，非 CI）**：預設 8 條 PASS（約 26 秒；runner `audit --only=qa-fuzz-e2e` PASS），全部進入職業（NPB1／NPB_DEV／KBO1／CPBL1／CPBL2）；同一 fuzz seed 兩次執行的序列與最終狀態摘要相同；`--fuzz-seed=2 --count=10` 40 條 PASS（137 秒，最大存檔 518 KB，CORP～MLB）。Quick 144 PASS／0 FAIL（manifest 變更後、reviewer 修正前；修正只動兩個測試檔）。
+- **負向控制（暫存副本，未 commit）**：11 項皆以預期代碼 FAIL：能力 81 → `FUZZ_ABILITY_RANGE`；年齡多 +1 → `FUZZ_YEAR_PROGRESS`；頁面例外 → `FUZZ_PAGE_ERROR`；無可按元素 → `FUZZ_DEADLOCK`；門檻降為 5 → `FUZZ_LIVELOCK`；還原副本改值 → `FUZZ_SAVE_ROUNDTRIP`；`S` 放入 `undefined` → 正式存檔拒絕（`FUZZ_PAGE_ERROR`）；只在檢查副本放入 `undefined` → `FUZZ_SAVE_REJECTED`；檢查中多抽一次 → `FUZZ_CHECK_DREW_RNG`；頁面無限迴圈 → `FUZZ_PAGE_HANG`；某年略過存檔檢查 → V6 斷言失敗。
+- **reviewer 指摘（medium 2、low 5）皆已處理**：V6 由次數比較改為每年包含檢查；頁面呼叫加逾時並在 Node 端累積步驟、每條上限 45 秒；永遠成立的抽籤計數斷言改標為一致性檢查；seed 長度與實際 seed 檢查；先判定 `FUZZ_SAVE_MUTATED` 再比 round trip；每次執行獨立輸出目錄；實作 `--seeds` 並拒絕未知參數。
+- **Q5 金額（實測與決定，2026-12-13）**：
+  - 實測：用本分支（2.13.0）`--fuzz-seed=2`、`--fuzz-seed=3` 各 `--count=10`，共 80 條生涯 PASS，每一步都檢查 `career*` 數值欄位，共 38,246 次觀測。7 個欄位全部 ≥0 且為整數，沒有任何負值或小數。最大值：`careerEarnings` 1,763,640,000、`careerBaseSalary` 1,508,490,000、`careerBuyout` 387,620,000、`careerSigningBonus` 139,400,000、`careerIncentive` 87,460,000、`careerOutsideIncome` 7,570,000、`careerDevelopmentStipend` 5,800,000。收集用的程式只放在暫存副本，序列 digest 與不加收集時相同。
+  - 讀碼：這些累計值只有加法（`+=`），沒有減法；`careerBaseSalary`／`careerIncentive` 的舊資料遷移以 `Number(x)||0` 補值（`career-contract.js:132`）。
+  - 決定（使用者，2026-12-13，採建議）：V5 追加 `FUZZ_MONEY_RANGE`（≥0 的安全整數），CURRENT_SPEC 的收入節寫入同一條件。
+  - 驗證（本機 macOS＋Brave，非 CI）：預設 8 條 PASS；負向控制 6 項（第 24 歲注入小數、負值、`-1`、`null`、字串、刪除欄位）皆以 `FUZZ_MONEY_RANGE` FAIL；Quick 144 PASS／0 FAIL（reviewer 修正前；修正只改只在 audit 執行的 `fuzz.mjs` 與文件）。reviewer low 3 項已處理：規格註明 V5 不檢查「不減少」、改以欄位名稱檢查、BACKLOG 連結補錨點。
