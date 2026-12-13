@@ -38,7 +38,7 @@ assert.match(navigation,/const uiState=\{activeMainView:'home',activePlayerTab:'
 assert.doesNotMatch(navigation,/['"]action['"]|actionPending|actionExecuting|showAction|beginAction|completeAction/);
 assert.match(navigation,/if\(view==='player'\)selectPlayer/);
 assert.match(choicePrompt,/b\.onclick=\(\)=>\{const S=getState\(\);if\(S!==view\.state\|\|S\.year!==view\.year\|\|view\.accepted\)return;return this\.runWithResultView\(\(\)=>runChoiceAction/);
-assert.match(playerAbility,/c\.onclick=\(\)=>\{if\(!live\(c\)\|\|!\(remaining\(\)===0\|\|keys\.every\(k=>S\.ab\[k\]>=80\)\)\)return;completed=true;return runWithResultView\(\(\)=>\{ archiveTraitResults\(\);actClear\(\); allocDone\(touchedKeys,dice\?true:false\); done\(\); \}\);\}/);
+assert.match(playerAbility,/c\.onclick=\(\)=>\{if\(!live\(c\)\|\|!\(remaining\(\)===0\|\|keys\.every\(k=>S\.ab\[k\]>=80\)\)\)return;completed=true;recordInput\('a'\);return runWithResultView\(\(\)=>\{ archiveTraitResults\(\);actClear\(\); allocDone\(touchedKeys,dice\?true:false\); done\(\); \}\);\}/);
 assert.match(playerAbility,/const live=element=>!completed&&getState\(\)===state&&S\.year===year&&careerSession\.choiceGeneration===generation&&element\.isConnected&&a\.contains\(element\)/);
 assert.match(choicePrompt,/before=\$\('log'\)\.querySelectorAll\('\.card'\)\.length/);
 assert.match(game,/onOpenPlayer:buildPlayerViewModel/);

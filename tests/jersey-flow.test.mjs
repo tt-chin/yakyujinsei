@@ -37,11 +37,13 @@ for(const [name,[method,arg]] of Object.entries(wrappers)){calls.length=0;const 
 
 // 3. step / promptEntry / openChange with recording deps.
 function harness(state){
-  const h={state,log:[],prompts:[],pending:null,buttons:{}};
+  // QA-REPLAY-01 phase 2a: recordInput/quietInput as a recorder would see them; a click inside quietInput is the product's own.
+  const h={state,log:[],prompts:[],pending:null,buttons:{},recorded:[],quiet:0,clicks:[]};
   h.flow=new JerseyFlow({getState:()=>h.state,nextStep:()=>h.log.push('next'),board:p=>h.log.push('board:'+p),
     choose:(title,opts)=>{h.log.push('choose');h.prompts.push({title,opts});},
     chooseNumber:options=>{h.log.push('dialog:'+options.title);return new Promise(r=>{h.pending=r;});},
-    byId:id=>id==='act'?{querySelector:()=>({click:()=>{h.log.push('click');h.prompts.at(-1).opts[0].f();},focus:()=>h.log.push('focus')})}:(h.buttons[id]??={}),
+    recordInput:step=>h.recorded.push(step),quietInput:action=>{h.quiet++;try{return action();}finally{h.quiet--;}},
+    byId:id=>id==='act'?{querySelector:()=>({click:()=>{h.log.push('click');h.clicks.push(h.quiet>0);h.prompts.at(-1).opts[0].f();},focus:()=>h.log.push('focus')})}:(h.buttons[id]??={}),
     setBoardNumber:text=>h.log.push('number:'+text),teamRec:()=>({name:'横浜'}),teamMaster:()=>teamMaster});
   return h;
 }
@@ -57,11 +59,19 @@ for(const swap of [false,true]){
   const original=h.state;if(swap)h.state=pro({orgTeamId:'NPB-OTHER'});h.pending('7');await tick();
   if(swap){assert.equal(h.prompts.length,1,'no re-prompt after the state changed');assert.equal(original.jerseyHistory,undefined,'no write after the state changed');}
   else{assert.equal(h.prompts.length,2,'accept re-renders the prompt');assert.deepEqual(h.log.slice(-3),['choose','click','next']);assert.equal(jerseyPolicy.currentJerseyNumber(original),'7');}
+  assert.deepEqual(h.recorded,swap?[]:['j7'],'entry dialog result recorded only for the live state');assert.deepEqual(h.clicks,swap?[]:[true],'the accepting click is the product\'s own (quiet)');
 }
+{const h=harness(pro());h.flow.step();h.prompts[0].opts[1].f();h.pending(null);await tick();
+  assert.deepEqual([h.recorded,h.clicks,h.prompts.length,h.log.at(-1)],[['j-'],[],2,'focus'],'cancel records j- and re-prompts without clicking');}
+{const h=harness(pro());h.flow.step();h.prompts[0].opts[1].f();h.state.jerseyHistory=[{teamId:'NPB-YB',number:'6',year:2030}];
+  assert.equal(jerseyPolicy.jerseyEntryPending(h.state),false);h.pending('8');await tick();assert.deepEqual([h.recorded,h.prompts.length],[[],1],'same state, entry no longer pending: nothing recorded');}
 for(const swap of [false,true]){
   const h=harness(pro({jerseyHistory:[{teamId:'NPB-YB',number:'6',year:2030}]}));h.flow.openChange();assert.deepEqual(h.log,['dialog:背番号の変更']);
   const original=h.state;if(swap)h.state=pro();h.pending('9');await tick();
   if(swap){assert.equal(original.jerseyHistory.length,1,'no change after the state changed');assert.deepEqual(h.log,['dialog:背番号の変更']);}
   else{assert.equal(jerseyPolicy.currentJerseyNumber(original),'9');assert.deepEqual(h.log.slice(1),['number:#9']);assert.equal(h.buttons['board-number'].disabled,!jerseyPolicy.canChangeJersey(original));}
+  assert.deepEqual(h.recorded,swap?[]:['n9'],'board change recorded only for the live state');
 }
+for(const picked of [null,'6']){const h=harness(pro({jerseyHistory:[{teamId:'NPB-YB',number:'6',year:2030}]}));h.flow.openChange();h.pending(picked);await tick();
+  assert.deepEqual([h.recorded,h.log],[[],['dialog:背番号の変更']],'cancel or the same number changes and records nothing: '+picked);}
 console.log(`JerseyFlow checks passed (${cells} cells, ${Object.keys(wrappers).length} wrappers).`);

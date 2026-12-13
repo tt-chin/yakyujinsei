@@ -154,3 +154,23 @@
 - **Q4 入團背番号**：(a) 記一步 `j<號碼>`，其後的程式點擊不記（建議；重播端選號後產品會自己前進）；(b) 對話框與程式點擊各記一步，重播端略過程式點擊。
 - **Q5 從存檔繼續**：(a) 開新的一份序列，標示 `from:{kind:'SAVE',year}`（建議；2a 只在記憶體，2d 再把序列存進存檔）；(b) 從存檔繼續時不記錄。
 - **Q6 測試位置**：(a) 記錄器的單元測試放 Quick，產品序列的重播 E2E 沿用 `qa-replay-e2e`／`qa-fuzz-e2e`（audit）（建議；產品變更有 Quick 守住格式，生涯重播仍在 audit）；(b) 新增一支 Quick 的短生涯重播 E2E。
+
+**9-5. 實作記錄與計畫差異（2026-12-13，分支 `feat/qa-replay-2a`，基準 dev `c33e4b7`＋計畫 commit `73e373d`）**
+
+- **實作**：新增 `engine/choice-recorder.js`（`start`／`resume`／`record`／`quiet`／`snapshot`，匯出 `CHOICE_STEP`、`CHOICE_SEQUENCE_FORMAT`、`CHOICE_SEQUENCE_SCHEMA=2`）。`game.js` 建立一個實例，以 `recordInput`／`quietInput`／`startRecording`／`resumeRecording` 注入 `ChoicePrompt`、`PlayerAbility`、`JerseyFlow`、`CareerEntry`；各模組的參數預設為 no-op。記錄點依 9-2，全部在既有的防護檢查之後。2.13.1（PATCH）：`config.js`、CHANGELOG、CURRENT_SPEC（標頭＋2.13.1 節）、RELEASE_NOTES、`release-notes.js`（產生）。
+- **與計畫的差異**：
+  - 記錄器多了 `quiet(action)`（Q4：入團背番号的程式點擊在其中執行，不記錄）與 `invalid` 旗標（不正的步驟不拋例外，整份序列標為不可用）。`resume` 收 `{seed,pos,name,year}`。
+  - RELEASE_NOTES 追加一行（「不具合の原因を調べやすくするための内部の準備…」）：`release-notes.test` 要求目前版本排在第一筆，Q2 的「不寫玩家向內容」無法完全做到。
+  - **`qa-fuzz-e2e` 的擴充延後**：`fuzz.mjs` 只在 PR #193 的分支上。改為在 `qa-replay-e2e` 加一條固定的背番号案例（使用者，2026-12-13）：`probe33-1`／野手，入團時「背番号を選ぶ」→ 取消 → 再選另一號碼，之後一年從記分板改號。fuzz 的擴充待 #193 合併後另開 PR。
+  - 測試端：記錄時加入 Undo／重設的探測（同一配點畫面「行 → 重設 → 行 → Undo」；先 Undo 再重設時，重設會蓋掉 Undo，漏記 `u` 也重播一致）；`BUTTON` 步驟另存產品畫面的選項索引 `option`，交叉比對要求 `c<option>`（FA 比較畫面的 `#act` 索引與選項索引不同）；背番号案例用 `JERSEY`／`BOARD` 步驟，只以 v2 重播。
+  - 連帶修改的測試（9-3 未全部列出）：`career-entry.test`、`verify-modularization`、`ui-foundation.test`、`bug-act-01-02-e2e`（錨點）、`ui-redesign-review-e2e`／`ui-redesign-allocation-e2e`（核准的置換，連同防護檢查前後文一起比對）、`bug-report-wiring.test`（`game.js` 的 6 處接線，使用者 2026-12-13 核准）。`award-identity-policy.test`、`ability-allocation.test`、`choice-action.test` 不需修改。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - 狀態與 RNG：`qa-replay-e2e` 投手 532 步／32 年／RNG 1,061 次／`rngState` 61785071、野手 448 步／26 年／684 次／1017652988，與 2.13.0 相同（步數多 4 是 Undo／重設探測）。最終 `S` digest 因 `S` 內的版本欄位改變；把 `VERSION` 暫時改回 2.13.0 重跑，兩條都與 2.13.0 基準完全相同（`418ffac3…`、`1c8c9489…`）。
+  - 產品序列：三條案例的產品 v2 序列都重播一致；與測試端步驟逐步一一對應（含選項索引）。背番号案例 452 步，記到 `j-`、`j0`、`n00`。
+  - 行為測試（Quick）：`choice-prompt.test`（過期按鈕、選後再點、舊世代、`NEXT_YEAR_AMBIGUOUS` 都不記）、`jersey-flow.test`（狀態失效不記 `j`／`n`、自動點擊在 `quiet` 內、取消記 `j-`、取消或同號不記 `n`）、`ui-redesign-allocation-e2e`（記錄順序 `r u r x (r)* a`；確定後點過期的行與按鈕不記也不改狀態）、`choice-recorder.test`。
+  - 負向控制，皆 FAIL：刪 H1～H5 各記錄點、記錄自動點擊、記錄器多抽一次 `R()`（10 項；拿掉交叉比對後 H1～H4 由重播本身攔下）；把 `c`／`r`／`u`／`x`／`a`／`j`／`n` 的記錄移到防護檢查前、拿掉 `quietInput`（8 項；配點的 4 項在拿掉凍結斷言後由行為檢查單獨攔下）；把 `c` 移到 `NEXT_YEAR_AMBIGUOUS` 之前。
+  - Quick：145 PASS／0 FAIL（之後只追加 `NEXT_YEAR_AMBIGUOUS` 一個情境，該測試單獨 PASS）。
+  - Full 專用項目（只挑相關的 8 項直接執行，不是 Full）：`browser-save-routes`、`jersey`、`player-random-name`、`smallschool-c`、`trait-display`、`game-view-dom`（8 careers vs `4f39a73`）、`full-power-pitching --part=fixtures`、`display-preferences`（`--baseline=dfbf829`）皆 PASS。
+  - 另外發現（與本次無關）：`bug-act-01-02-e2e` 不加 `--quick-representative` 直接執行時，Brave 上以頁面導航中斷 FAIL，乾淨的 origin/dev 也相同；CI 未確認。
+- **reviewer**：中 2、低 2。F1 凍結清單改為連同防護檢查前後文比對，並加行為檢查；F2 補上被忽略點擊的 Quick 情境；F3 交叉比對改用選項索引；F4（`quiet` 名稱）依使用者決定保留。複查追加的低級缺口（`NEXT_YEAR_AMBIGUOUS`）已補。
+- **未完成**：Full 需由使用者在 GitHub 手動執行（未執行）；`qa-fuzz-e2e` 的擴充待 PR #193。

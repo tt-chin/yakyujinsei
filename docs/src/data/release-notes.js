@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.13.1｜2026/12/13",
+    "lines": [
+      "- 不具合の原因を調べやすくするための内部の準備を行いました。画面や遊び方は変わりません。"
+    ]
+  },
+  {
     "title": "2.13.0｜2026/12/12",
     "lines": [
       "- メニューや設定などの画面を、ブラウザーの「戻る」で閉じられるようにしました。"
