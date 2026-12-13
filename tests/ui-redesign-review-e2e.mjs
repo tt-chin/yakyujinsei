@@ -27,6 +27,10 @@ const PLY01_CORE={"src/engine/career-retirement.js":["jerseyPeriods,jerseyRetire
 const INT01_CORE={"src/engine/career-retirement.js":["intlHistory,","+(intlHistory?.()||'')"]};
 const YEAR_HISTORY_CORE={"src/engine/career-retirement.js":["isReadingHistory=()=>false,","      if(isReadingHistory())return;\n"]};
 // UI-DICE-ALLOC-01: one read-only output of the existing hist for the per-ability dice markers.
+// QA-REPLAY-01 phase 2a (tasks/QA_REPLAY_PLAN.md §9, user decision Q3 2026-12-13): the choice-recorder calls in allocUI
+// (parameter default plus row/undo/reset/confirm), pure insertions that change no state, RNG or DOM. Each is reverted with
+// its guard context, so a call moved before its guard no longer matches.
+const QA_REPLAY_2A_CORE={"src/engine/player-ability.js":[[',runWithResultView,recordInput=()=>{}}){',',runWithResultView}){'],["if(spend<=0)return;recordInput('r:'+k);archiveTraitResults();",'if(spend<=0)return;archiveTraitResults();'],["if(!live(u)||!hist.length)return;recordInput('u');const entry=hist.pop();",'if(!live(u)||!hist.length)return;const entry=hist.pop();'],["if(!live(reset)||!hist.length)return;recordInput('x');Object.assign(",'if(!live(reset)||!hist.length)return;Object.assign('],["return;completed=true;recordInput('a');return runWithResultView(",'return;completed=true;return runWithResultView(']]};
 const DICE_ALLOC_CORE={"src/engine/player-ability.js":["        if(dice)r.dataset.allocatedDice=hist.filter(h=>h.abilityKey===k).map(h=>h.spent).join(',');\n"]};
 const withoutPly01=(file,text)=>{
  if(file==='src/engine/career-retirement.js'){
@@ -35,7 +39,8 @@ const withoutPly01=(file,text)=>{
   assert.equal(text.split('formatAmateurResultLine(r.line)').length,2,'one amateur retirement-cell projection');
   text=text.replace(imported,'').replace('formatAmateurResultLine(r.line)','r.line');
  }
- return [...(PLY01_CORE[file]||[]),...(INT01_CORE[file]||[]),...(YEAR_HISTORY_CORE[file]||[]),...(DICE_ALLOC_CORE[file]||[])].reduce((t,x)=>{assert.equal(t.split(x).length,2,file+' approved presentation insertion once');return t.replace(x,'');},text);};
+ return [...(PLY01_CORE[file]||[]),...(INT01_CORE[file]||[]),...(YEAR_HISTORY_CORE[file]||[]),...(DICE_ALLOC_CORE[file]||[])].reduce((t,x)=>{assert.equal(t.split(x).length,2,file+' approved presentation insertion once');return t.replace(x,'');},
+  (QA_REPLAY_2A_CORE[file]||[]).reduce((t,[from,to])=>{assert.equal(t.split(from).length,2,file+' approved QA-REPLAY 2a insertion in its context once');return t.replace(from,()=>to);},text));};
 let failure;
 try{
  for(const file of ['src/engine/career-retirement.js','src/engine/season-settlement.js','src/engine/professional-season.js','src/engine/season-payment-policy.js','src/engine/player-ability.js'])assert.equal(withoutPly01(file,revertCopy02Batch1Source(file,revertCopy02Batch2Source(file,revertStatLayoutBatch2Source(file,(await readFile(path.join(root,'docs',file),'utf8')).replace(/\r\n/g,'\n'))))),execFileSync('git',['show',baseline+':docs/'+file],{maxBuffer:30e6}).toString().replace(/\r\n/g,'\n'),file+' core unchanged');

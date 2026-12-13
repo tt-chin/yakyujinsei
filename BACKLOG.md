@@ -40,7 +40,7 @@
 - TEST-RELEASE-NOTES-LIMITS-01已結案（2026-11-28）：唯讀`tests/release-notes.test.mjs`納入Quick／Full／Audit（PR #138，dev `e0fc269`）；每版1～3條、每條80字、生成一致等9種不合法輸入於本機負向控制均exit 1／`ERR_ASSERTION`；CI已執行（[Tests #308](https://github.com/tt-chin/yakyujinsei/actions/runs/46101274962) Full、#309、#310，其後Full #312／#314亦含此入口），測試失敗即令CI失敗。未曾在CI實際注入不合法摘要。2.1.0依code owner決定合併為3條，未放寬規則。
 - 2.0.0開發已告一段落，目前已交付功能的實機驗收已由使用者確認完成。未來依AGENTS第9章正常採番，不再固定2.0.0。
 - 受驗提交 `875a8af62189e7ddcc2eac27afd3c80783d45210` 的 [Quick #280](https://github.com/tt-chin/yakyujinsei/actions/runs/45510842813) 與 [Full #281](https://github.com/tt-chin/yakyujinsei/actions/runs/45512251900) 均成功；Full 146 PASS、0 FAIL／SKIP／BLOCKED。此結果只對應該提交，不代表後續提交已執行Full。
-- 第2節仍有 **14項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
+- 第2節仍有 **13項未結案工作**。已完成功能不重列待驗收；研究、全量稽核及CI證據封存仍各自保留。本次整理不構成新實作或正式發布授權。
 
 ## 2. 未完成工作
 
@@ -121,24 +121,20 @@
   - 完成條件：先提出實作計畫（分批與檔案範圍）經使用者核准；屬R2、MINOR（依合併順序採番）。收合改為可聚焦按鈕（`aria-expanded`、鍵盤、讀屏、reduced motion），320px與大字級不截字；★標籤與類別徽章並排驗收；記錄新字型載入方式與失敗備援；共有画像改canvas繪製並在繪製前確保字型已載入；4主題對比度規則全數通過；本機相關測試與Quick、PC／320／390px與大字級；Preview補驗☰選單、表示設定、確認對話框及iPhone Safari／Android Chrome觸控；更新`CURRENT_SPEC.md`的版面與字體規定。
   - 依據：[提案](tasks/LAYOUT_COMBO_POC.md) §7（決定）、§10.4（收合實測）、§10.6（已知問題）、§10.7（追加決定）。
 
-### 2.7 品質工程（5項）
+### 2.7 品質工程（4項）
 
 依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08：A、B、I；[2026-12-13](https://github.com/tt-chin/yakyujinsei/pull/176#issuecomment-7670252499)：C～H）登記。採用順序D → C；A第二階段與I-2的既定順序不變。E FEEL-JUICE-01、F UX-PACING-01、G OPS-FLAG-01保留（E於四套新主題完成後再評估；G因dev Preview已提供預發布環境，暫不立項），不登記為待辦。H OPS-TELEMETRY-01不採用，不列為待辦或保留項目。
 
-- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段`NOT_DECIDED`（提案A：選擇序列重現）。
+- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a已併入dev（PR #194，2.13.1）；2b細部計畫已核准（[計畫§10](tasks/QA_REPLAY_PLAN.md)）；2c、2d未開始（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
   - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
   - 第一階段已實作（分支`test/qa-replay-phase1`，基準dev `5a86e27`，[PR #184](https://github.com/tt-chin/yakyujinsei/pull/184)於2026-12-12併入dev，`d09ce0b`；只改測試，不升版本）：新增`tests/support/replay.mjs`、`tests/qa-replay-e2e.mjs`（只在`audit`），`scripts/test-manifest.mjs`登記。案例`probe33-3`／投手、`probe33-1`／野手，balanced-stay記錄後依序列重播，最終`S`逐欄一致（含`rngState`）、抽籤次數與值序列相同；負向控制5項皆FAIL；與計畫的差異（`ROW`／`BUTTON`兩種步驟、對話框以`REPLAY_UNSUPPORTED_DIALOG`失敗）見計畫§7。dev `e40d46e`（2.13.0）本機（macOS＋Brave，非CI）重跑PASS（2026-12-13）：投手528步／32年／RNG 1,061次、野手444步／26年／RNG 684次，重播皆一致。audit入口不在Quick／Full內，CI未執行。
-  - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致。
+  - 剩餘：第二階段。選項與決定見[計畫§8](tasks/QA_REPLAY_PLAN.md#8-第二階段選項2026-12-13r1r3-已決定)（使用者，2026-12-13，皆採建議）：順序為2a產品內記錄序列（記憶體、格式v2含對話框步驟）→ 2b錯誤擷取（`confirmAction`提示、預填報告、不自動送出）→ 2d序列寫入存檔（R3）＋I-2 → 2c報告附帶序列（Worker／D1欄位、送出前確認、預設不附姓名）；產品內與報告使用精簡編碼。各階段先提細部計畫經核准。未確認：不附姓名時重播是否一致（讀碼：姓名只用於顯示與引退文字`{n}`置換，`career-retirement.js:167`）。
+  - 2a細部計畫：[計畫§9](tasks/QA_REPLAY_PLAN.md#9-第二階段-2a-細部計畫產品內記錄選擇序列2026-12-13已核准)（2026-12-13，使用者核准，Q1～Q6皆採建議）：新模組`engine/choice-recorder.js`在記憶體記錄H1一般選項、H2配點（列／Undo／重設／確定）、H3入團背番号、H4記分板改號、H5開局輸入，格式v2精簡編碼；不改存檔、不改可見行為、不增加抽籤；R2＋狀態／RNG前後比較，PATCH 2.13.1；分支`feat/qa-replay-2a`。
+  - 2a已實作（2026-12-13，`4ca9bde`，[PR #194](https://github.com/tt-chin/yakyujinsei/pull/194)→dev；實作記錄與計畫差異見[計畫§9-5](tasks/QA_REPLAY_PLAN.md)）：2.13.1。本機（macOS＋Brave，非CI）：`qa-replay-e2e`投手／野手的RNG次數與`rngState`與2.13.0相同，`VERSION`暫改回2.13.0時最終`S` digest也相同；產品記錄的v2序列重播一致，新增背番号案例（`j-`、`j<號碼>`、`n<號碼>`）；負向控制19項皆FAIL；Quick 145 PASS／0 FAIL；相關的Full專用項目8項直接執行皆PASS。reviewer指摘F1～F3已處理，F4（`quiet`名稱）依使用者決定保留。`4ca9bde13293d9eb7113d6df24f463d1871e246e`經[Tests #416](https://github.com/tt-chin/yakyujinsei/actions/runs/49083724613) Full 179 PASS／0 FAIL。
+  - 2a已併dev；剩餘為Preview確認。`qa-fuzz-e2e`的背番号隨機選擇與產品v2序列逐步比對／重播擴充，另由PR #195處理。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
-
-- [ ] **QA-FUZZ-01** — 第一階段`DONE`（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)於2026-12-13併入dev，`3f4fcde`）；QA-REPLAY 2a擴充`PR_OPEN`（[PR #195](https://github.com/tt-chin/yakyujinsei/pull/195)→dev，依賴#194）（提案B：隨機策略測試＋明示invariants）。
-  - 併入前依code owner留言（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193#issuecomment-7670376984)）補齊逾時（`4f3f088`）：Playwright操作全部15秒、整條生涯45秒（含開頁與收尾）、逾時與頁面錯誤記錄`phase`；本機預設8條PASS，負向控制6項皆以預期代碼與phase FAIL。同一修正已併入#195（`9ae419a`，產品重播共用同一期限；本機預設8條PASS，負向控制7項FAIL）。
-  - code owner決定：先放在手動Audit，不加入Quick。
-  - 計畫：[QA_FUZZ_PLAN](tasks/QA_FUZZ_PLAN.md)（2026-12-13，使用者核准，Q1～Q6皆採建議）：只改測試端、只放`audit`；隨機策略用獨立PRNG並以QA-REPLAY格式記錄；invariants V1～V7（console／page error 0、deadlock／livelock（同年度300步）、年齡／年份／stageYr各+1、能力1～80（依`CURRENT_SPEC.md:554`潛在值不是上限，不檢查≤潛在值）、金額為≥0的安全整數（Q5實測後追加）、年初存檔驗證／2 MiB／還原一致、檢查不增加抽籤）；預設每守位2條共8條、排除Undo／全リセット、自願引退只在30歲以後約5%、對話框以`FUZZ_UNSUPPORTED_DIALOG`記錄並實測頻率。
-  - 已實作（分支`test/qa-fuzz-phase1`，基準dev `c33e4b7`，只改測試，不升版本，`6af9493`，[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)→dev）：新增`tests/support/fuzz.mjs`、`tests/qa-fuzz-e2e.mjs`（只在`audit`），manifest登記。本機（macOS＋Brave，非CI）：預設8條PASS（約26秒），同fuzz seed兩次結果相同；`--fuzz-seed=2 --count=10` 40條PASS（最大存檔518 KB）；Quick（`6af9493`）144 PASS／0 FAIL；負向控制11項皆以預期代碼FAIL；reviewer medium 2／low 5已處理。與計畫的差異（`stageYr`重設、排除「背番号を選ぶ」、引退文字擴大、V6不含獎項證明）見[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)。Q5金額調查：80條生涯（fuzz seed 2、3）38,246次觀測，7個`career*`欄位全部≥0且為整數；依使用者決定（2026-12-13）V5追加`FUZZ_MONEY_RANGE`並寫入CURRENT_SPEC（[計畫§7](tasks/QA_FUZZ_PLAN.md#7-實作記錄與計畫差異2026-12-13分支-testqa-fuzz-phase1基準-dev-c33e4b7)）。未完成：PR合併。audit入口不在Quick／Full內，CI不執行。
-  - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 B。
 
 - [ ] **UX-MOBILE-01** — `PARTIAL`（提案I：手機適配）。
   - I-1 #4頂部收合已由UI-LAYOUT-COMBO-01第一批實作（2.8.0，PR #177），驗收依該項。
@@ -160,6 +156,8 @@
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 C。
 
 ## 3. 文件與歷史索引
+
+- 2026-12-13結案：**QA-FUZZ-01**（提案B：隨機策略測試＋明示invariants）。第一階段經[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193)併入dev（`3f4fcde`）；併入前依code owner留言（[PR #193](https://github.com/tt-chin/yakyujinsei/pull/193#issuecomment-7670376984)）補齊逾時（`4f3f088`）：Playwright操作全部15秒、整條生涯45秒（含開頁與收尾）、逾時與頁面錯誤記錄`phase`；本機預設8條PASS，負向控制6項皆以預期代碼與phase FAIL。QA-REPLAY 2a擴充（取消「背番号を選ぶ」排除、每條案例重播產品記錄的序列）經[PR #195](https://github.com/tt-chin/yakyujinsei/pull/195)併入dev（`48971cf`，合併commit `5f2a97c`），產品重播共用同一45秒期限；本機預設8條PASS，負向控制7項FAIL。`qa-fuzz-e2e`僅列audit（code owner決定：手動Audit，不加入Quick）。計畫與實作記錄：[QA_FUZZ_PLAN](tasks/QA_FUZZ_PLAN.md)；依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 B。
 
 - 2026-12-12結案：**D2-CI-ARTIFACT-01**（證據保存）。bounded collector已接入Full（PR #167）：成功路徑經[Tests #368](https://github.com/tt-chin/yakyujinsei/actions/runs/47510709251)下載、`--verify`、`--restore`通過；失敗路徑以自然發生的失敗（Full run 48348998723 batch 2／4／8、run 48910450062 batch 8）實測，collector皆執行、`NARROWED`有效，但4個bundle皆為`EVIDENCE_BLOCKED`（PNG 132檔未審查、超過64 MiB的生涯JSON 14檔）。使用者決定A：失敗時原件以`failure-tmp-N`與`batch-N` artifact為準，collector不改；已確認4個bundle共331個必須檔全部可由原件artifact取得且SHA-256一致。剩餘限制：artifact保留14天、Re-run過的run其API只列出最後一次attempt的artifact、非一般檔案時不產生bundle未在CI發生。詳見[原件清單](tasks/D2_CI_MUST_PRESERVE_LIST.md) §5-6、§5-7。
 

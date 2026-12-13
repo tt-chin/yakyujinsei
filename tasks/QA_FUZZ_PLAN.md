@@ -72,7 +72,7 @@ V6 在頁面內以 `import('./src/engine/browser-save-codec.js')`／`browser-sav
 - **Q3 補充**：引退判斷擴大為所有自願引退選項的文字（`現役引退|現役を引退|引退を選択|現役を退く|野球をやめる|引退記者会見`）。原本漏掉「野球をやめる」等，2 條生涯在 18／23 歲以均等機率引退，等於繞過 Q3。`replay.mjs` 的 balanced-stay 也使用較窄的判斷，本計畫範圍外，未改。
 - **V6 做法**：包裝 `BrowserSaveController.prototype.capture`，在正式存檔前以 `createSaveEnvelope` 建立同一份 envelope，檢查大小（≤2 MiB）、以 `hydrateSavedState` 還原 JSON 副本，與原 `S`（去掉根層的 `salary`、`orgTeam` 存取子）逐欄比較，並確認 `S` 未被改動。hook 拿不到獎項證明的授權，所以還原時清空 `awardProofs`，獎項證明的還原不在 V6 範圍內。開局年度也會存檔（`career-entry` → `startYear` → `capture`），所以要求每個年度都有檢查。
 - **V7 做法**：每次檢查（年度、狀態、存檔、結束）前後比較抽籤次數與 `rngState`，必須不變。
-- **逾時**：每次頁面呼叫上限 15 秒（`FUZZ_PAGE_HANG`），每條 45 秒（PR #193 code owner 留言 2026-12-13 後補齊：`setDefaultTimeout`／`setDefaultNavigationTimeout` 15 秒涵蓋 goto、waitForFunction、locator 操作，`newPage` 另以 15 秒包住；45 秒期限包住開頁到收尾全程（逾時後不再寫 sequence 檔）；逾時與頁面錯誤記錄 `phase`＝open／play／final。負向控制：newPage、goto、click、final 卡住 → `FUZZ_PAGE_HANG`，開頁慢於期限 → `FUZZ_TIMEOUT`，開頁階段的頁面錯誤 → `FUZZ_PAGE_ERROR`，皆附正確 phase）；每批步驟回傳 Node 端累積，卡住時失敗紀錄仍保有最後一批之前的步驟（同一 fuzz seed 可完全重現）。
+- **逾時**：每次頁面呼叫上限 15 秒（`FUZZ_PAGE_HANG`），每條 45 秒（PR #193 code owner 留言 2026-12-13 後補齊：`setDefaultTimeout`／`setDefaultNavigationTimeout` 15 秒涵蓋 goto、waitForFunction、locator 操作，`newPage` 另以 15 秒包住；45 秒期限包住開頁到收尾全程，§8 起含產品重播在內共用同一上限（逾時後不再寫 sequence／product 檔）；逾時與頁面錯誤記錄 `phase`＝open／play／final／product replay／product replay end。負向控制：newPage、goto、click、final 卡住 → `FUZZ_PAGE_HANG`，開頁慢於期限 → `FUZZ_TIMEOUT`，開頁階段的頁面錯誤 → `FUZZ_PAGE_ERROR`，皆附正確 phase）；每批步驟回傳 Node 端累積，卡住時失敗紀錄仍保有最後一批之前的步驟（同一 fuzz seed 可完全重現）。
 - **本機結果（macOS＋Brave，非 CI）**：預設 8 條 PASS（約 26 秒；runner `audit --only=qa-fuzz-e2e` PASS），全部進入職業（NPB1／NPB_DEV／KBO1／CPBL1／CPBL2）；同一 fuzz seed 兩次執行的序列與最終狀態摘要相同；`--fuzz-seed=2 --count=10` 40 條 PASS（137 秒，最大存檔 518 KB，CORP～MLB）。Quick 144 PASS／0 FAIL（manifest 變更後、reviewer 修正前；修正只動兩個測試檔）。
 - **負向控制（暫存副本，未 commit）**：11 項皆以預期代碼 FAIL：能力 81 → `FUZZ_ABILITY_RANGE`；年齡多 +1 → `FUZZ_YEAR_PROGRESS`；頁面例外 → `FUZZ_PAGE_ERROR`；無可按元素 → `FUZZ_DEADLOCK`；門檻降為 5 → `FUZZ_LIVELOCK`；還原副本改值 → `FUZZ_SAVE_ROUNDTRIP`；`S` 放入 `undefined` → 正式存檔拒絕（`FUZZ_PAGE_ERROR`）；只在檢查副本放入 `undefined` → `FUZZ_SAVE_REJECTED`；檢查中多抽一次 → `FUZZ_CHECK_DREW_RNG`；頁面無限迴圈 → `FUZZ_PAGE_HANG`；某年略過存檔檢查 → V6 斷言失敗。
 - **reviewer 指摘（medium 2、low 5）皆已處理**：V6 由次數比較改為每年包含檢查；頁面呼叫加逾時並在 Node 端累積步驟、每條上限 45 秒；永遠成立的抽籤計數斷言改標為一致性檢查；seed 長度與實際 seed 檢查；先判定 `FUZZ_SAVE_MUTATED` 再比 round trip；每次執行獨立輸出目錄；實作 `--seeds` 並拒絕未知參數。
@@ -81,3 +81,34 @@ V6 在頁面內以 `import('./src/engine/browser-save-codec.js')`／`browser-sav
   - 讀碼：這些累計值只有加法（`+=`），沒有減法；`careerBaseSalary`／`careerIncentive` 的舊資料遷移以 `Number(x)||0` 補值（`career-contract.js:132`）。
   - 決定（使用者，2026-12-13，採建議）：V5 追加 `FUZZ_MONEY_RANGE`（≥0 的安全整數），CURRENT_SPEC 的收入節寫入同一條件。
   - 驗證（本機 macOS＋Brave，非 CI）：預設 8 條 PASS；負向控制 6 項（第 24 歲注入小數、負值、`-1`、`null`、字串、刪除欄位）皆以 `FUZZ_MONEY_RANGE` FAIL；Quick 144 PASS／0 FAIL（reviewer 修正前；修正只改只在 audit 執行的 `fuzz.mjs` 與文件）。reviewer low 3 項已處理：規格註明 V5 不檢查「不減少」、改以欄位名稱檢查、BACKLOG 連結補錨點。
+
+## 8. QA-REPLAY 2a 擴充：背番号對話框與產品序列重播（2026-12-13，分支 `test/qa-fuzz-2a`）
+
+依 QA_REPLAY_PLAN §9-3（使用者核准）：`qa-fuzz-e2e` 取消「背番号を選ぶ」的排除，每條案例重播產品記錄的序列並要求一致。PR #193（QA-FUZZ phase 1）與 PR #194（QA-REPLAY 2a）已先後併入 `dev`；本次 PR #195 已整理為以最新 `dev` 為基底的獨立差分，只包含本擴充與對應文件／manifest 更新。
+
+- **策略**：
+  - `EXCLUDED` 只剩「元に戻す」「すべてリセット」。
+  - 背番号對話框開啟時：以 1/3 機率取消，否則從選單中均勻抽一個號碼，並記錄為 `JERSEY` 步驟。
+  - 其他對話框仍以 `FUZZ_UNSUPPORTED_DIALOG` FAIL。記分板改號（`n`）不在 `#act`，隨機策略不會點到。
+  - `BUTTON` 步驟另存選項索引 `option`。
+- **產品序列檢查**：每條案例結束後：
+  - 以 `validateProductSequence` 驗證產品的 v2 記錄（`FUZZ_PRODUCT_SEQUENCE_INVALID`）。
+  - 開局輸入、步數、逐步對應都必須一致（`FUZZ_PRODUCT_MISMATCH`），對應規則與 `qa-replay-e2e` 相同。
+  - 在新頁面以 `__qr.replay2` 重播，最終 `S`、endGame 前的 `S`、checkpoints、`rngState`、抽籤次數與值都必須相同（`FUZZ_PRODUCT_REPLAY_DIVERGED`／`_STATE`／`_RNG`；重播中出現其他對話框為 `FUZZ_PRODUCT_REPLAY_DIALOG`）。
+  - 逾時：fuzz 與產品重播共用每條 45 秒（`CASE_MS`），重播的每一步都檢查；重播階段逾時為 `FUZZ_TIMEOUT`（detail 的 `phase` 為 `'product replay'`）。
+  - 產物：`product-*.json` 在驗證前寫出，記錄器標為不可用時也保留原樣。
+  - **重播用哪一份**：含 `JERSEY` 步驟的 `sequence-*.json`（v1）不能用 v1 的 `__qr.replay` 重播（對話框會回傳 `REPLAY_UNSUPPORTED_DIALOG`），要用 `product-*.json`（v2，`replay2`）。v1 序列只用於以同一 fuzz seed 重現策略。§3-1「同一份序列可交給 QA-REPLAY 的重播」只適用於沒有 `JERSEY` 的案例。
+- **與計畫的差異**：FA 比較表的排序按鈕（`data-fa-sort`）只重新排列表格、不改狀態，產品不記錄。fuzz 照常會點，步驟標上 `sort:true`，比對時略過。第一次執行時兩條投手案例因此步數差 1。
+- **本機結果（macOS＋Brave，非 CI）**：
+  - 預設 8 條 PASS，每條約 7～8 秒（含重播），產品重播全部一致；6 條走到背番号對話框（含取消）。
+  - `--fuzz-seed=2 --count=10` 共 40 條 PASS，產品重播全部一致：25 條有背番号步驟，共 65 個（取消 22），排序點擊 14 次，最長 8.8 秒。
+- **負向控制（暫存副本，未 commit）**：5 項皆以預期代碼 FAIL。
+  - 產品不記 `j` → `FUZZ_PRODUCT_MISMATCH`
+  - 自動點擊不經 `quietInput` → `FUZZ_PRODUCT_MISMATCH`
+  - 選項索引 +1 → `FUZZ_PRODUCT_MISMATCH`
+  - 不略過排序點擊 → `FUZZ_PRODUCT_MISMATCH`
+  - 交叉比對後竄改一個產品步驟 → `FUZZ_PRODUCT_REPLAY_DIVERGED`／`_STATE`
+  - 共用上限改為 5 秒 → 重播階段 `FUZZ_TIMEOUT`（`phase:'product replay'`，reviewer 修正後追加）
+- **runner 與 Quick**：`audit --only=qa-fuzz-e2e` PASS（63 秒）；Quick 145 PASS／0 FAIL（reviewer 修正前；修正只改只在 audit 執行的 `qa-fuzz-e2e.mjs` 與文件，修正後預設 8 條再跑 PASS）。
+- **reviewer**：low 4 項已處理：fuzz 與重播共用 `CASE_MS` 並每步檢查；`product-*.json` 在驗證前寫出；註明含 `JERSEY` 的案例要以產品序列重播；§7／§8 的逾時與錯誤代碼。
+- **PR #195 分支整理（2026-12-13）**：因 PR #193、#194 已併入 dev，分支已以 dev `4e8eadbf87064f21852e1febf6cf6c65baa6d085` 為基底重建，保留本擴充的五檔差分。上述本機 Audit／負向控制結果是在分支整理前執行；重新整理後的分支 HEAD 尚未重新執行 Audit，合併前須以新 HEAD 重跑 `audit --only=qa-fuzz-e2e`。此入口不在 GitHub Quick／Full CI。

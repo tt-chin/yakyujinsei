@@ -64,6 +64,7 @@ import { MovementGate } from './movement-gate.js';
 import { SeasonPhases } from './season-phases.js';
 import { ProfessionalSeason } from './professional-season.js';
 import { CareerEntry } from './career-entry.js';
+import { ChoiceRecorder } from './choice-recorder.js';
 import { GameView } from '../ui/game-view.js';
 import { CheckpointRenderer } from '../ui/checkpoint-renderer.js';
 import { initNavigation } from '../ui/navigation.js';
@@ -181,10 +182,11 @@ function restorePendingChoice(state=S,expected){return choicePrompt.restorePendi
 function scrollAction(){scrollBottom();}
 function runWithResultView(action){return choicePrompt.runWithResultView(action);}
 function choose(title,opts){choicePrompt.choose(title,opts);}
-const choicePrompt=new ChoicePrompt({getState:()=>S,careerSession,choiceViews,yearHandoffs,gameView,$:id=>$(id),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),archiveTraitResults:()=>archiveTraitResults(),card:(cls,title,html)=>card(cls,title,html),scrollAction:()=>scrollAction(),scrollBottom:()=>scrollBottom()});
+const choiceRecorder=new ChoiceRecorder({gameVersion:VERSION});
+const choicePrompt=new ChoicePrompt({getState:()=>S,recordInput:step=>choiceRecorder.record(step),careerSession,choiceViews,yearHandoffs,gameView,$:id=>$(id),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),archiveTraitResults:()=>archiveTraitResults(),card:(cls,title,html)=>card(cls,title,html),scrollAction:()=>scrollAction(),scrollBottom:()=>scrollBottom()});
 /* 能力加算介面：mode {dice：[..]} または {pool：n}。 */
 function allocUI(mode,label,done){playerAbility.allocUI(mode,label,done);}
-const playerAbility=new PlayerAbility({getState:()=>S,clamp,POS_AB,ABL,careerSession,choiceViews,$:id=>$(id),abCost:k=>abCost(k),ovr:()=>ovr(),traitCard:(key,name,desc,tone)=>traitCard(key,name,desc,tone),card:(cls,title,html)=>card(cls,title,html),board:p=>board(p),allocDone:(t,d)=>allocDone(t,d),archiveTraitResults:()=>archiveTraitResults(),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),runWithResultView:action=>runWithResultView(action),rng:{R:()=>R()}});
+const playerAbility=new PlayerAbility({getState:()=>S,recordInput:step=>choiceRecorder.record(step),clamp,POS_AB,ABL,careerSession,choiceViews,$:id=>$(id),abCost:k=>abCost(k),ovr:()=>ovr(),traitCard:(key,name,desc,tone)=>traitCard(key,name,desc,tone),card:(cls,title,html)=>card(cls,title,html),board:p=>board(p),allocDone:(t,d)=>allocDone(t,d),archiveTraitResults:()=>archiveTraitResults(),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),runWithResultView:action=>runWithResultView(action),rng:{R:()=>R()}});
 /* 年間進出行。 */
 function nextStep(){return yearFlow.nextStep();}
 /* シーズン開幕前。 */
@@ -307,7 +309,7 @@ document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
   function jerseyTeamName(teamId){return jerseyFlow.teamName(teamId);}
   function jerseyUnknownTeam(tm){return jerseyFlow.unknownTeam(tm);}
   function jerseyLabelText(){return jerseyFlow.label();}
-  const jerseyFlow=new JerseyFlow({getState:()=>S,nextStep:()=>nextStep(),board:p=>board(p),choose:(title,opts)=>choose(title,opts),chooseNumber:options=>chooseJerseyNumber(options),byId:id=>$(id),setBoardNumber:text=>gameView.setBoardNumber(text),teamRec:id=>teamRec(id),teamMaster:()=>leagueCatalog.teamMaster});
+  const jerseyFlow=new JerseyFlow({getState:()=>S,recordInput:step=>choiceRecorder.record(step),quietInput:action=>choiceRecorder.quiet(action),nextStep:()=>nextStep(),board:p=>board(p),choose:(title,opts)=>choose(title,opts),chooseNumber:options=>chooseJerseyNumber(options),byId:id=>$(id),setBoardNumber:text=>gameView.setBoardNumber(text),teamRec:id=>teamRec(id),teamMaster:()=>leagueCatalog.teamMaster});
   function phaseIntlPre(){return yearFlow.phaseIntlPre();}
   function startYear(){return browserSave?yearFlow.startReadyYear(state=>browserSave.capture(state,()=>gameView.captureYearHistory(state.year))):yearFlow.startYear();}
   const yearFlow=new YearFlow({getState:()=>S,careerSession,yearHandoffs,flowHooks,$:id=>$(id),finalizePendingOffseasonSalary:()=>finalizePendingOffseasonSalary(),startYear:()=>startYear(),nextStep:()=>nextStep(),advance:()=>advance(),endGame:reason=>endGame(reason),processIntlPhase:(phase,done)=>processIntlPhase(phase,done),divider:t=>divider(t),stageLabel:()=>stageLabel(),yearSteps:()=>[jerseyStep,phasePre,phaseIntlPre,phaseMid,phaseEnd]});
@@ -328,7 +330,7 @@ document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
   const movementGate=new MovementGate({getState:()=>S,careerMovement,amateurCareer,migrateSalaryV130State:()=>migrateSalaryV130State(),accrueForeignFirstTeamSeason:state=>accrueForeignFirstTeamSeason(state),contractStageFor:org=>contractStageFor(org),restorePendingChoice:(state,expected)=>restorePendingChoice(state,expected)});
 
   function startJapanese(){careerEntry.startNew();}
-  const careerEntry=new CareerEntry({getState:()=>S,setState:state=>{S=state;},getSeed:()=>SEED,setSeed:seed=>{SEED=seed;},careerSession,CareerSession,POSN,restoreYearHistory:records=>{_curYearBody=null;gameView.restoreYearHistory(records);},$:id=>$(id),getNavigation:()=>navigation,normalizeSeed:raw=>normalizeSeed(raw),generateSeed:()=>generateSeed(),normalizePlayerName:(raw,seed,pos)=>normalizePlayerName(raw,seed,pos),seedInit:str=>seedInit(str),newState:(name,pos)=>newState(name,pos),escapeHTML:v=>escapeHTML(v),card:(...args)=>card(...args),actClear:()=>actClear(),startYear:()=>startYear()});
+  const careerEntry=new CareerEntry({getState:()=>S,startRecording:start=>choiceRecorder.start(start),resumeRecording:from=>choiceRecorder.resume(from),setState:state=>{S=state;},getSeed:()=>SEED,setSeed:seed=>{SEED=seed;},careerSession,CareerSession,POSN,restoreYearHistory:records=>{_curYearBody=null;gameView.restoreYearHistory(records);},$:id=>$(id),getNavigation:()=>navigation,normalizeSeed:raw=>normalizeSeed(raw),generateSeed:()=>generateSeed(),normalizePlayerName:(raw,seed,pos)=>normalizePlayerName(raw,seed,pos),seedInit:str=>seedInit(str),newState:(name,pos)=>newState(name,pos),escapeHTML:v=>escapeHTML(v),card:(...args)=>card(...args),actClear:()=>actClear(),startYear:()=>startYear()});
   const appVersion=$('app-version');if(appVersion)appVersion.textContent='v'+VERSION;
   createSeedShareController({trigger:$('board-share'),getSeed:()=>S?.seed||$('seed-show').value||SEED});
   const salaryDetailController=createSalaryDetailController({trigger:$('salary-detail-trigger'),panel:$('salary-detail-panel'),closeButton:$('salary-detail-close'),title:$('salary-detail-title'),body:$('salary-detail-body'),getDecision:()=>S?.lastSalaryDecision||null,getCurrentSalary:()=>S?.currentSalary||0,getContract:()=>S?.ct||null,getIncome:salaryDetailIncome,isProfessional:()=>S?.stage==='PRO'||S?.stage==='IND',fmtMoney});
