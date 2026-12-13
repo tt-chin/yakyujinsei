@@ -125,10 +125,12 @@
 
 依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08）登記。C～H未決定，不登記。
 
-- [ ] **QA-REPLAY-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案A：選擇序列重現）。
+- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段`NOT_DECIDED`（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
-  - 第一階段計畫草案：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
+  - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
+  - 第一階段已實作（分支`test/qa-replay-phase1`，基準dev `5a86e27`，[PR #184](https://github.com/tt-chin/yakyujinsei/pull/184)於2026-12-12併入dev，`d09ce0b`；只改測試，不升版本）：新增`tests/support/replay.mjs`、`tests/qa-replay-e2e.mjs`（只在`audit`），`scripts/test-manifest.mjs`登記。案例`probe33-3`／投手、`probe33-1`／野手，balanced-stay記錄後依序列重播，最終`S`逐欄一致（含`rngState`）、抽籤次數與值序列相同；負向控制5項皆FAIL；與計畫的差異（`ROW`／`BUTTON`兩種步驟、對話框以`REPLAY_UNSUPPORTED_DIALOG`失敗）見計畫§7。dev `e40d46e`（2.13.0）本機（macOS＋Brave，非CI）重跑PASS（2026-12-13）：投手528步／32年／RNG 1,061次、野手444步／26年／RNG 684次，重播皆一致。audit入口不在Quick／Full內，CI未執行。
+  - 剩餘：第二階段（序列寫入存檔（R3）、`window.onerror`擷取、不具合報告附帶序列）與I-2的順序，依第一階段結果另案決定。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 A、§5。
 
 - [ ] **QA-FUZZ-01** — `DIRECTION_DECIDED / NOT_IMPLEMENTED`（提案B：隨機策略測試＋明示invariants）。
