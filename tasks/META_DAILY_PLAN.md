@@ -89,4 +89,4 @@ export function initializeDailySeed({documentRef=document,now=()=>new Date()}={}
 
 **本機驗證**（macOS＋Brave，非 CI）：`daily-seed.test` PASS；`daily-seed-e2e` 34 斷言 PASS（1280／390；日本時間 23:59:30 與跨午夜 00:00:01；按下不抽籤、不寫 storage、URL 不變；以每日 seed 開局與手動輸入同字串的 `S`（含 `rngState`）與抽籤次數一致；seed-only URL；44px）；`mobile-readability-e2e`、`design-tokens-09-e2e`（0 differences）、`award-identity-policy`、`verify-modularization`、`check-syntax`、`test.mjs list`、`test-runner`、`ci-full-batches` 與讀取 `index.html` 的單元測試 PASS。負向控制 4 項（UTC、按下不寫入、不 `preventDefault`、日期在載入時固定）在單元與 E2E 皆於預期斷言 FAIL。reviewer：low 2 項（載入競態、計畫文字），已處理。
 
-**未完成**：將最新 dev（含已合併的 PR #197／2.14.0；目前 dev `1d7ef02`）合併進本分支後，更新本 PR 為 2.15.0：`config.js`、`CHANGELOG.md`、`RELEASE_NOTES.md`＋`update-release-notes.mjs`、`CURRENT_SPEC.md`；更新 BACKLOG 狀態；Full（GitHub 手動）；Preview 確認。
+**未完成**：2.15.0 版本與文件（`config.js`、`CHANGELOG.md`、`RELEASE_NOTES.md`＋`update-release-notes.mjs`、`CURRENT_SPEC.md`、`BACKLOG.md`）已隨後續 2.15.1 UI 修正分支一併補齊；剩餘為 Full（GitHub 手動）與 Preview 確認。

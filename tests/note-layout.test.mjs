@@ -26,10 +26,12 @@ for(const theme of THEME_IDS){
   check('dim','bg',4.5,'year heading');
   check('panel','amber',4.5,'★ tag');
   check('bg','amber',4.5,'share image ★ capsule (UI-LAYOUT-COMBO-01 batch 3)');
-  check('primary-button-text','primary',4.5,'pill button');
+  check('primary-button-text','primary',4.5,'primary button');
   check('chalk','note-chip',4.5,'ability label');
   check('note-line','bg',3,'card / row outline');
   check('note-fill','panel2',3,'ability bar fill');
 }
 assert.equal(pairs,THEME_IDS.length*9);
+assert.match(note,/\.btn\.main\{border-radius:var\(--radius-lg\);box-shadow:0 4px 12px var\(--shadow-color\);font-weight:900\}/,'2.15.1 primary button rounded-rectangle + soft floating shadow');
+assert.match(read('docs/styles/decision-presentation.css'),/#act\[data-event-choice="true"\]>\.btn\.main small\{color:var\(--button-detail\)\}/,'2.15.1 event choice main <small> uses --button-detail over --panel2');
 console.log(`note-layout: ${pairs} contrast pairs in ${THEME_IDS.length} themes PASS.`);
