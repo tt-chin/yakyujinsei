@@ -20,18 +20,19 @@ export function initNavigation({documentRef=document,onOpenPlayer,onOpenCareer,o
   };
   const selectPlayer=tab=>{uiState.activePlayerTab=tab;syncTabs(playerTabs,tab,'player-content','playerTab');const model=onOpenPlayer(),target=documentRef.getElementById('player-content');if(tab==='ability'){renderAbility(target,model.ability);renderStatSummary(target,model.statSummary);}else if(tab==='traits')renderTraits(target,model.traits);else renderCareer(target,onOpenCareer(),tab);};
   const selectCareer=tab=>{uiState.activeCareerTab=tab;syncTabs(careerTabs,tab,'career-content','careerTab');renderCareer(documentRef.getElementById('career-content'),onOpenCareer(),tab);};
+  const scrollViewTop=()=>{const host=documentRef.getElementById('view-host');if(host)host.scrollTop=0;documentRef.defaultView?.scrollTo?.(0,0);};
   const notify=(stage,view,previous)=>documentRef.dispatchEvent(new documentRef.defaultView.CustomEvent('yakyujinsei:mainview',{detail:{stage,view,previous}}));
-  const selectMain=view=>{onNavigate();const previous=uiState.activeMainView;notify('before',view,previous);uiState.activeMainView=view;panels.forEach(panel=>{panel.hidden=panel.dataset.mainPanel!==view;});mainButtons.forEach(button=>{if(button.dataset.mainView===view)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(view==='player')selectPlayer(uiState.activePlayerTab);if(view==='career')selectCareer(uiState.activeCareerTab);notify('after',view,previous);};
+  const selectMain=view=>{onNavigate();const previous=uiState.activeMainView;notify('before',view,previous);uiState.activeMainView=view;panels.forEach(panel=>{panel.hidden=panel.dataset.mainPanel!==view;});mainButtons.forEach(button=>{if(button.dataset.mainView===view)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(view==='player')selectPlayer(uiState.activePlayerTab);if(view==='career')selectCareer(uiState.activeCareerTab);if(view!=='home')scrollViewTop();notify('after',view,previous);};
   mainButtons.forEach(button=>button.addEventListener('click',()=>selectMain(button.dataset.mainView)));
-  playerTabs.forEach(button=>button.addEventListener('click',()=>selectPlayer(button.dataset.playerTab)));
-  careerTabs.forEach(button=>button.addEventListener('click',()=>selectCareer(button.dataset.careerTab)));
+  playerTabs.forEach(button=>button.addEventListener('click',()=>{selectPlayer(button.dataset.playerTab);scrollViewTop();}));
+  careerTabs.forEach(button=>button.addEventListener('click',()=>{selectCareer(button.dataset.careerTab);scrollViewTop();}));
   for(const [buttons,panelId,key,select] of [[playerTabs,'player-content','playerTab',selectPlayer],[careerTabs,'career-content','careerTab',selectCareer]]){
     buttons.forEach((button,index)=>{
       button.id=`${panelId}-tab-${button.dataset[key]}`;button.setAttribute('aria-controls',panelId);button.tabIndex=index===0?0:-1;
       button.addEventListener('keydown',event=>{
         if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
         event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
-        select(buttons[next].dataset[key]);buttons[next].focus();
+        select(buttons[next].dataset[key]);scrollViewTop();buttons[next].focus();
       });
     });
     documentRef.getElementById(panelId).setAttribute('aria-labelledby',buttons[0].id);

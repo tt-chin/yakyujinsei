@@ -58,8 +58,6 @@ body::before{content:none}
  #board{padding-bottom:calc(var(--space-2xs) - var(--board-separator-width))}
  #bd-top{grid-template-columns:minmax(0,1fr) auto auto}
  #board-collapse{grid-column:2;grid-row:1 / 3}
- /* Hidden at the top but still holding its column, so showing it never re-wraps the name and team (no height jump). */
- #board-collapse[hidden]{display:inline-flex;visibility:hidden}
  #board-menu{grid-column:3}
  #board.is-collapsed{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs);padding-top:var(--space-3xs);padding-bottom:var(--space-3xs)}
  #board.is-collapsed #bd-top{display:contents}
