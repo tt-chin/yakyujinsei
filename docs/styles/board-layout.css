@@ -1,9 +1,7 @@
 /* UI-LAYOUT-COMBO-01 batch 1: scoreboard band, filled tabs, title band, title-only stadium photo, mobile collapse.
    Colours come from themes.css (--band-* base colours, --board-separator-width); fonts from base.css (--font-display, --font-board). */
 
-/* Stadium photo stays on the title screen (#start::before); in-game pages use the flat theme background. */
-body{background-color:var(--bg)}
-body::before{content:none}
+/* Stadium photo stays on the outer viewport (body::before from stadium-background.css); the in-game #app surface stays opaque. */
 #app{background:var(--bg)}
 
 /* Title band over the photo; reading panels are opaque. */

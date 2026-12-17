@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.15.3｜2026/12/17",
+    "lines": [
+      "- ゲーム画面の外側背景に球場写真を再び表示するようにしました。"
+    ]
+  },
+  {
     "title": "2.15.2｜2026/12/17",
     "lines": [
       "- 画面上部の選手名を読みやすい書体（丸ゴシック体）に変更しました。"
