@@ -1,4 +1,5 @@
 import {projectVerifiedNpbRegistration} from './support/npb-registration-comparison.mjs';
+import {closeTestBrowser} from './support/browser-cleanup.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -101,5 +102,4 @@ try{
   cases.push({pos,route:'sign/promote/demote/re-promote/trade/renew',status:'PASS'});await p.close();await old.close();
  }
  assert.deepEqual(errors,[]);console.log('PASS US native: '+cases.length+' cases; complete state/RNG against '+baseline+' and FA entry vs '+marketBaseline+' with exact declared deltas');
-}catch(e){failure=e;console.error(e.stack);}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));await writeFile(path.join(output,'summary.json'),JSON.stringify({status:failure?'FAIL':'PASS',baseline,marketBaseline,allowedFaDifference:'After exact FA entry only: candidates/offers; cached reopen has zero draws',cases,errors,failure:failure?.stack},null,2));}
-if(failure)throw failure;
+}catch(e){failure=e;console.error(e.stack);}finally{server.closeAllConnections();await new Promise(r=>server.close(r));try{await closeTestBrowser(browser);}catch(e){failure??=e;console.error(e.stack);}await writeFile(path.join(output,'summary.json'),JSON.stringify({status:failure?'FAIL':'PASS',baseline,marketBaseline,allowedFaDifference:'After exact FA entry only: candidates/offers; cached reopen has zero draws',cases,errors,failure:failure?.stack},null,2));process.exit(failure?1:0);}
