@@ -18,7 +18,7 @@ body::before{content:none}
 
 /* Scoreboard band. */
 #board{background:var(--band-bg);color:var(--band-text);border-bottom:var(--board-separator-width) solid var(--band-accent);box-shadow:none}
-#board #bd-name{font-family:var(--font-display);font-weight:400;font-size:var(--fs-4xl);line-height:1.2;letter-spacing:.02em;color:var(--band-text)}
+#board #bd-name{font-family:'Zen Maru Gothic',var(--sans);font-weight:900;font-size:var(--fs-4xl);line-height:1.2;letter-spacing:.02em;color:var(--band-text)}
 #board #bd-name small{font-family:var(--sans);font-weight:700;color:var(--band-dim)}
 #board #bd-team,#board #bd-tj{color:var(--band-dim)}
 #board #bd-team .team-name:not(.team-badge){color:var(--band-accent)}

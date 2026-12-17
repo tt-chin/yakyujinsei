@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.15.2｜2026/12/17",
+    "lines": [
+      "- 画面上部の選手名を読みやすい書体（丸ゴシック体）に変更しました。"
+    ]
+  },
+  {
     "title": "2.15.1｜2026/12/17",
     "lines": [
       "- 明るいテーマの選択肢説明の視認性、主要ボタンの形状と影、入力欄の自動拡大を修正しました。",

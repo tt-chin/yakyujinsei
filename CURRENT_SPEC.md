@@ -1,8 +1,12 @@
-# 現行規格（v2.15.1）
+# 現行規格（v2.15.2）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.15.2 上部ボードの選手名フォント変更
+
+- 上部ボード（`#board #bd-name`）の選手名表示フォントを`Zen Maru Gothic`（weight 900、読込失敗時は`--sans`）に変更し、漢字の視認性を向上させた（`docs/index.html`、`docs/styles/board-layout.css`）。ホームのロゴ、引退画面見出し、共有画像の選手名は従来どおり`Dela Gothic One`（`--font-display`）を維持する。ゲーム規則・保存・RNG・共有URLは変更しない。
 
 ## 2.15.1 UI操作性・表示の改善（ボタン・配色対比・入力欄16px・記分板手動開閉・PC上部表示・タブ先頭表示）
 
@@ -75,7 +79,7 @@
 
 ## 2.8.0 スコアボード型ヘッダーとスクロール時の折りたたみ（UI-LAYOUT-COMBO-01 第1批）
 
-上部ボード（#board）は全テーマで濃い色帯（テーマの基礎色`--band-bg`、文字`--band-text`、強調`--band-accent`、補助文字・枠`--band-dim`、罫線`--band-rule`）に表示する。選手名とホームのロゴはDela Gothic One（`--font-display`）、ボードの年度・年齢・総合などの数値はDotGothic16（`--font-board`）で表示し、読込失敗時は`--sans`／`--mono`に戻る。ナイター・スコアボードはボード下に強調色2px（`--board-separator-width`）の区切り線を引き、その分ボード下余白を減らして4テーマのボード高をそろえる。三分頁ナビと選手／キャリアの子分頁は、選択中を`--chalk`の塗り（文字`--bg`）、未選択を透明背景で示す。ナビの高さ・内余白・ボタン寸法は従来どおり。
+上部ボード（#board）は全テーマで濃い色帯（テーマの基礎色`--band-bg`、文字`--band-text`、強調`--band-accent`、補助文字・枠`--band-dim`、罫線`--band-rule`）に表示する。ホームのロゴはDela Gothic One（`--font-display`）、ボードの選手名（`#board #bd-name`）は2.15.2よりZen Maru Gothic 900（読込失敗時は`--sans`）、ボードの年度・年齢・総合などの数値はDotGothic16（`--font-board`）で表示し、読込失敗時は`--sans`／`--mono`に戻る。ナイター・スコアボードはボード下に強調色2px（`--board-separator-width`）の区切り線を引き、その分ボード下余白を減らして4テーマのボード高をそろえる。三分頁ナビと選手／キャリアの子分頁は、選択中を`--chalk`の塗り（文字`--bg`）、未選択を透明背景で示す。ナビの高さ・内余白・ボタン寸法は従来どおり。
 
 球場写真はホーム（開始画面）だけに表示し、プレイ画面はテーマ背景色とする。ホームの見出しは88%不透明の色帯、作成・設定・案内のパネルは不透明の`--panel`。
 
@@ -608,7 +612,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 - schemaVersion不一致・壊れたJSONは全既定値へ、未知の値は該当項目だけ既定値へ戻す。ストレージ取得・保存の例外は捕捉し、タブ内で設定を継続する。保存失敗時だけ設定画面内に「この端末には設定を保存できませんでした。」と表示する。
 - 開始画面のseed欄下とゲーム中ボード右端から同一ダイアログを開く。選択を即時適用・保存し、閉じても維持する。「初期設定に戻す」は確認なしで既定値へ戻す。フォーカスを閉じ込め、Escapeで閉じて起点ボタンへ戻す。
 - `src/ui/preferences.js`が設定値・検証・保存・ダイアログを所有する。main.jsで設定適用後にengineを読み込む。themes.cssが色変数を所有し、jp-theme.cssは定義を持たない互換入口。base.css／ui-navigation.cssは意味別トークンを参照し、preferences.cssが文字倍率・密度・設定UIを所有する。
-- フォント（1.13.6、2.8.0）：base.cssが`--sans`（本文）・`--mono`（数値・seed）・`--font-display`（選手名・ロゴ、Dela Gothic One）・`--font-board`（ボード数値、DotGothic16）を所有する。各先頭字体はindex.htmlのGoogle Fonts読込（Dela Gothic One 400、DotGothic16 400、Noto Sans JP 400／500／700／900、IBM Plex Mono 500／700）と一致させ、display-preferences.testで検証する。
+- フォント（1.13.6、2.8.0、2.15.2）：base.cssが`--sans`（本文）・`--mono`（数値・seed）・`--font-display`（ロゴ・引退見出し・共有画像選手名、Dela Gothic One）・`--font-board`（ボード数値、DotGothic16）を所有し、`board-layout.css`の上部ボード選手名（`#board #bd-name`）は2.15.2より`Zen Maru Gothic` 900（フォールバック`--sans`）を使用する。`--sans`／`--mono`／`--font-display`／`--font-board`の各先頭字体はindex.htmlのGoogle Fonts読込（Dela Gothic One 400、DotGothic16 400、Noto Sans JP 400／500／700／900、IBM Plex Mono 500／700、Zen Maru Gothic 900）と一致させ、display-preferences.testで検証する。
 - 角丸・影トークン（1.13.6、base.cssの`:root`、全テーマ共通）：`--radius-xs`4px、`--radius-sm`6px、`--radius-md`8px、`--radius-lg`10px、`--radius-xl`14px、`--radius-round`50%。複合値は`var(--radius-lg) var(--radius-lg) 0 0`のように組み合わせる。影は層の用途だけをトークン化し、`--shadow-overlay`（ダイアログ）、`--shadow-board`（記分板）、`--shadow-nav`（ナビ）、`--shadow-popover`（ボードメニュー）とする。単回の0／1／2px角丸は字面値のまま。年俸明細リンク・サイコロ・ボードメニューはそれぞれ`--radius-md`・`--radius-lg`・`--radius-xl`（v1.16.7、UI-DESIGN-TOKENS-08で旧7／9／12pxの部品名トークンを統合）、光彩・inset影・チームラベル影は`--shadow-glow`（ランプ）・`--shadow-team-badge`・`--shadow-team-dot`・`--shadow-die`・`--shadow-current`（選択中タブ）とする（UI-DESIGN-TOKENS-06、値不変）。
 - 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`（`--font-min`は通常0px、スマートフォン用レイアウトで12px、2.12.0）。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）は字面値（2.12.0以降、スマートフォン用レイアウトでは`.menu-external`の`.85em`と`<small>`に12pxの下限）。`#save-live`は2.12.0から`var(--fs-xs)`。姓名入力欄・共有画面の入力欄・背番号選択欄は16px以上（2.15.1、iOSのフォーカス時拡大を避ける）。
 - 間隔トークン（v1.16.8、UI-DESIGN-TOKENS-09、base.cssの`:root`）：`--space-4xs`2／`--space-3xs`4／`--space-2xs`6／`--space-xs`8／`--space-sm`10／`--space-md`12／`--space-lg`16／`--space-xl`20／`--space-2xl`24／`--space-3xl`32／`--space-4xl`40／`--space-5xl`60px。px値のmargin・padding・gapは`var(--space-*)`で書き、`--space-scale`は掛けない（コンパクト表示は従来どおり部品トークン`--log-padding`・`--card-*`・`--choice-gap`等で調整）。`0`は字面値。`calc()`・`var()`・`env()`・`auto`・負値を含む宣言は全体を対象外とし、記分板・ログ・年俸明細・開始画面外枠・メインナビ・選手／キャリア画面・能力ガイドの7宣言に14／20／16／18／24px等の字面値が残る。
