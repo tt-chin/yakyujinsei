@@ -13,6 +13,7 @@
 //    one line, the retirement title uses the display face, and the retirement review still quotes the tagged 通算評価
 //    card it finds by title (probe33-1). Web fonts are stubbed except in the career run, which checks the loaded face.
 import assert from 'node:assert/strict';
+import {closeTestBrowser} from './support/browser-cleanup.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -41,7 +42,7 @@ const open=async({width,height,theme='standard',fontSize='medium',density='stand
   return {ctx,p};
 };
 const start=async(p,pos='IF')=>{await p.locator(`#seg-pos [data-v="${pos}"]`).click();await p.locator('#in-name').fill('前田博光');await p.locator('#btn-start').click();await p.locator('#log .card').first().waitFor();};
-let cases=0;
+let cases=0,failure;
 try{
   // 1. Logic on a detached GameView.
   {const {ctx,p}=await open({width:390,height:844});
@@ -103,13 +104,39 @@ try{
       const cards=[...document.querySelectorAll('#log .card')].filter(c=>c!==tall&&c.getClientRects().length); // the tall card is clipped by #log; checked via overflow
       const outside=cards.filter(c=>{const r=rect(c);return r.left<-0.5||r.right>innerWidth+0.5;}).length;
       const main=document.querySelector('#act .btn.main'),home=document.getElementById('view-home');
+      // 2.15.1: primary button uses the 10px rounded rectangle + 1px border + soft blur shadow; disabled & event-choice main buttons stay flat, and event-choice main <small> matches sibling <small> contrast.
+      const btnProbe=document.createElement('div');
+      btnProbe.innerHTML='<button type="button" class="btn main" data-probe-main>開始</button><button type="button" class="btn main" disabled data-probe-disabled>無効</button>';
+      home.append(btnProbe);
+      const actEl=document.getElementById('act'),prevKind=actEl.dataset.decisionKind,prevChoice=actEl.dataset.eventChoice,prevActDisplay=actEl.style.display;
+      const evWarn=document.createElement('button'),evMain=document.createElement('button');
+      evWarn.type='button';evWarn.className='btn warn';evWarn.innerHTML='勝負<small data-probe-s1>補足1</small>';
+      evMain.type='button';evMain.className='btn main';evMain.innerHTML='通常<small data-probe-s2>補足2</small>';
+      actEl.style.display='block';actEl.dataset.decisionKind='CHOICE';actEl.dataset.eventChoice='true';
+      actEl.append(evWarn,evMain);
+      const csMain=getComputedStyle(btnProbe.querySelector('[data-probe-main]')),csDis=getComputedStyle(btnProbe.querySelector('[data-probe-disabled]')),csEv=getComputedStyle(evMain);
+      const c1=getComputedStyle(evWarn.querySelector('[data-probe-s1]')).color,c2=getComputedStyle(evMain.querySelector('[data-probe-s2]')).color,evBg=csEv.backgroundColor;
+      const lum=s=>{const ch=s.startsWith('color(srgb')?s.match(/[\d.]+/g).slice(0,3).map(Number):s.match(/[\d.]+/g).slice(0,3).map(v=>Number(v)/255);const [r,g,b]=ch.map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);return 0.2126*r+0.7152*g+0.0722*b;};
+      const l1=lum(c2),l2=lum(evBg),evSmallContrast=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+      const btnCheck={radius:csMain.borderTopLeftRadius,border:parseFloat(csMain.borderTopWidth),shadow:csMain.boxShadow,disabledShadow:csDis.boxShadow,evRadius:csEv.borderTopLeftRadius,evShadow:csEv.boxShadow,smallMatch:c1===c2,evSmallContrast};
+      btnProbe.remove();evWarn.remove();evMain.remove();actEl.style.display=prevActDisplay;
+      if(prevKind===undefined)delete actEl.dataset.decisionKind;else actEl.dataset.decisionKind=prevKind;
+      if(prevChoice===undefined)delete actEl.dataset.eventChoice;else actEl.dataset.eventChoice=prevChoice;
       const tilt=c=>Math.sign(new DOMMatrixReadOnly(getComputedStyle(c).transform).b);
       return {homeOverflow:home.scrollWidth>home.clientWidth+0.5,tallHeight:rect(tall).height,alternate:[...run.querySelectorAll('.card:not([hidden])')].map(tilt),
         overflow:document.documentElement.scrollWidth>innerWidth+0.5,overlap,cut,outside,tagShown:a.width>0&&getComputedStyle(tag).display!=='none',
         tableTransform:getComputedStyle(table).transform,goldTransform:getComputedStyle(gold).transform,mainHeight:main?rect(main).height:null,
-        goldBorder:parseFloat(getComputedStyle(gold).borderTopWidth),plainBorder:parseFloat(getComputedStyle(table).borderTopWidth),starHidden:tag.querySelector('[aria-hidden="true"]').textContent,labelWidth:rect(gold.querySelector('.event-important-label')).width};
+        goldBorder:parseFloat(getComputedStyle(gold).borderTopWidth),plainBorder:parseFloat(getComputedStyle(table).borderTopWidth),starHidden:tag.querySelector('[aria-hidden="true"]').textContent,labelWidth:rect(gold.querySelector('.event-important-label')).width,btnCheck};
     });
     assert.equal(s.overflow,false,label+' horizontal overflow');
+    assert.equal(s.btnCheck.radius,'10px',label+' primary button 10px radius');
+    assert.equal(s.btnCheck.border,1,label+' primary button 1px border');
+    assert.ok(s.btnCheck.shadow!=='none'&&/12px/.test(s.btnCheck.shadow),label+' primary button soft floating shadow: '+s.btnCheck.shadow);
+    assert.equal(s.btnCheck.disabledShadow,'none',label+' disabled primary button has no shadow');
+    assert.equal(s.btnCheck.evRadius,'10px',label+' event choice main button radius');
+    assert.equal(s.btnCheck.evShadow,'none',label+' event choice main button has no shadow');
+    assert.equal(s.btnCheck.smallMatch,true,label+' event choice main <small> matches sibling <small> colour');
+    assert.ok(s.btnCheck.evSmallContrast>=4.5,label+' event choice main <small> contrast >= 4.5: '+s.btnCheck.evSmallContrast);
     assert.ok(s.tallHeight>1500&&!s.homeOverflow,label+' tall tilted card widens #view-home: '+s.tallHeight);
     assert.deepEqual(s.alternate,[-1,1,-1],label+' tilt alternates over visible cards');
     assert.equal(s.overlap,false,label+' ★ tag overlaps the category badge');
@@ -165,4 +192,4 @@ try{
   }
   assert.deepEqual(errors,[],'page / console / 404 errors');
   console.log(`note-layout-e2e: ${cases} cases PASS.`);
-}finally{await browser.close();server.close();}
+}catch(e){failure=e;throw e;}finally{server.closeAllConnections?.();server.close();const w=await closeTestBrowser(browser);if(w&&!failure)process.exit(0);}

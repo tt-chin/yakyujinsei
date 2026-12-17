@@ -249,3 +249,4 @@ try{
  await writeFile(path.join(out,'summary.json'),JSON.stringify({status:failure?'FAIL':'PASS',baseline,cases,checks,errors,failure:failure?.stack},null,2));
 }
 if(failure)throw failure;
+process.exit(0);

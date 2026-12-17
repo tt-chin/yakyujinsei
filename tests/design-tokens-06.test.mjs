@@ -48,7 +48,7 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.deepEqual([...guide.matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-2xl'],'guide uses one shared body font token');
   assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-xs','--fs-xs','--fs-xs','--fs-xs','--fs-sm'],'2.6.0 stat layout: summary table, its header and row labels, estimate note, C2 key label, C2 event heading');
   assert.deepEqual([...styles['board-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-4xl','--fs-2xl','--fs-2xl','--fs-2xl'],'UI-LAYOUT-COMBO-01 batch 1: player name, period numbers, collapse toggle 総合, collapsed name');
-  assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-5xl'],'UI-LAYOUT-COMBO-01 batch 2: retirement title');
+  assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-5xl','--fs-2xl'],'UI-LAYOUT-COMBO-01 batch 2 retirement title + 2.15.1 name input 16px floor');
   // UX-MOBILE-01 I-1 batch 2: the save message's fixed 11px moved to the shared token; pinned here, outside the 81.
   const saveLive='#save-live{display:flex;align-items:center;gap:var(--space-xs);font-size:var(--fs-xs);';
   assert.equal(styles['browser-save.css'].split(saveLive).length,2,'save message uses the shared extra-small token');
@@ -117,7 +117,7 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.deepEqual(guideSpacing,['--space-lg','--space-xs','--space-xl','--space-3xl','--space-sm','--space-md','--space-sm','--space-sm','--space-sm','--space-sm','--space-lg','--space-lg','--space-xs','--space-lg'],'guide spacing uses the shared tokens');
   assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-4xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs','--space-xs'],'2.6.0 stat layout uses fourteen shared spacing-token sites; UX-MOBILE-01 I-1 batch 2 adds the yearly row column gap (15)');
   assert.deepEqual([...styles['board-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-2xl','--space-2xl','--space-2xs','--space-2xs','--space-2xs','--space-2xs','--space-3xs','--space-3xs','--space-3xs','--space-4xs','--space-4xs','--space-md','--space-sm','--space-xl','--space-xs','--space-xs','--space-xs','--space-xs'],'UI-LAYOUT-COMBO-01 batch 1 uses eighteen shared spacing-token sites');
-  assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-lg','--space-lg','--space-sm','--space-sm','--space-sm'],'UI-LAYOUT-COMBO-01 batch 2: card spacing in a year, year heading, pill button and event-choice padding, panel heading rule');
+  assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-lg','--space-lg','--space-sm'],'UI-LAYOUT-COMBO-01 batch 2 + 2.15.1: card spacing in a year, year heading, panel heading rule');
   // UX-MOBILE-01 I-1 batch 2: the event card summary grows to a 44px hit area, a negative margin keeps its position and
   // position:relative keeps the overlapped bottom edge tappable;
   // pinned here and counted as its former single padding site.

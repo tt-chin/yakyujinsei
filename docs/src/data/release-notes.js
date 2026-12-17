@@ -1,6 +1,19 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.15.1｜2026/12/17",
+    "lines": [
+      "- 明るいテーマの選択肢説明の視認性、主要ボタンの形状と影、入力欄の自動拡大を修正しました。",
+      "- 上部スコアボードを手動開閉にし、PC版上部への表示と「選手」「キャリア」切替時の最上部表示に対応しました。"
+    ]
+  },
+  {
+    "title": "2.15.0｜2026/12/14",
+    "lines": [
+      "- タイトル画面の「詳細設定」に、その日のシードを入力できる「今日のシード」を追加しました。"
+    ]
+  },
+  {
     "title": "2.14.0｜2026/12/13",
     "lines": [
       "- 予期しないエラーが起きたとき、エラーの内容を入力した不具合報告をすぐに開けるようにしました。"

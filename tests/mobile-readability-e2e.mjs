@@ -101,6 +101,16 @@ try{
     await page.evaluate(()=>{document.querySelector('#home-settings').open=true;});
     await noSmallText(page,label+' title');await noSmallTargets(page,label+' title');
     await atLeast44(page,['#seed-show','#seed-re','#seed-daily','.home-credit a'],label+' title');
+    // 2.15.1: form controls keep a 16px floor even at small (0.90) so iOS Safari does not auto-zoom on focus.
+    const titleInputSizes=await page.evaluate(()=>{
+      const probe=document.createElement('div');
+      probe.innerHTML='<p class="jersey-field-row"><select data-probe-select><option>18</option></select></p><div id="sh-url-status"><input class="replay-url-input" data-probe-replay value="x"></div>';
+      document.body.append(probe);
+      const out={name:parseFloat(getComputedStyle(document.getElementById('in-name')).fontSize),seed:parseFloat(getComputedStyle(document.getElementById('seed-show')).fontSize),jersey:parseFloat(getComputedStyle(probe.querySelector('[data-probe-select]')).fontSize),replay:parseFloat(getComputedStyle(probe.querySelector('[data-probe-replay]')).fontSize)};
+      probe.remove();return out;
+    });
+    for(const [k,v] of Object.entries(titleInputSizes))assert.ok(v>=16-0.01,`${label} title ${k} input font-size >= 16px: ${v}`);
+    checks++;
     await page.click('#btn-start');
     // Every choice decision passed on the way is checked (event choices are the shortest buttons).
     let choices=0;
@@ -132,6 +142,8 @@ try{
     await page.click('#board-menu-toggle');await page.waitForSelector('#board-menu-panel[open]');await noSmallText(page,label+' menu');await noSmallTargets(page,label+' menu');
     await page.click('#board-share');await page.waitForSelector('#seed-share[open]');
     await noSmallText(page,label+' share');await noSmallTargets(page,label+' share');await atLeast44(page,['#share-seed-value','#share-url-value'],label+' share');
+    const shareInputSizes=await page.evaluate(()=>['#share-seed-value','#share-url-value'].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
+    assert.ok(shareInputSizes.every(v=>v>=16-0.01),`${label} share inputs font-size >= 16px: ${shareInputSizes}`);checks++;
     await page.keyboard.press('Escape');await page.waitForSelector('#seed-share',{state:'hidden'});
     // Yearly rows: at the narrowest width and largest font the year stays on the ▸ marker's line.
     if(width===320&&fontSize==='xlarge'){

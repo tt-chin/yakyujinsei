@@ -1,8 +1,22 @@
-# 現行規格（v2.14.0）
+# 現行規格（v2.15.1）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.15.1 UI操作性・表示の改善（ボタン・配色対比・入力欄16px・記分板手動開閉・PC上部表示・タブ先頭表示）
+
+- イベント選択（`#act[data-event-choice="true"]`）の主選択肢（`.btn.main`、「通常」）内の`<small>`は、他の選択肢と同じ`var(--button-detail)`で表示する（`docs/styles/decision-presentation.css`）。
+- 主要ボタン（`.btn.main`）は`base.css`の角丸長方形（`--radius-lg`＝10px）・1px枠（`--primary-button-edge`）・背景グラデーション（`--primary-button-start`～`--primary-button-end`）とし、浮き上がって見える影（`0 4px 12px var(--shadow-color)`）を付ける（`docs/styles/note-layout.css`）。無効時（`:disabled`）とイベント選択肢（`#act[data-event-choice="true"]>.btn.main`）は影を付けない。「新しく始める」押下時の`#in-name`への自動フォーカスは維持する。
+- iOS Safariでのフォーカス時の自動拡大を防ぐため、選手名入力欄（`.field input`、`max(16px,var(--fs-2xl))`）、共有ダイアログと引退カードのURL／シード入力欄（`#seed-share input`、`#sh-url-status .replay-url-input`、`max(16px,1em)`）、背番号ダイアログの選択欄（`.jersey-field-row select`、`font:inherit`・`max(16px,1em)`）の文字サイズの下限を16pxとする。
+- モバイル版（幅1100px未満または高さ700px未満）の記分板折りたたみ（`docs/src/ui/board-collapse.js`）は、スクロールによる自動折りたたみと先頭戻し時の自動展開を行わず、右上の折りたたみボタン（`#board-collapse`）の操作だけで開閉する。ボタンはモバイル版で常時表示し、閉じた状態・開いた状態はスクロールやダイアログ開閉をまたいで維持される。デスクトップ外枠では従来どおり折りたたまない（ボタン非表示）。
+- PC版（幅1100px以上かつ高さ700px以上）でも上部ボードの`#bd-grid`（総合・年俸（万円）・故障リスク・投手のTJゲージ）を表示し、`#salary-detail-trigger`は上部ボード内に保持する（`docs/styles/game-shell.css`）。左欄（`#desktop-player`）のパネル構成と下端の年俸表示（`.desktop-salary-trigger`、クリックで同じ年俸内訳を開く）は従来どおり維持する（`docs/src/ui/desktop-overview.js`）。
+- 「ホーム」から「選手」「キャリア」へ切り替えたとき、および「選手」「キャリア」内のサブタブを切り替えたときは、`#view-host`とページのスクロール位置を先頭（0）へ戻す（`docs/src/ui/navigation.js`）。「ホーム」へ戻ったときのスクロール位置復元は従来どおり。ゲーム規則・保存・RNG・共有URLは変更しない。
+
+## 2.15.0 今日のシード（META-DAILY-01）
+
+- タイトル画面の「詳細設定」の「新しいシード」の右に「今日のシード（M/D）」リンク（`#seed-daily`、高さ44px以上、区切りの中黒と改行で離れないよう`.seed-daily-group`でまとめる）を表示する（`docs/src/ui/daily-seed.js`）。シード入力欄（`.seedline #seed-show`）は16文字のシード全体が見える幅（`width:19ch;max-width:100%`）とする。
+- 日付は日本時間（`Asia/Tokyo`）とし、初期表示時および押下時に計算してリンク文字列を更新する。押すと`daily-YYYY-MM-DD`を`#seed-show`へ入力する。押した時点ではRNG抽選・状態`S`変更・ストレージ書き込み・URL変更を行わず、そのまま開始すると同じ文字列を手入力して開始した場合と同一の`S`・`rngState`・共有URL（`?seed=daily-YYYY-MM-DD`）になる。
 
 ## 2.14.0 エラー時の不具合報告案内（QA-REPLAY-01 第二階段 2b）
 
@@ -57,7 +71,7 @@
 
 金色のカード（`.card.gold`：ドラフト、特性解放、受賞、殿堂入り投票など）は枠を3.5pxにし、見出しの先頭に★のラベル（`--amber`地・`--panel`字の丸型）を付ける。★は読み上げ対象外とし、画面外の「重要イベント」を読み上げる（見出しは「重要イベント」＋見出し文として読まれる）。ラベルは表示時に付与し（`ui/event-important.js`）、特性解放カードの記録化後や、年度保存から復元した過年度（2.8.0以前の保存を含む）にも付き、重複しない。現行では金色のカードにイベント分類バッジは付かない（分類バッジはイベント結果カードの成功・失敗だけ）。
 
-年度見出しは字間0.2em・太字。配点画面の能力カードは2.5pxの枠・角丸16px、能力バーは丸型（ナイター・スコアボードは塗りを`--amber`）、「サイコロを投入」などの表示は枠1pxの丸型ラベルとする。主ボタン（`.btn.main`）は`--primary`地の丸型（3pxの枠と下方向の影）で、高さは従来どおり。イベントの選択肢の主ボタンは従来の見た目のまま。PCの左欄と選手・キャリア分頁のパネル（`.ui-panel`）は同じ枠の付箋風（見出しは`--chalk`）で、テープ・傾きはない。引退画面の見出し（「〇〇の野球人生」）はDela Gothic One（`--font-display`）で表示し、季末まとめの見出しは本文字体のまま。配色はテーマのトークンから作り、基礎色は追加しない（`styles/note-layout.css`）。ゲーム規則・状態・保存形式・RNGは変更しない。
+年度見出しは字間0.2em・太字。配点画面の能力カードは2.5pxの枠・角丸16px、能力バーは丸型（ナイター・スコアボードは塗りを`--amber`）、「サイコロを投入」などの表示は枠1pxの丸型ラベルとする。主ボタン（`.btn.main`）は2.15.1で角丸長方形（`--radius-lg`）と柔らかい影（`0 4px 12px var(--shadow-color)`）に変更し、高さは従来どおり。イベントの選択肢の主ボタンは従来の見た目のまま。PCの左欄と選手・キャリア分頁のパネル（`.ui-panel`）は同じ枠の付箋風（見出しは`--chalk`）で、テープ・傾きはない。引退画面の見出し（「〇〇の野球人生」）はDela Gothic One（`--font-display`）で表示し、季末まとめの見出しは本文字体のまま。配色はテーマのトークンから作り、基礎色は追加しない（`styles/note-layout.css`）。ゲーム規則・状態・保存形式・RNGは変更しない。
 
 ## 2.8.0 スコアボード型ヘッダーとスクロール時の折りたたみ（UI-LAYOUT-COMBO-01 第1批）
 
@@ -65,7 +79,7 @@
 
 球場写真はホーム（開始画面）だけに表示し、プレイ画面はテーマ背景色とする。ホームの見出しは88%不透明の色帯、作成・設定・案内のパネルは不透明の`--panel`。
 
-幅1100px未満または高さ700px未満（デスクトップ外枠以外）では、ページを展開時のボード高より下へスクロールするとボードを1行（選手名・総合・現在段階・メニュー。幅360px未満では現在段階を表示しない）に折りたたむ。ボード内の折りたたみボタン（`#board-collapse`、`aria-expanded`、`aria-controls="bd-grid"`）はページ先頭（4px以下）では隠れ、スクロール中に表示される。ボタンは折りたたみ中は「総合 N」（ボードの総合と同じ値、DotGothic16）と▾、展開中は▴だけを表示し、読み上げ名は「スコアボードの詳細」とする。ボタンで展開した後は、その位置から24pxを超えて下へスクロールすると再び折りたたむ。ページ先頭に戻ると常に展開する。フォーカスがボード内（ボタン以外）にある間は自動で折りたたまない。フォーカス中のボタンはページ先頭でも隠さない。ダイアログが背景を固定している間と、折りたたみ・展開の直後2フレーム（位置補正の捲動）は判定しない。折りたたんだ結果がページ先頭（4px以下）になる場合は先頭から5pxの位置に止め、再び展開しない。折りたたみ・展開で本文の表示位置は動かさない（スクロールアンカリングのないブラウザーではscrollYを補正する）。ただし、ゲームが新しい内容を分頁直下へ合わせる捲動（季末まとめの表示、選択後の新カード）で折りたたんだ場合は、その内容を同じ間隔で縮小後の分頁直下に合わせる。他の分頁からホームに戻ってページ位置を復元するときは、ボードもホームを離れた時点の状態（折りたたみ／展開、展開時のボード高より下で展開中ならボタンで展開した状態）に戻し、復元した位置を動かさない。ホーム表示中にホームの分頁を押しても位置は復元しない。日常のセーブ通知は折りたたみ中は隠し、操作が必要な通知（セーブせずに続ける）は表示する。三分頁ナビは折りたたみ後のボード高の直下に移る。デスクトップ外枠では折りたたまない。表示専用で、ゲーム状態・保存・RNGは変更しない。
+幅1100px未満または高さ700px未満（デスクトップ外枠以外）では、ボード内の折りたたみボタン（`#board-collapse`、`aria-expanded`、`aria-controls="bd-grid"`）を常時表示し、手動操作で1行（選手名・総合・現在段階・メニュー。幅360px未満では現在段階を表示しない）に折りたたむ／展開する（2.15.1よりスクロールでの自動開閉は行わない）。ボタンは折りたたみ中は「総合 N」（ボードの総合と同じ値、DotGothic16）と▾、展開中は▴だけを表示し、読み上げ名は「スコアボードの詳細」とする。折りたたみ・展開で本文の表示位置は動かさない（スクロールアンカリングのないブラウザーではscrollYを補正する）。日常のセーブ通知は折りたたみ中は隠し、操作が必要な通知（セーブせずに続ける）は表示する。三分頁ナビは折りたたみ後のボード高の直下に移る。デスクトップ外枠では折りたたまない。表示専用で、ゲーム状態・保存・RNGは変更しない。
 
 ## 2.7.2 恋愛・結婚イベントの日本語（COPY-02 第4批 A群）
 
@@ -596,7 +610,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 - `src/ui/preferences.js`が設定値・検証・保存・ダイアログを所有する。main.jsで設定適用後にengineを読み込む。themes.cssが色変数を所有し、jp-theme.cssは定義を持たない互換入口。base.css／ui-navigation.cssは意味別トークンを参照し、preferences.cssが文字倍率・密度・設定UIを所有する。
 - フォント（1.13.6、2.8.0）：base.cssが`--sans`（本文）・`--mono`（数値・seed）・`--font-display`（選手名・ロゴ、Dela Gothic One）・`--font-board`（ボード数値、DotGothic16）を所有する。各先頭字体はindex.htmlのGoogle Fonts読込（Dela Gothic One 400、DotGothic16 400、Noto Sans JP 400／500／700／900、IBM Plex Mono 500／700）と一致させ、display-preferences.testで検証する。
 - 角丸・影トークン（1.13.6、base.cssの`:root`、全テーマ共通）：`--radius-xs`4px、`--radius-sm`6px、`--radius-md`8px、`--radius-lg`10px、`--radius-xl`14px、`--radius-round`50%。複合値は`var(--radius-lg) var(--radius-lg) 0 0`のように組み合わせる。影は層の用途だけをトークン化し、`--shadow-overlay`（ダイアログ）、`--shadow-board`（記分板）、`--shadow-nav`（ナビ）、`--shadow-popover`（ボードメニュー）とする。単回の0／1／2px角丸は字面値のまま。年俸明細リンク・サイコロ・ボードメニューはそれぞれ`--radius-md`・`--radius-lg`・`--radius-xl`（v1.16.7、UI-DESIGN-TOKENS-08で旧7／9／12pxの部品名トークンを統合）、光彩・inset影・チームラベル影は`--shadow-glow`（ランプ）・`--shadow-team-badge`・`--shadow-team-dot`・`--shadow-die`・`--shadow-current`（選択中タブ）とする（UI-DESIGN-TOKENS-06、値不変）。
-- 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`（`--font-min`は通常0px、スマートフォン用レイアウトで12px、2.12.0）。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）は字面値（2.12.0以降、スマートフォン用レイアウトでは`.menu-external`の`.85em`と`<small>`に12pxの下限）。`#save-live`は2.12.0から`var(--fs-xs)`。姓名入力欄は16px（iOSのフォーカス時拡大を避ける）。
+- 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`（`--font-min`は通常0px、スマートフォン用レイアウトで12px、2.12.0）。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）は字面値（2.12.0以降、スマートフォン用レイアウトでは`.menu-external`の`.85em`と`<small>`に12pxの下限）。`#save-live`は2.12.0から`var(--fs-xs)`。姓名入力欄・共有画面の入力欄・背番号選択欄は16px以上（2.15.1、iOSのフォーカス時拡大を避ける）。
 - 間隔トークン（v1.16.8、UI-DESIGN-TOKENS-09、base.cssの`:root`）：`--space-4xs`2／`--space-3xs`4／`--space-2xs`6／`--space-xs`8／`--space-sm`10／`--space-md`12／`--space-lg`16／`--space-xl`20／`--space-2xl`24／`--space-3xl`32／`--space-4xl`40／`--space-5xl`60px。px値のmargin・padding・gapは`var(--space-*)`で書き、`--space-scale`は掛けない（コンパクト表示は従来どおり部品トークン`--log-padding`・`--card-*`・`--choice-gap`等で調整）。`0`は字面値。`calc()`・`var()`・`env()`・`auto`・負値を含む宣言は全体を対象外とし、記分板・ログ・年俸明細・開始画面外枠・メインナビ・選手／キャリア画面・能力ガイドの7宣言に14／20／16／18／24px等の字面値が残る。
 - インラインの固定値（UI-DESIGN-TOKENS-06）：index.html・career-retirement.js・share-image.jsの固定版面値はbase.cssの規則（id規則またはclass）に置く。style属性には実行時の値（球団色`--team-color`、負傷強調、`display:none`の表示切替）だけを書く。
 - 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は4テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は4テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。
@@ -623,7 +637,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 | `--metric-bg`／`--metric-glow` | 指標セル・タグ・成績行の背景／指標数値の光彩 |
 | `--bar-bg`／`--bar-start`／`--potential-marker` | 能力バーの背景／塗り／潜在値マーカー（2.9.0以降、配点画面`#act .abrow`のバーは`--panel2`／`--note-fill`で上書き） |
 | `--lamp-bg` | ランプ消灯色 |
-| `--primary-button-start`／`-end`／`-text`／`-edge` | 主要ボタン（`.btn.main`）の背景・文字・枠（2.9.0以降、ゲーム画面の`.btn.main`は背景`--primary`・枠`--note-line`で上書きし、文字だけ`-text`を使う。`-edge`は遊び方ページの主要ボタン枠にも使う） |
+| `--primary-button-start`／`-end`／`-text`／`-edge` | 主要ボタン（`.btn.main`）の背景・文字・枠（遊び方ページの主要ボタン枠にも使う。2.15.1以降、ゲーム画面の`.btn.main`もこれらを使い、無効時とイベント選択肢を除き`0 4px 12px var(--shadow-color)`の影を付ける） |
 | `--warning-edge` | 警告ボタンの枠 |
 | `--dice-bg`／`-shadow`／`-stitch`／`-six` | サイコロの背景・影・縫い目・6の目 |
 | `--overlay-bg` | ダイアログの背景幕・年俸内訳パネル |
@@ -632,7 +646,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 | `--focus-ring` | キーボードfocusの輪郭（`:focus-visible`、対比3:1以上） |
 | `--disabled-opacity` | 無効なボタン・能力行の不透明度 |
 
-- 付箋用の導出変数（2.9.0、note-layout.cssの`:root`。基礎色ではなく、テーマ色だけから作る）：`--note-line`（カード・能力行・パネル・主要ボタンの枠。ナイター・スコアボードは`--chalk`70%と`--panel`の混合、他は`--chalk`）、`--note-fill`（配点画面の能力バー塗り。ナイター・スコアボードは`--amber`、他は`--primary`）、`--note-rule`（カードの罫線）、`--note-tape`（テープ）、`--note-chip`（「サイコロを投入」の地）。
+- 付箋用の導出変数（2.9.0、note-layout.cssの`:root`。基礎色ではなく、テーマ色だけから作る）：`--note-line`（カード・能力行・パネルの枠。ナイター・スコアボードは`--chalk`70%と`--panel`の混合、他は`--chalk`）、`--note-fill`（配点画面の能力バー塗り。ナイター・スコアボードは`--amber`、他は`--primary`）、`--note-rule`（カードの罫線）、`--note-tape`（テープ）、`--note-chip`（「サイコロを投入」の地）。
 
 - 非同期起動中は開始ボタンをdisabledとし、engine初期化後にmain.jsから有効化する。読み込み中のクリックを未登録handlerへ送らない。
 - htmlのdata-theme／data-font-size／data-densityだけを切り替える。S、URL、RNG、キャリア記録へ保存しない。ゲームの描画・選択・board処理を再実行せず、現在タブ・操作DOM・listener・配分途中状態を保持する。

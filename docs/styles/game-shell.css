@@ -34,7 +34,7 @@ html{scroll-padding-top:var(--game-header-height,0px)}
 #desktop-player .ui-data-list dd{min-width:0;overflow-wrap:anywhere}
 #desktop-player details{margin-bottom:var(--space-xs);font-size:var(--fs-sm)}
 #desktop-player summary{cursor:pointer;color:var(--dim)}
-#desktop-player #salary-detail-trigger small{display:block}
+#desktop-player .desktop-salary-trigger{cursor:pointer}#desktop-player .desktop-salary-trigger:focus-visible{outline:2px solid var(--amber);outline-offset:2px}#desktop-player .desktop-salary-trigger small{display:block}
 #desktop-career .ui-data-list{grid-template-columns:minmax(0,1fr)}
 #desktop-career .ui-data-list dd{text-align:left}
 #board-menu-panel{position:fixed;inset:var(--space-lg) var(--space-lg) auto auto;margin:0;width:min(360px,calc(100vw - 32px));max-width:none;max-height:85dvh;padding:0;overflow:hidden;flex-direction:column}
@@ -56,7 +56,6 @@ html:has(#board-menu-panel[open]){overflow:hidden}
  #bd-name small{display:inline}
  #bd-team{grid-column:2;grid-row:1}
  #board-menu{grid-column:3;grid-row:1}
- #bd-grid{display:none}
  #bd-period{margin-top:var(--space-3xs)}
  #game-body{display:grid;grid-template-columns:clamp(280px,23vw,320px) minmax(0,1fr);gap:var(--space-lg);overflow:hidden}
  #desktop-player:not([hidden]){display:block;position:static;width:auto;overflow-y:auto;min-height:0;container-type:inline-size;overscroll-behavior:contain;padding:0 var(--space-3xs) 0 0}

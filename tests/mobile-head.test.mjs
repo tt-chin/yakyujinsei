@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url));
-const text=file=>read(file).toString('utf8');
+const text=file=>read(file).toString('utf8').replaceAll('\r\n','\n');
 let checks=0;
 const check=(name,fn)=>{fn();checks++;console.log('PASS',name);};
 

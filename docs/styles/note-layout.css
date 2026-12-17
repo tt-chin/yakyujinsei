@@ -31,11 +31,10 @@
 #act .abrow .bar i{border-radius:999px;background:var(--note-fill)}
 #act .abrow [data-allocation-action]{border:1px solid var(--note-line);border-radius:999px;color:var(--chalk);background:var(--note-chip)}
 
-/* Pill primary button (D7); the event choice keeps its plain look (decision-presentation.css). */
-/* The 3px outline replaces the 1px edge inside the same height (padding 2px less), so sticky footers keep their size. */
-.btn.main{background:var(--primary);color:var(--primary-button-text);border:3px solid var(--note-line);border-radius:999px;box-shadow:0 5px 0 var(--note-line);font-weight:900;padding-block:calc(var(--space-sm) - 2px)}
-.btn.main:hover{border-color:var(--amber)}
-#act[data-event-choice="true"]>.btn.main{border-width:1px;border-radius:var(--radius-lg);box-shadow:none;font-weight:700;padding-block:var(--space-sm)}
+/* Primary button (2.15.1): keep the rounded-rectangle shape (--radius-lg) and 1px edge of base.css with a soft floating shadow; event choices and disabled buttons stay flat. */
+.btn.main{border-radius:var(--radius-lg);box-shadow:0 4px 12px var(--shadow-color);font-weight:900}
+.btn.main:disabled,#act[data-event-choice="true"]>.btn.main{box-shadow:none}
+#act[data-event-choice="true"]>.btn.main{font-weight:700}
 
 /* Note-paper panels (desktop left column, player / career tabs): no tape, no tilt. */
 .ui-panel{border:2.5px solid var(--note-line);border-radius:14px;box-shadow:none}
@@ -47,3 +46,8 @@
 /* 2.10.1: the two share buttons stack when they cannot sit side by side (320px, large text) instead of wrapping to three lines. */
 .share-image-actions{flex-wrap:wrap}
 #sh-img,#sh-url,#sh-save,#sh-dl{flex:1 1 10em}
+
+/* 2.15.1: keep form inputs and selects at 16px or above so iOS Safari does not auto-zoom on focus when font size is small. */
+.jersey-field-row select{font:inherit}
+#seed-share input,#sh-url-status .replay-url-input,.jersey-field-row select{font-size:max(16px,1em)}
+.field input{font-size:max(16px,var(--fs-2xl))}
