@@ -78,4 +78,5 @@
 - reviewer（2026-12-19）：無中級以上問題。依使用者決定：
   - `draft-odds-policy.test`補實際執行`accept`（記錄`signTo`），以簽約後狀態重建預告文字並比對卡片；負向控制（`accept`的契約金+1万円）FAIL。另一負向控制（新人年俸+1万円）由產品端`INVALID_SIGNED_DRAFT_STATE`先擋下。
   - 已知限制：`withoutTelegraph`無自動單元測試（Node無真實`innerText`換行）；以上述6個真瀏覽器負向控制為證據，不另補。
-- Full：需GitHub手動執行（未執行）。
+- [PR #200](https://github.com/tt-chin/yakyujinsei/pull/200)→dev（2026-12-19）；畫面截圖見PR留言。
+- Full：[Tests #433](https://github.com/tt-chin/yakyujinsei/actions/runs/50351596947)（`workflow_dispatch`，`d67c0537b58ab9e815129ef916d7a6b71af711aa`）PASS，`full-aggregate` `{"status":"PASS","expected":184,"acceptedPass":184}`。其後只改本計畫與BACKLOG（不影響測試），未重跑。
