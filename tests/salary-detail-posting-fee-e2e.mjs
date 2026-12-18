@@ -7,6 +7,7 @@
 // and value stay inside the dialog's content box (.salary-detail-dialog, the scroll container; #salary-detail-panel is the
 // full-screen backdrop), and neither the dialog nor the page scrolls horizontally. A contract without a posting fee shows no row. No console or page errors.
 import assert from 'node:assert/strict';
+import {expandBoard} from './support/board-collapse.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -36,7 +37,7 @@ async function open(width,fontSize,fee){
   await page.goto(local+'/?seed=posting-fee-e2e');await page.waitForFunction(()=>!document.querySelector('#btn-start').disabled);
   await page.locator('#seg-pos [data-v="P"]').click();await page.locator('#in-name').fill('投山翔太');await page.locator('#btn-start').click();
   await page.evaluate(value=>window.__postingFeeTest.set(value),fee);
-  await page.locator('#salary-detail-trigger').click();await page.locator('#salary-detail-panel').waitFor({state:'visible'});
+  await expandBoard(page);await page.locator('#salary-detail-trigger').click();await page.locator('#salary-detail-panel').waitFor({state:'visible'});
   await page.evaluate(()=>document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
   return {page,context};
 }

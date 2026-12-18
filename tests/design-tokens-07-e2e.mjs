@@ -17,7 +17,7 @@ const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright')
 
 const hook=`\nwindow.__dt07={
  retire:()=>endGame('UI-DESIGN-TOKENS-07 fixture'),
- tokens:()=>{const s=getComputedStyle(document.documentElement);return {sans:s.getPropertyValue('--sans'),mono:s.getPropertyValue('--mono')};},
+ tokens:()=>{const s=getComputedStyle(document.documentElement);return {sans:s.getPropertyValue('--sans'),mono:s.getPropertyValue('--mono'),display:s.getPropertyValue('--font-display'),board:s.getPropertyValue('--font-board')};},
  watch:()=>{const out=document.querySelector('#sh-out'),btn=document.querySelector('#sh-img'),log=[];window.__dt07.log=log;
   new MutationObserver(()=>log.push({text:btn.textContent,img:!!out.querySelector('img')})).observe(btn,{childList:true,characterData:true,subtree:true});},
  fonts:()=>{const proto=CanvasRenderingContext2D.prototype,fill=proto.fillText,fonts=[];window.__dt07.fills=fonts;
@@ -94,14 +94,16 @@ try{
     const t0=Date.now();await p.locator('#sh-img').click();await p.locator('#sh-out img').waitFor({timeout:5000});const ms=Date.now()-t0;
     assert.ok(ms<1500,'no font faces: the image appears at once: '+ms+' ms');
     const tokens=await p.evaluate(()=>window.__dt07.tokens()),fills=await p.evaluate(()=>window.__dt07.fills);
-    const sans=families(tokens.sans),mono=families(tokens.mono);
+    const sans=families(tokens.sans),mono=families(tokens.mono),display=families(tokens.display),board=families(tokens.board);
     assert.equal(sans[0],'Noto Sans JP');assert.equal(mono[0],'IBM Plex Mono');
+    // UI-LAYOUT-COMBO-01 batch 3: the display/board tokens are their web font followed by the --sans/--mono list.
+    assert.deepEqual(display,['Dela Gothic One',...sans]);assert.deepEqual(board,['DotGothic16',...mono]);
     assert.ok(fills.length>20,'fillText calls recorded: '+fills.length);
-    const kinds=fills.map(f=>{const list=families(f.replace(/^.*?\d+(?:\.\d+)?px\s*/,''));return JSON.stringify(list)===JSON.stringify(sans)?'sans':JSON.stringify(list)===JSON.stringify(mono)?'mono':f;});
-    assert.deepEqual(kinds.filter(k=>k!=='sans'&&k!=='mono'),[],'every fillText font is a token family list');
-    assert.ok(kinds.includes('sans')&&kinds.includes('mono'),'both token families are used');
+    const kinds=fills.map(f=>{const list=JSON.stringify(families(f.replace(/^.*?\d+(?:\.\d+)?px\s*/,'')));return Object.entries({sans,mono,display,board}).find(([,v])=>JSON.stringify(v)===list)?.[0]??f;});
+    assert.deepEqual(kinds.filter(k=>!['sans','mono','display','board'].includes(k)),[],'every fillText font is a token family list');
+    assert.deepEqual(['sans','mono','display','board'].filter(k=>!kinds.includes(k)),[],'all four token families are used');
     assert.deepEqual(errors,[]);await ctx.close();checks++;
-    console.log(`PASS 3 empty stylesheet: image after ${ms} ms, ${fills.length} fills use --sans/--mono`);
+    console.log(`PASS 3 empty stylesheet: image after ${ms} ms, ${fills.length} fills use --sans/--mono/--font-display/--font-board`);
   }
   { // 4 newer render wins
     const {ctx,p,errors,release}=await open();
@@ -110,7 +112,8 @@ try{
     const g=await p.evaluate(()=>window.__dt07.genEnd());
     assert.ok(g.img,'the container has an image');
     assert.equal(g.inserts,1,'only one render writes the container');
-    assert.ok(g.texts.includes('★ B世代')&&!g.texts.includes('★ A世代'),'the newer render is the one drawn');
+    // UI-LAYOUT-COMBO-01 batch 3: the ★ is a capsule drawn before the evaluation text, which is drawn on its own.
+    assert.ok(g.texts.includes('B世代')&&!g.texts.includes('A世代'),'the newer render is the one drawn');
     assert.deepEqual(errors,[]);await ctx.close();checks++;
     console.log('PASS 4 two renders of one container: only the newer one draws');
   }

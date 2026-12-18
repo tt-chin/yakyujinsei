@@ -2,6 +2,7 @@ import {careerRecordModel,reviewStatLine} from './career-record.js';
 export {reviewStatLine} from './career-record.js';
 import {SeasonSummary} from './season-summary.js';
 import {formatAmateurResultLine} from './amateur-result-format.js';
+import {headingText} from './event-important.js';
 
 // Read-only summaries. No inferred contracts, awards, events or persisted fields.
 export function careerReviewModel(state,{leagueName=key=>key,teamName=key=>key,teamLeague=()=>null,formatMoney=String}={}){
@@ -36,9 +37,9 @@ export class CareerReview {
     root.append(this.node('p',`${model.year}年｜${retired?'引退':'シーズン終了'}`),this.node('h2',retired?model.name+'の野球人生':'今季の振り返り'));
     if(retired){
       if(model.representative)root.append(this.node('p','最長在籍球団：'+model.representative));
-      const reason=[...body.querySelectorAll('.card')].find(card=>card.querySelector('h4')?.textContent==='引退する')?.querySelector('[data-reader-body]');
+      const reason=[...body.querySelectorAll('.card')].find(card=>headingText(card.querySelector('h4'))==='引退する')?.querySelector('[data-reader-body]');
       if(reason){const copy=reason.cloneNode(true);copy.querySelectorAll('[data-reader-selection]').forEach(node=>node.remove());root.append(this.node('p',copy.textContent));}
-      const evaluation=[...body.querySelectorAll('.card')].find(card=>card.querySelector('h4')?.textContent==='通算評価');
+      const evaluation=[...body.querySelectorAll('.card')].find(card=>headingText(card.querySelector('h4'))==='通算評価');
       if(evaluation){const value=evaluation.querySelector('[data-reader-body]')?.cloneNode(true);if(value){value.querySelectorAll('[data-reader-selection]').forEach(node=>node.remove());root.append(this.node('p',value.textContent));}}
       root.append(this.node('h3','主な通算成績'),this.list(model.totals.length?model.totals.map(row=>(row.league==='MiLB'?'MiLB｜':'')+row.label+'｜'+row.line):['通算成績の記録なし']));
       root.append(this.node('h3','代表的な受賞記録'),this.list(model.honors.length?model.honors:['受賞記録なし']));

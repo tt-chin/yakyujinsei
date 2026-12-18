@@ -67,7 +67,9 @@ const board=p=>p.evaluate(()=>({number:document.querySelector('#bd-number').hidd
 // Menu change through the real header menu and dialog.
 async function menuDialog(page){await openBoardAction(page,'board-number');const d=page.locator('#jersey-dialog');await d.waitFor({state:'visible'});return d;}
 async function dialogText(page){return page.evaluate(()=>({title:document.querySelector('#jersey-title').textContent,summary:document.querySelector('#jersey-summary').textContent,label:document.querySelector('label.jersey-field').textContent,note:document.querySelector('#jersey-note').textContent,selected:document.querySelector('#jersey-select').value,ok:document.querySelector('#jersey-ok').textContent}));}
-async function pick(page,number){await page.locator('#jersey-select').selectOption(number);await page.locator('#jersey-ok').click();await page.locator('#jersey-dialog').waitFor({state:'hidden'});}
+async function pick(page,number){await page.locator('#jersey-select').selectOption(number);await page.locator('#jersey-ok').click();await page.locator('#jersey-dialog').waitFor({state:'hidden'});
+  // 2.13.0: the dialog's history entry is taken back one task later; a reload before that completes is aborted.
+  await page.waitForFunction(()=>!history.state?.dialogHistory);}
 async function yearly(page){await page.locator('[data-main-view="career"]').click();await page.locator('[data-career-tab="yearly"]').click();const text=await page.locator('#career-content').innerText();await page.locator('[data-main-view="home"]').click();return text;}
 const retirementRows=p=>p.locator('.jersey-table tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
 const normalized=s=>{const c=structuredClone(s);delete c.version;delete c.jerseyHistory;if(c.birthHighSchool)delete c.birthHighSchool.createdVersion;return c;};

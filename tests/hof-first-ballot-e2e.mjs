@@ -38,7 +38,8 @@ try{
  }else{
   for(const width of [1280,320,390]){
    const p=await browser.newPage({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});wire(p);await start(p,local+'/?seed=hof-fix-F01','IF');await p.evaluate(()=>window.__hofFix.fixture());
-   const title=await p.locator('#log h4').allTextContents();assert.ok(title.includes('隠し特性解放：メジャーリーグ歴史に残る名選手'));assert.ok(!title.includes('隠し特性解放：台湾プロ野球歴史に残る名選手'));
+   // Headings without the UI-LAYOUT-COMBO-01 batch 2 ★ tag, so both the positive and the negative check compare the title.
+   const title=await p.locator('#log h4').evaluateAll(hs=>hs.map(h=>{const c=h.cloneNode(true);c.querySelector(':scope>.event-important')?.remove();return c.textContent;}));assert.ok(title.includes('隠し特性解放：メジャーリーグ歴史に残る名選手'));assert.ok(!title.includes('隠し特性解放：台湾プロ野球歴史に残る名選手'));
    await p.locator('#sh-img').click();const img=p.locator('#sh-out img');await img.waitFor();await img.evaluate(i=>i.decode());await imageResult(p,width);
    await p.locator('[data-main-view="player"]').click();await p.locator('[data-player-tab="traits"]').click();assert.match(await p.locator('#player-content').innerText(),/メジャーリーグ歴史に残る名選手/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:path.join(shots,'local-'+width+'.png')});console.log(width+'px synthetic F01 unlock/player/PNG/overflow PASS');await p.close();
   }

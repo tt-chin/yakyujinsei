@@ -71,7 +71,8 @@ async function run(h,width,pos,old){
   const loaded=await p.evaluate(()=>window.__statLayoutRetire.get());
   await p.evaluate(()=>window.__statLayoutRetire.retire());
   const retired=await p.evaluate(()=>window.__statLayoutRetire.get());
-  const cards=await p.locator('#log .card h4').allTextContents();
+  // Card titles without the UI-LAYOUT-COMBO-01 batch 2 ★ tag of gold headings (note-layout-e2e covers the tag).
+  const cards=await p.locator('#log .card h4').evaluateAll(hs=>hs.map(h=>{const c=h.cloneNode(true);c.querySelector(':scope>.event-important')?.remove();return c.textContent;}));
   const view=old?null:await p.evaluate(()=>{const card=title=>[...document.querySelectorAll('#log .card')].find(c=>c.querySelector(':scope>h4')?.textContent===title);
    const totalsCard=card('通算成績'),yearly=card('キャリア年表（プロ成績）')?.querySelector('[data-retire-yearly]');
    const tables=[...totalsCard.querySelectorAll('table.ui-retire-totals')].map(t=>({league:t.closest('.career-table-scroll').previousElementSibling?.textContent,

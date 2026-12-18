@@ -66,9 +66,10 @@ try{
    await p.locator('[data-main-view="home"]').click();
    const unchanged=await h.get(p),image=await p.evaluate(()=>window.__traitDisplay.share([window.__traitDisplay.tier('NPB').name]));
    assertSameCareer(await h.get(p),unchanged,'all render-only labels and PNG keep complete state/RNG/control');
-   assert.ok(image.texts.includes('★ NPB 実績を残せず'),'PNG uses shared league/tier name');
+   const tierAt=image.texts.indexOf('NPB 実績を残せず');assert.ok(tierAt>0&&image.texts[tierAt-1]==='★','PNG uses shared league/tier name after the ★ capsule (UI-LAYOUT-COMBO-01 batch 3)');
    assert.ok(image.texts.includes(names.traits.mrteam));assert.ok(image.texts.includes(names.traits.franchise));assert.ok(image.texts.some(t=>String(t).startsWith(names.position+'｜発展途上型｜')));
-   for(const box of image.boxes.filter(b=>b.y===98||b.text===names.traits.mrteam||b.text===names.traits.franchise))assert.ok(box.x>=0&&box.x+box.width<=886,'PNG name clipping: '+box.text);
+   assert.ok(image.boxes.filter(b=>b.y===114).length>=5,'subtitle parts (y 98+16 since the batch 3 header band) are measured');
+   for(const box of image.boxes.filter(b=>b.y===114||b.text===names.traits.mrteam||b.text===names.traits.franchise))assert.ok(box.x>=0&&box.x+box.width<=886,'PNG name clipping: '+box.text);
    await p.locator('[data-main-view="player"]').click();await p.locator('[data-player-tab="traits"]').click();
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'traits viewport overflow');
    await p.screenshot({path:h.output+'/names-'+width+'-'+pos+'-'+theme+'.png',fullPage:true});

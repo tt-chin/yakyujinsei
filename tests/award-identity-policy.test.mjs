@@ -29,7 +29,9 @@ approvedIncomeEdits["docs/src/ui/salary-detail.js"].push(['<h3>跨リーグ年�
 // COPY-02 batch 3 #18 (code owner, PR #166, 2026-12-05): the posting fee label matches 選手詳細; its note follows the amount.
 approvedIncomeEdits["docs/src/ui/salary-detail.js"].push(["${contract.postingFee>0?`<dt>ポスティング譲渡金（球団への支払い・生涯収入対象外）</dt><dd>${escapeHtml(fmtMoney(contract.postingFee))}</dd>`:''}","${contract.postingFee>0?`<dt>ポスティング譲渡金</dt><dd class=\"salary-detail-full-row\">${escapeHtml(fmtMoney(contract.postingFee))}（球団への支払い・生涯収入には含まれません）</dd>`:''}"]);
 const approvedCopy01Edits={"docs/src/ui/record-view.js":[['title.textContent=\'階級別通算成績\'','title.textContent=\'カテゴリー別通算成績\''],['addPair(list,\'プレー年数\',`${value(model.seasons)}年`);','addPair(list,\'経過シーズン数\',`${value(model.seasons)}シーズン`);']],"docs/src/engine/salary-explanation-policy.js":[['\'跨リーグ移籍の上昇率上限を適用しました\'','\'リーグ間移籍の上昇率上限を適用しました\''],['\'年齢・認可一軍年資により外国プロ例外を適用しました\'','\'米国国際契約の制限対象外として扱いました\''],['\'過去年の詳細評価がないため旧方式の値を使用しました\'','\'過去の年度の詳細評価がないため、旧方式の値を使用しました\'']]};
-const approvedThemeCatalogEdits={"docs/src/ui/preferences.js":[["export const PREFERENCES_STORAGE_KEY = 'yakyujinsei.display.v1';","import { THEMES, THEME_IDS } from './theme-catalog.js';\nexport const PREFERENCES_STORAGE_KEY = 'yakyujinsei.display.v1';"],["theme:['standard','night','classic','scoreboard']","theme:THEME_IDS"],["['theme','テーマ',['スタンダード','ナイター','クラシック','スコアボード']]","['theme','テーマ',THEMES.map(theme=>theme.label)]"]]};
+const approvedThemeCatalogEdits={"docs/src/ui/preferences.js":[["export const PREFERENCES_STORAGE_KEY = 'yakyujinsei.display.v1';","import { THEMES, THEME_IDS } from './theme-catalog.js';\nexport const PREFERENCES_STORAGE_KEY = 'yakyujinsei.display.v1';"],["theme:['standard','night','classic','scoreboard']","theme:THEME_IDS"],["['theme','テーマ',['スタンダード','ナイター','クラシック','スコアボード']]","['theme','テーマ',THEMES.map(theme=>theme.label)]"],
+  // UX-MOBILE-01 I-1 batch 2 (approved 2026-12-12): the 特大 (xlarge) font size.
+  ["fontSize:['small','medium','large']","fontSize:['small','medium','large','xlarge']"],["['fontSize','文字サイズ',['小さめ','標準','大きめ']]","['fontSize','文字サイズ',['小さめ','標準','大きめ','特大']]"]]};
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('PASS ' + name); };
 const freeze = value => {
@@ -215,6 +217,26 @@ check('frozen B1/A product-isolation evidence retained; B consumer contracts are
         "import { initializeInformationDialogs } from './ui/information-dialog.js';\nimport { initializeBugReportDialog } from './ui/bug-report.js';");
       expected=exactReplacement(expected,'initializeInformationDialogs();',
         'initializeInformationDialogs();\ninitializeBugReportDialog({getContext:game.bugReportContext});');
+      // UX-MOBILE-01 I-1 batch 1 (approved 2026-12-12): theme-color follows the display theme.
+      expected=exactReplacement(expected,"import { initializeBugReportDialog } from './ui/bug-report.js';",
+        "import { initializeBugReportDialog } from './ui/bug-report.js';\nimport { initializeThemeColor } from './ui/theme-color.js';");
+      expected=exactReplacement(expected,'initializeDisplayPreferences();\n',
+        'initializeDisplayPreferences();\ninitializeThemeColor();\n');
+      // META-DAILY-01 (approved 2026-12-13): the daily seed entry fills the seed field, wired after game.js has set its initial seed.
+      expected=exactReplacement(expected,"import { initializeDisplayPreferences } from './ui/preferences.js';\n",
+        "import { initializeDisplayPreferences } from './ui/preferences.js';\nimport { initializeDailySeed } from './ui/daily-seed.js';\n");
+      expected=exactReplacement(expected,'await game.initializeBrowserSave();\n',
+        'await game.initializeBrowserSave();\ninitializeDailySeed();\n');
+      // UX-MOBILE-01 I-1 batch 3 (approved 2026-12-12): the back gesture closes the open dialog.
+      expected=exactReplacement(expected,"import { initializeThemeColor } from './ui/theme-color.js';",
+        "import { initializeThemeColor } from './ui/theme-color.js';\nimport { initializeDialogHistory } from './ui/dialog-history.js';");
+      expected=exactReplacement(expected,'initializeBugReportDialog({getContext:game.bugReportContext});\n',
+        'initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\n');
+      // QA-REPLAY-01 phase 2b (approved 2026-12-13): an uncaught error asks before opening a prefilled bug report.
+      expected=exactReplacement(expected,"import { initializeDialogHistory } from './ui/dialog-history.js';",
+        "import { initializeDialogHistory } from './ui/dialog-history.js';\nimport { installErrorCapture } from './ui/error-capture.js';");
+      expected=exactReplacement(expected,'initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\n',
+        'const bugReport=initializeBugReportDialog({getContext:game.bugReportContext});\ninitializeDialogHistory();\ninstallErrorCapture({openReport:bugReport?.open});\n');
       assert.equal(current,expected,'main: exact approved UI wiring, no other edits');
       assert.throws(()=>assert.equal(current+'\n// unexpected',expected));
     }else if(file==='docs/src/ui/navigation.js'){

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {expandBoard} from './support/board-collapse.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -36,13 +37,15 @@ try{
    const incomeList=p.locator('#career-content dl');
    assert.deepEqual(await incomeList.locator('dt').allTextContents().then(v=>v.slice(-6)),expected.map(r=>r.label));
    assert.deepEqual(await incomeList.locator('dd').allTextContents().then(v=>v.slice(-6)),expected.map(r=>r.value));
-   await p.locator('#salary-detail-trigger').click();
+   await expandBoard(p);await p.locator('#salary-detail-trigger').click();
    const detail=p.locator('#salary-detail-body dl.income-summary');assert.deepEqual((await detail.locator('dd').allTextContents()).slice(-6),expected.map(r=>r.value));assert.equal((await detail.locator('dt').allTextContents()).at(-1),'生涯総収入');
    assert.doesNotMatch(await detail.innerText(),/固定年俸|社会人給与|買い取り|NaN/);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await p.locator('#salary-detail-close').click();assert.deepEqual(await p.evaluate(()=>window.__income.get()),before,'summary/detail read-only S/RNG');
    const image=await p.evaluate(()=>window.__income.image());assert.deepEqual(await p.evaluate(()=>window.__income.get()),before,'native image read-only S/RNG');
-   const rows=expected.map(r=>{const a=image.texts.filter(t=>t.text===r.label+' '+r.value);assert.equal(a.length,1);return a[0];});
+   // UI-LAYOUT-COMBO-01 batch 3: label (body face) and amount (board face) are drawn separately at one y; a row is that pair.
+   const pairs=image.texts.flatMap((t,i,l)=>{const n=l[i+1];return t.text.endsWith(' ')&&n&&n.y===t.y?[{text:t.text+n.text,x:t.x,y:t.y,width:n.x+n.width-t.x}]:[];});
+   const rows=expected.map(r=>{const a=pairs.filter(t=>t.text===r.label+' '+r.value);assert.equal(a.length,1,'one income pair '+r.label);return a[0];});
    assert.equal(rows[0].y,rows[1].y);assert.equal(rows[2].y,rows[3].y);assert.ok(rows[4].y>rows[3].y&&rows[5].y>rows[4].y);
    for(const row of rows)assert.ok(row.x>=34&&row.x+row.width<=886.1,'income text clips: '+row.text);
    for(const [a,b] of [[rows[0],rows[1]],[rows[2],rows[3]]])assert.ok(a.x+a.width+12<=b.x,'income columns overlap');

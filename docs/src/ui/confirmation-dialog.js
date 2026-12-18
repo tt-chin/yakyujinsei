@@ -1,4 +1,5 @@
 import {lockBackground,watchScrollPosition} from './information-dialog.js';
+import {afterDialogHistory} from './dialog-history.js';
 
 // The same header/content/footer and viewport handling as the information dialogs.
 // A second request is cancelled rather than sharing an approval with two actions.
@@ -28,7 +29,8 @@ function createConfirmationDialog(){
     const active=pending;pending=null;active.unwatch?.();
     if(dialog.open)dialog.close();active.unlock?.();
     if(active.opener?.isConnected&&!active.opener.disabled)active.opener.focus({preventScroll:true});
-    active.resolve(approved);
+    // Resolve after the back gesture's history entry is gone, so a seed URL or a navigation lands on the base entry.
+    afterDialogHistory().then(()=>active.resolve(approved));
   };
   cancel.addEventListener('click',()=>finish(false));accept.addEventListener('click',()=>finish(true));
   dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);});

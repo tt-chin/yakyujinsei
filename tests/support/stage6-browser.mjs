@@ -74,5 +74,13 @@ export async function harness(name){
       await observeBrowserOperation('page.start '+seed,()=>p.locator('#btn-start').click());return p;}
   async function test(id,input,action){const entry={id,input,status:'PASS',snapshots:[]};const start=Date.now();try{await observeBrowserOperation(name+'/'+id,()=>action(entry));}catch(e){entry.status='FAIL';entry.error=e.stack;}entry.seconds=(Date.now()-start)/1000;records.push(entry);await save(id,entry);console.log(entry.status+' '+id+(entry.error?' '+entry.error.split('\n')[0]:''));}
   async function finish(){const summary={browserProgress:browserProgress(),head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),version:(await readFile(path.join(root,'docs/src/config.js'),'utf8')).match(/VERSION\s*=\s*['"]([^'"]+)/)[1],browser:browser.version(),node:process.version,platform:process.platform,pass:records.filter(r=>r.status==='PASS').length,fail:records.filter(r=>r.status==='FAIL').length,errors,records:records.map(({id,input,status,error,classification,seconds})=>({id,input,status,error,classification,seconds}))};await save('summary',summary);console.log(JSON.stringify({...summary,records:undefined,output}));server.closeAllConnections();server.close();let timer;try{await Promise.race([browser.close(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('BROWSER_CLOSE_TIMEOUT')),15000))]);}catch(e){if(e.message==='BROWSER_CLOSE_TIMEOUT'&&!browser.isConnected()){summary.cleanupWarning='Disconnected browser profile cleanup timed out';console.warn(summary.cleanupWarning);}else throw e;}finally{clearTimeout(timer);}await save('summary',summary);return summary;}
-  return{page,get,test,save,finish,errors,output};
+  // QA-REPLAY-01 2b: the first uncaught error of a page load asks before opening the bug report. Fault tests press
+  // キャンセル and go on; a later fault on the same page must show no prompt.
+  const errorPrompted=new WeakSet();
+  async function dismissErrorPrompt(p){
+    if(errorPrompted.has(p)){await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,50)))));assert.equal(await p.locator('#confirmation-dialog[open]').count(),0,'one error prompt per page load');return;}
+    await p.locator('#confirmation-dialog[open]').waitFor({timeout:5000});assert.equal(await p.locator('#confirmation-title').textContent(),'不具合報告','error prompt');
+    await p.locator('#confirmation-cancel').click();await p.waitForFunction(()=>!document.querySelector('dialog[open]'));errorPrompted.add(p);
+  }
+  return{page,get,test,save,finish,errors,output,dismissErrorPrompt};
 }

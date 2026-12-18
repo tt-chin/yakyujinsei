@@ -44,7 +44,7 @@ for(const line of [
   'function restorePendingChoice(state=S,expected){return choicePrompt.restorePendingChoice(state,expected);}',
   'function runWithResultView(action){return choicePrompt.runWithResultView(action);}',
   'function choose(title,opts){choicePrompt.choose(title,opts);}',
-  'const choicePrompt=new ChoicePrompt({getState:()=>S,careerSession,choiceViews,yearHandoffs,gameView,$:id=>$(id),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),archiveTraitResults:()=>archiveTraitResults(),card:(cls,title,html)=>card(cls,title,html),scrollAction:()=>scrollAction(),scrollBottom:()=>scrollBottom()});',
+  'const choicePrompt=new ChoicePrompt({getState:()=>S,recordInput:step=>choiceRecorder.record(step),careerSession,choiceViews,yearHandoffs,gameView,$:id=>$(id),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),archiveTraitResults:()=>archiveTraitResults(),card:(cls,title,html)=>card(cls,title,html),scrollAction:()=>scrollAction(),scrollBottom:()=>scrollBottom()});',
 ])assert.ok(game.includes(line),'choice prompt wiring: '+line.slice(0,40));
 {// Phase 31: the season settlement wiring, four lines in this order, once; the getters and lambdas stay live.
   const text=sourceText(game),wiring=[
@@ -125,7 +125,7 @@ for(const line of [
   const text=sourceText(game);
   for(const line of [
     "\nimport { ProfessionalSeason } from './professional-season.js';\nimport { CareerEntry } from './career-entry.js';\n",
-    "\n  function startJapanese(){careerEntry.startNew();}\n  const careerEntry=new CareerEntry({getState:()=>S,setState:state=>{S=state;},getSeed:()=>SEED,setSeed:seed=>{SEED=seed;},careerSession,CareerSession,POSN,restoreYearHistory:records=>{_curYearBody=null;gameView.restoreYearHistory(records);},$:id=>$(id),getNavigation:()=>navigation,normalizeSeed:raw=>normalizeSeed(raw),generateSeed:()=>generateSeed(),normalizePlayerName:(raw,seed,pos)=>normalizePlayerName(raw,seed,pos),seedInit:str=>seedInit(str),newState:(name,pos)=>newState(name,pos),escapeHTML:v=>escapeHTML(v),card:(...args)=>card(...args),actClear:()=>actClear(),startYear:()=>startYear()});\n",
+    "\n  function startJapanese(){careerEntry.startNew();}\n  const careerEntry=new CareerEntry({getState:()=>S,startRecording:start=>choiceRecorder.start(start),resumeRecording:from=>choiceRecorder.resume(from),setState:state=>{S=state;},getSeed:()=>SEED,setSeed:seed=>{SEED=seed;},careerSession,CareerSession,POSN,restoreYearHistory:records=>{_curYearBody=null;gameView.restoreYearHistory(records);},$:id=>$(id),getNavigation:()=>navigation,normalizeSeed:raw=>normalizeSeed(raw),generateSeed:()=>generateSeed(),normalizePlayerName:(raw,seed,pos)=>normalizePlayerName(raw,seed,pos),seedInit:str=>seedInit(str),newState:(name,pos)=>newState(name,pos),escapeHTML:v=>escapeHTML(v),card:(...args)=>card(...args),actClear:()=>actClear(),startYear:()=>startYear()});\n",
     "\n  const candidate=hydrateSavedState(envelope,{DATA,teamRec,teamDisplay,traitPresentation,authorization});\n  careerEntry.resume(candidate,envelope.yearHistory??[]);\n }});\n",
   ])assert.equal(text.split(line).length,2,'career entry wiring, once: '+line.trim().slice(0,50));
   for(const name of ['new CareerEntry(','careerEntry.startNew(','careerEntry.resume(','function startJapanese('])assert.equal(text.split(name).length,2,'career entry wiring only once: '+name);

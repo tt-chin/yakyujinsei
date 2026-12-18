@@ -140,8 +140,8 @@ assert.deepEqual(['R','ri','chance','pick'].map(f=>(playerInjury.match(new RegEx
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(playerAbility.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[1,0,0,0],'PlayerAbility draw site moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(playerRomance.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[2,0,9,10],'PlayerRomance draw sites moved verbatim');
 // COPY-02 batch 4 (2.7.2): player-romance.js differs from the pre-2.7.2 dev text only by the approved wording, each pair once.
-const romanceBase=execFileSync('git',['show','a3c613839f7f5accb01a5455a9e2d1d6ec3c7a08:docs/src/engine/player-romance.js'],{cwd:root,encoding:'utf8'});
-assert.equal(revertCopy02Batch4Source('player-romance.js',playerRomance),romanceBase,'PlayerRomance = a3c6138 plus the COPY-02 batch 4 wording');
+const romanceBase=execFileSync('git',['show','a3c613839f7f5accb01a5455a9e2d1d6ec3c7a08:docs/src/engine/player-romance.js'],{cwd:root,encoding:'utf8'}).replaceAll('\r\n','\n');
+assert.equal(revertCopy02Batch4Source('player-romance.js',playerRomance.replaceAll('\r\n','\n')),romanceBase,'PlayerRomance = a3c6138 plus the COPY-02 batch 4 wording');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(seasonEvents.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[0,0,0,1],'SeasonEvents draw site moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(seasonAwards.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[1,0,0,0],'SeasonAwards draw site moved verbatim');
 assert.deepEqual(['R','ri','chance','pick'].map(f=>(careerRetirement.match(new RegExp('\\b'+f+'\\(','g'))||[]).length),[4,2,0,0],'CareerRetirement draw sites moved verbatim');

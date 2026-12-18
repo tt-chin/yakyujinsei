@@ -120,7 +120,9 @@ try{
   assert.equal(await p.locator('#act button').count(),count,'all original progress/action buttons remain');assert.deepEqual(await get(p),before,'continuation presentation leaves S/RNG unchanged');
   if(!show){await p.screenshot({path:path.join(out,'continuation-390.png'),animations:'disabled'});await p.locator('[data-main-view="player"]').click();await p.locator('#decision-return').click();assert.equal(await p.locator('#act button').evaluate(e=>document.activeElement===e),true,'return targets the actual progress button');}
  }
- await p.evaluate(()=>window.__decisionProbe.error());const errorBefore=await get(p);await p.locator('#act button').click();await frames(p);
+ await p.evaluate(()=>window.__decisionProbe.error());const errorBefore=await get(p);await p.locator('#act button').click();
+ // QA-REPLAY-01 2b: the error prompt opens after the error card takes focus; キャンセル gives focus back to the card's h4.
+ await p.locator('#confirmation-dialog[open]').waitFor();assert.equal(await p.locator('#confirmation-title').textContent(),'不具合報告');await p.locator('#confirmation-cancel').click();await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await frames(p);
  const diagnostic=p.locator('[data-reader-error]').last();assert.match(await diagnostic.textContent(),/もう一度選択せず/);assert.equal(await diagnostic.locator('h4').evaluate(e=>e===document.activeElement),true,'error gets focus: '+await p.evaluate(()=>JSON.stringify({active:{tag:document.activeElement.tagName,id:document.activeElement.id,text:document.activeElement.textContent.slice(0,80)},header:document.querySelector('[data-reader-error] h4')?.outerHTML,summary:document.getElementById('decision-summary')?.outerHTML})));assert.deepEqual(await get(p),errorBefore,'UI error fixture preserves state and RNG');assert.equal(await p.locator('#act button').count(),1,'existing choice restoration retained; no new retry control');
  await c.close();checks.push({resultFixtures:6,errorFocus:'PASS',existingRecovery:'PASS'});
  }
@@ -159,6 +161,25 @@ try{
    assert.deepEqual(await get(p),before,'expansion is read-only');
    await p.evaluate(()=>document.querySelectorAll('[data-old-reading]').forEach(e=>e.remove()));
    checks.push({floatingArrow:{width,height,heading:'PASS',bottom:'PASS',keyboard:'PASS',collapsed:'PASS',stateRng:'PASS'}});
+  }
+  // 2.10.1: buttons in #log (the retirement share actions) are not choice options; the float avoids their whole box,
+  // not only their centers, so a side-by-side pair split by the float is not partly covered either.
+  for(const [width,height] of [[390,844],[320,568]]){
+   await p.setViewportSize({width,height});
+   await p.evaluate(()=>{document.getElementById('log').insertAdjacentHTML('beforeend','<div data-old-reading style="height:1800px">過去年度の記録</div><div data-old-reading class="share-image-actions"><button type="button" class="btn main" id="sh-save" data-log-probe>💾 保存／画像を共有</button><button type="button" class="btn" id="sh-dl" data-log-probe>端末へダウンロード</button></div><div data-old-reading style="height:1800px"></div>');});
+   await p.evaluate(()=>window.__decisionProbe.continuation('開幕前の投球プラン',24));await frames(p);
+   await p.evaluate(()=>{const r=[...document.querySelectorAll('[data-log-probe]')].at(-1).getBoundingClientRect();scrollBy(0,r.bottom-(innerHeight-20));});await frames(p);
+   await p.waitForFunction(()=>!document.getElementById('decision-jump').hidden);
+   const cover=await p.evaluate(()=>{const j=document.getElementById('decision-jump').getBoundingClientRect();return [...document.querySelectorAll('[data-log-probe]')].map(e=>{const r=e.getBoundingClientRect();return {overlap:r.left<j.right&&r.right>j.left&&r.top<j.bottom&&r.bottom>j.top,r:r.toJSON(),j:j.toJSON()};});});
+   assert.ok(cover.length===2&&cover.every(c=>c.r.bottom<=height&&c.r.top>=0),'log buttons are on screen '+JSON.stringify(cover));
+   // The real share-button ids pick up the 2.10.1 note-layout.css basis: side by side at 390 (the float's x lies between
+   // the two centers, so only the whole-box rule moves it), stacked one per row at 320.
+   const [a,d]=cover.map(c=>c.r),fx=cover[0].j.x+cover[0].j.width/2;
+   if(width===390)assert.ok(Math.abs(a.top-d.top)<1&&a.left+a.width/2<fx&&fx<d.left+d.width/2,'390: share pair shares a row and straddles the float '+JSON.stringify(cover));
+   else assert.ok(d.top>=a.bottom,'320: share pair stacks '+JSON.stringify(cover));
+   assert.equal(cover.some(c=>c.overlap),false,'float does not overlap visible #log buttons '+JSON.stringify({width,height,cover}));
+   await p.evaluate(()=>document.querySelectorAll('[data-old-reading]').forEach(e=>e.remove()));
+   checks.push({floatingArrowLogButtons:{width,height,overlap:'PASS'}});
   }
   await p.setViewportSize({width:390,height:844});
   await p.evaluate(()=>{document.getElementById('log').insertAdjacentHTML('beforeend','<div data-old-reading style="height:1800px">読む途中の旧年度</div>');scrollTo(0,30);});await frames(p);

@@ -90,7 +90,7 @@ try{
     let returnControl;
     for(const fault of ['none','before-sign','after-create','after-payment'])await h.test('C-'+width+'-'+fault,{width,source:'CPBL1',faultInjection:fault!=='none',fault},async e=>{
       await p.evaluate(()=>window.__stage10.fixture({org:'CPBL',level:'CPBL1',ability:54,salary:12000000}));await p.evaluate(()=>window.__stage10.returnOffer());await p.evaluate(()=>window.__stage10.remember());const before=await get(p);assert.match(before.choices,/NPB/);
-      if(fault!=='none')await p.evaluate(v=>window.__stage10.fault(v),fault);await p.locator('#act button').first().click();await settleJersey(p);const first=await get(p);
+      if(fault!=='none')await p.evaluate(v=>window.__stage10.fault(v),fault);await p.locator('#act button').first().click();if(fault!=='none')await h.dismissErrorPrompt(p);await settleJersey(p);const first=await get(p);
       if(fault!=='none'){assert.equal(first.state.year,before.state.year);await p.locator('#act button').first().click();}else await p.evaluate(()=>window.__stage10.oldClick());
       await settleJersey(p);const retry=await get(p);e.snapshots.push({before,first,retry});e.classification=fault==='none'?'Normal native return':'Fault injection: effective return completion latch risk';
       if(fault==='none'){assert.deepEqual(retry.state,first.state);assert.deepEqual(retry.rng,first.rng);}
@@ -109,7 +109,7 @@ try{
     });
     await h.test('G-repeat-render-'+width,{width,faultInjection:true},async e=>{
       await p.evaluate(()=>window.__stage10.fixture({org:'CPBL',level:'CPBL1',ability:54,salary:12000000}));await p.evaluate(()=>window.__stage10.returnOffer());
-      const attempts=[];for(let i=0;i<2;i++){await p.evaluate(()=>window.__stage10.fault('after-payment'));await p.locator('#act button').first().click();attempts.push(await get(p));}
+      const attempts=[];for(let i=0;i<2;i++){await p.evaluate(()=>window.__stage10.fault('after-payment'));await p.locator('#act button').first().click();await h.dismissErrorPrompt(p);attempts.push(await get(p));}
       assert.deepEqual(attempts[0].state,attempts[1].state);assert.deepEqual(attempts[0].rng,attempts[1].rng);
       await p.locator('#act button').first().click();const result=await get(p);assert.equal(result.state.year,2039);assert.equal(result.state.contractSequence,2);assert.equal(result.state.ct.contractId,attempts[0].state.ct.contractId);assert.deepEqual(money(result.state),money(attempts[0].state));e.snapshots.push({attempts,result});
     });

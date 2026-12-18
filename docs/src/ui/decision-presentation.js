@@ -128,6 +128,11 @@ export class DecisionPresentation {
     return bounds;
   }
   controls(){return [...this.act.querySelectorAll('button,.abrow[role="button"]')].filter(e=>!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&!e.hidden&&e.getClientRects().length);}
+  // Buttons in #log (e.g. the retirement share actions) are not choice options; the float avoids their whole box.
+  logControlRects(b){
+    const first=this.log.firstElementChild,v=first?this.visibleBounds(first):b;
+    return [...this.log.querySelectorAll('button')].filter(e=>!e.hidden&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).filter(r=>r.bottom>v.top&&r.top<v.bottom);
+  }
   lowestControl(){return this.controls().filter(node=>node.getBoundingClientRect().bottom>this.visibleBounds(node).bottom+1).sort((a,b)=>a.getBoundingClientRect().bottom-b.getBoundingClientRect().bottom).at(-1);}
   remaining(){
     if(!this.live()||this.view!=='home'||this.doc.getElementById('view-home').hidden)return false;
@@ -146,9 +151,11 @@ export class DecisionPresentation {
     const desired=Math.max(b.top,b.bottom-size-8),x=parseFloat(this.jump.style.left);
     // Prefer the nearest inter-button boundary when a dense choice fills the screen.
     // The circular control must leave native action centers available for activation.
-    const rects=this.controls().map(e=>e.getBoundingClientRect()),candidates=[desired];
+    const rects=this.controls().map(e=>e.getBoundingClientRect()),logRects=this.logControlRects(b),candidates=[desired];
     for(const r of rects)candidates.push(r.top-size/2-4,r.bottom-size/2+4);
-    const safe=y=>y>=b.top&&y+size<=b.bottom-8&&!rects.some(r=>Math.abs(x-(r.left+r.width/2))<size/2+2&&r.top+r.height/2>=y-2&&r.top+r.height/2<=y+size+2);
+    for(const r of logRects)candidates.push(r.top-size-4,r.bottom+4);
+    const safe=y=>y>=b.top&&y+size<=b.bottom-8&&!rects.some(r=>Math.abs(x-(r.left+r.width/2))<size/2+2&&r.top+r.height/2>=y-2&&r.top+r.height/2<=y+size+2)
+      &&!logRects.some(r=>r.left<x+size/2&&r.right>x-size/2&&r.top<y+size&&r.bottom>y);
     this.jump.style.top=(candidates.filter(safe).sort((a,c)=>Math.abs(a-desired)-Math.abs(c-desired))[0]??desired)+'px';
   }
   reveal(node,block='start'){
@@ -160,7 +167,14 @@ export class DecisionPresentation {
     }
     const r=node.getBoundingClientRect(),b=this.bounds(),delta=block==='start'?r.top-b.top-8:Math.max(0,r.bottom-b.bottom+8);
     this.win.scrollBy({top:delta,behavior:'instant'});
+    this.announceAligned(node);
   }
+  // Display only: tells the mobile board collapse (board-collapse.js) which content the game just aligned under the
+  // header, so a collapse caused by this scroll keeps it there.
+  announceAligned(node){try{this.win.dispatchEvent(new this.win.CustomEvent('yakyujinsei:content-aligned',{detail:{node}}));}catch(_){}}
+  // Display only: the saved home position was just restored. The mobile board collapse (board-collapse.js) puts the
+  // board back as it was when the position was saved, so the return alignment below measures the same header.
+  announceRestored(saved){try{this.win.dispatchEvent(new this.win.CustomEvent('yakyujinsei:scroll-restored',{detail:{page:[...saved.page],collapsed:saved.board}}));}catch(_){}}
   jumpForward(){
     if(!this.live())return;
     const b=this.bounds(),r=this.targetHeading.getBoundingClientRect();
@@ -179,17 +193,18 @@ export class DecisionPresentation {
     return this.current&&this.act.children.length?this.act.getBoundingClientRect().top>this.bounds().bottom:Boolean(this.readingHistory);
   }
   toggle(){if(!this.current)return;const opening=this.current.collapsed;if(!opening)this.current.actionScroll=this.act.scrollTop;this.current.collapsed=!this.current.collapsed;this.sync();if(opening)this.act.scrollTop=this.current.actionScroll||0;}
-  scrollState(){return {id:this.current?.id,page:[this.win.scrollX,this.win.scrollY],log:this.log.scrollTop,act:this.act.scrollTop,home:this.doc.getElementById('view-home').scrollTop,host:this.doc.getElementById('view-host').scrollTop};}
+  scrollState(){return {id:this.current?.id,page:[this.win.scrollX,this.win.scrollY],log:this.log.scrollTop,act:this.act.scrollTop,home:this.doc.getElementById('view-home').scrollTop,host:this.doc.getElementById('view-host').scrollTop,board:Boolean(this.doc.getElementById('board')?.classList.contains('is-collapsed'))};}
   navigate({stage,view,previous}){
     if(stage==='before')this.cancelSeasonScroll();
     if(stage==='before'&&previous==='home'&&view!=='home')this.homeScroll=this.scrollState();
     if(stage!=='after')return;
     this.view=view;this.returnButton.hidden=!this.live()||view==='home';
-    if(view==='home'&&this.current&&this.homeScroll?.id===this.current.id){
+    // Only when coming back from another view: tapping ホーム while on it keeps the page (and board) where they are.
+    if(view==='home'&&previous!=='home'&&this.current&&this.homeScroll?.id===this.current.id){
       const saved=this.homeScroll;
       this.log.scrollTop=saved.log;this.act.scrollTop=saved.act;this.doc.getElementById('view-host').scrollTop=saved.host;
       this.doc.getElementById('view-home').scrollTop=saved.home;
-      this.win.scrollTo(...saved.page);
+      this.win.scrollTo(...saved.page);this.announceRestored(saved);
     }
     this.scheduleJump();
   }
@@ -223,7 +238,7 @@ export class DecisionPresentation {
       const card=[...this.log.querySelectorAll('.card')].find(node=>!node.hidden&&!selected.before.has(node));
       const error=[...this.log.querySelectorAll('[data-reader-error]')].find(node=>!selected.before.has(node));
       const target=(error||card)?.querySelector('h4')||this.targetHeading;
-      this.win.requestAnimationFrame(()=>{if(this.view==='home'&&revision===this.scrollRevision&&this.latestSelection===selected&&target?.isConnected&&!this.doc.querySelector('dialog[open],.salary-detail-panel:not([hidden])')){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}});
+      this.win.requestAnimationFrame(()=>{if(this.view==='home'&&revision===this.scrollRevision&&this.latestSelection===selected&&target?.isConnected&&!this.doc.querySelector('dialog[open],.salary-detail-panel:not([hidden])')){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});this.announceAligned(target);}});
     });
   }
   decorateCard(node,{hasTitle,title}){

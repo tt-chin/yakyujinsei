@@ -27,11 +27,13 @@ let startNew=oldStart;
 startNew=once(startNew,'function startJapanese(){','  function startNew(){','name');
 startNew=once(startNew,'SEED=sv;','setSeed(sv);','set seed');
 startNew=once(startNew,"$('in-name').value,SEED,pos)","$('in-name').value,getSeed(),pos)",'name seed');
+// QA-REPLAY-01 phase 2a (tasks/QA_REPLAY_PLAN.md §9): record the start inputs / restart the sequence on resume; no S or RNG.
+startNew=once(startNew,"getSeed(),pos);","getSeed(),pos);startRecording({seed:getSeed(),pos,name:nm});",'record start inputs');
 startNew=once(startNew,'S={rngState:0};seedInit(SEED);S=newState(nm,pos);','setState({rngState:0});seedInit(getSeed());setState(newState(nm,pos));','state');
 startNew=once(startNew,'encodeURIComponent(SEED)','encodeURIComponent(getSeed())','url seed');
 startNew=once(startNew,ENTER+'card(','enter();const S=getState();card(','enter');
 let resume='  function resume(candidate,records=[]){'+oldReset+oldEnter+'}';
-resume=once(resume,'S=candidate;SEED=S.seed;','setState(candidate);setSeed(getState().seed);','resume state');
+resume=once(resume,'S=candidate;SEED=S.seed;','setState(candidate);setSeed(getState().seed);{const S=getState();resumeRecording({seed:S.seed,pos:S.pos,name:S.name,year:S.year});}','resume state');
 resume=once(resume,"$('log').replaceChildren();","restoreYearHistory(records);","restore persisted presentation before the annual first step");
 resume=once(resume,ENTER+'history.','enter();history.','resume enter');
 resume=once(resume,'encodeURIComponent(SEED)','encodeURIComponent(getSeed())','resume url seed');
@@ -48,7 +50,7 @@ export class CareerEntry {
   resume(candidate,records){this.#rules.resume(candidate,records);}
 }
 
-function careerEntryRules({getState,setState,getSeed,setSeed,careerSession,CareerSession,POSN,$,getNavigation,normalizeSeed,generateSeed,normalizePlayerName,seedInit,newState,escapeHTML,card,actClear,startYear,restoreYearHistory=()=>$('log').replaceChildren()}){
+function careerEntryRules({getState,setState,getSeed,setSeed,careerSession,CareerSession,POSN,$,getNavigation,normalizeSeed,generateSeed,normalizePlayerName,seedInit,newState,escapeHTML,card,actClear,startYear,restoreYearHistory=()=>$('log').replaceChildren(),startRecording=()=>{},resumeRecording=()=>{}}){
 `;
 assert.equal(module,HEADER+enter+'\n'+startNew+'\n'+resume+'\n  return {startNew,resume};\n}\n','module is the header plus the base bodies with the listed edits');
 

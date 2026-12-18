@@ -1,4 +1,5 @@
 import {formatAmateurResultLine} from '../docs/src/ui/amateur-result-format.js';
+import {expandBoard} from './support/board-collapse.mjs';
 import {baselinePredatesNpbRegistration,projectVerifiedNpbCareer} from './support/npb-registration-comparison.mjs';
 import {projectLegacyYearHistory} from './support/dom-snapshot.mjs';
 import {allocationComparisonHook} from './support/allocation-comparison.mjs';
@@ -109,7 +110,7 @@ try{
   await checkName('after-fill');
   await page.locator('[data-open-preferences]').first().click();
   await checkName('dialog-open');
-  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large'])for(const density of ['standard','compact']){
+  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large','xlarge'])for(const density of ['standard','compact']){
     for(const [key,value] of Object.entries({theme,fontSize,density})){await page.evaluate(stage=>window.__displayNameProbe.stage=stage,'change '+key+'='+value);await page.locator('[name="'+key+'"][value="'+value+'"]').check();await checkName('after '+key+'='+value);}combinations++;
     for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[560,800],[1280,800]]){
       await page.evaluate(stage=>window.__displayNameProbe.stage=stage,'resize '+width+'x'+height);await page.setViewportSize({width,height});await checkName('viewport '+width+'x'+height);const size=await fits(page);assert.ok(size.width<=width,`${theme}/${fontSize}/${density} overflow ${JSON.stringify(size)}`);assert.ok(size.dialog<=size.dialogClient+1,'dialog overflow');
@@ -118,6 +119,9 @@ try{
   }
   await page.locator('#preferences-close').click();await checkName('dialog-close');assert.equal(await page.locator('#in-name').inputValue(),'長い名前テスト');
   assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-open-preferences')),true);
+  // 2.13.0: closing a dialog takes its history entry back one task later; a reload started before that
+  // traversal completes is aborted (ERR_ABORTED), so wait until the entry is gone (no-op on older baselines).
+  await page.waitForFunction(()=>!history.state?.dialogHistory);
   await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'scoreboard');
   await page.locator('#btn-start').click();await openBoardAction(page,'board-preferences');
   await page.locator('#preferences-close').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.name),'theme');
@@ -142,7 +146,7 @@ try{
   await page.locator('#act .abrow[aria-disabled="false"]').first().focus();await page.keyboard.press('Enter');
   await page.waitForFunction(markup=>document.querySelector('#act').innerHTML!==markup,trainingMarkup,{timeout:5000}).catch(e=>{if(e.name!=='TimeoutError')throw e;});
   assert.notEqual(await page.locator('#act').evaluate(el=>el.innerHTML),trainingMarkup,'retained row listener works');
-  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large'])for(const density of ['standard','compact']){
+  for(const theme of THEME_IDS)for(const fontSize of ['small','medium','large','xlarge'])for(const density of ['standard','compact']){
     await openBoardAction(page,'board-preferences');await setPreferences(page,theme,fontSize,density);await page.keyboard.press('Escape');
     for(const [view,tabs] of [['home',[]],['player',['ability','traits']],['career',['stats','achievements','contract','yearly']]]){
       await page.locator(`[data-main-view="${view}"]`).click();
@@ -153,7 +157,7 @@ try{
         }
       }
     }
-    await page.locator('#salary-detail-trigger').click();await page.locator('#salary-detail-panel').waitFor({state:'visible'});
+    await expandBoard(page);await page.locator('#salary-detail-trigger').click();await page.locator('#salary-detail-panel').waitFor({state:'visible'});
     assert.ok((await fits(page)).width<=1280);await page.locator('#salary-detail-close').click();
   }
   await context.close();

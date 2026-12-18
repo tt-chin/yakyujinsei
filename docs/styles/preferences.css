@@ -1,6 +1,7 @@
 :root{--font-scale:1;--space-scale:1;--log-padding:14px;--card-padding-y:12px;--card-padding-x:14px;--card-gap:10px;--choice-gap:8px;--panel-scale:1;--nav-scale:1}
 :root[data-font-size="small"]{--font-scale:.90}
 :root[data-font-size="large"]{--font-scale:1.15}
+:root[data-font-size="xlarge"]{--font-scale:1.3}
 :root[data-density="compact"]{--space-scale:.75;--log-padding:9px;--card-padding-y:8px;--card-padding-x:10px;--card-gap:6px;--choice-gap:5px;--panel-scale:.8;--nav-scale:.85}
 /* Inline legacy text sizes are presentation only; leave engine source unchanged. */
 [style*="font-size:11px"]{font-size:var(--fs-xs)!important}

@@ -10,7 +10,14 @@ export function initializeDesktopOverview({documentRef,onOpenPlayer,onOpenCareer
   sidebar.setAttribute('aria-label','選手概要');
   const identity=documentRef.createElement('section'),stats=documentRef.createElement('div'),ability=documentRef.createElement('div'),contract=documentRef.createElement('section');
   identity.className='ui-panel';contract.id='desktop-career';
-  const contractBody=documentRef.createElement('div'),salarySlot=documentRef.createElement('div');salarySlot.className='ui-panel';contract.append(contractBody,salarySlot);
+  const contractBody=documentRef.createElement('div'),salarySlot=documentRef.createElement('div');salarySlot.className='ui-panel';
+  const sidebarSalary=documentRef.createElement('div'),sidebarSalVal=documentRef.createElement('b'),sidebarSalLabel=documentRef.createElement('span'),sidebarSalHint=documentRef.createElement('small');
+  sidebarSalary.className='bd-cell desktop-salary-trigger';sidebarSalary.setAttribute('role','button');sidebarSalary.tabIndex=0;sidebarSalary.setAttribute('aria-haspopup','dialog');
+  sidebarSalary.append(sidebarSalVal,sidebarSalLabel,sidebarSalHint);
+  const openSalary=()=>documentRef.getElementById('salary-detail-trigger')?.click();
+  sidebarSalary.addEventListener('click',openSalary);
+  sidebarSalary.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openSalary();}});
+  salarySlot.append(sidebarSalary);contract.append(contractBody,salarySlot);
   sidebar.append(identity,stats,ability,contract);
   documentRef.getElementById('game-body').prepend(sidebar);
   const media=win.matchMedia('(min-width: 1100px) and (min-height: 700px)');
@@ -19,9 +26,14 @@ export function initializeDesktopOverview({documentRef,onOpenPlayer,onOpenCareer
   const render=()=>{
     pending=false;
     const visible=media.matches&&board.style.display!=='none';sidebar.hidden=!visible;
-    const salary=documentRef.getElementById('salary-detail-trigger'),grid=documentRef.getElementById('bd-grid'),target=visible?salarySlot:grid;
-    if(salary.parentElement!==target){if(visible)target.append(salary);else grid.insertBefore(salary,documentRef.getElementById('bd-risk').parentElement);}
     if(!visible)return;
+    const salary=documentRef.getElementById('salary-detail-trigger');
+    if(salary){
+      sidebarSalVal.textContent=documentRef.getElementById('bd-sal')?.textContent||'';
+      sidebarSalLabel.textContent=salary.querySelector('span')?.textContent||'';
+      sidebarSalHint.textContent=salary.querySelector('small')?.textContent||'';
+      sidebarSalary.setAttribute('aria-label',salary.getAttribute('aria-label')||'');
+    }
     const player=onOpenPlayer(),career=onOpenCareer();
     const boardName=documentRef.getElementById('bd-name'),name=boardName.firstChild?.textContent||'',position=boardName.querySelector('small')?.textContent||player.ability.positionLabel,team=documentRef.getElementById('bd-team').textContent;
     const signature=JSON.stringify([player,career.contract,name,position,team]);if(signature===last)return;last=signature;

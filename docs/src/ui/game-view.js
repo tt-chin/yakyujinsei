@@ -3,6 +3,7 @@ import {AllocationPresentation} from './allocation-presentation.js';
 import {FaMarketPresentation} from './fa-market-presentation.js';
 import {CareerReview} from './career-review.js';
 import {YearHistory,rememberSalaryDetail} from './year-history.js';
+import {markImportantCards} from './event-important.js';
 // game.js の純DOM基本操作（物件導向化 第2期）。S と RNG に触れず、S に依存する処理は game.js から注入する。
 export class GameView {
   constructor({ byId, logTarget, decorateCard, onTraitShown, getDecision=()=>null, getYear=()=>null, getState=()=>null, getSeasonContext=()=>null, openSalaryDetail=()=>{}, readSalaryDetail=()=>null, reviewLabels={} }) {
@@ -27,13 +28,13 @@ export class GameView {
       node.replaceChildren();const name=document.createElement('h4');name.textContent=node.dataset.traitName;node.appendChild(name);
       delete node.dataset.traitResult;
     });
-    archive(this.byId('log'));
+    archive(this.byId('log'));markImportantCards(this.byId('log'));
     this.yearHistory?.updateCollapsedCards(archive);
   }
   card(cls,title,html){ const d=document.createElement('div'); d.className='card '+cls;
     const farewell=this.careerReview?.farewell(html,title)??html;if(farewell!==html)d.dataset.pitcherFarewell='';html=farewell;
     ({title,html}=this.decorateCard(d,title,html));
-    d.innerHTML=(title?`<h4>${title}</h4>`:'')+html; this.logTarget().appendChild(d);
+    d.innerHTML=(title?`<h4>${title}</h4>`:'')+html; markImportantCards(d); this.logTarget().appendChild(d);
     if(d.dataset.traitResult&&!d.dataset.traitResult.startsWith('removed:'))this.onTraitShown(d.dataset.traitResult);
     this.decisionUI?.decorateCard(d,{hasTitle:Boolean(title),title});
     this.careerReview?.card(d,title);
