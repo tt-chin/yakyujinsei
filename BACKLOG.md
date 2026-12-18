@@ -125,7 +125,7 @@
 
 依[品質工程提案](tasks/GAME_QUALITY_PROPOSAL.md)（PR #176，合併commit `5247468`）的code owner留言（2026-12-08：A、B、I；[2026-12-13](https://github.com/tt-chin/yakyujinsei/pull/176#issuecomment-7670252499)：C～H）登記。採用順序D → C；A第二階段與I-2的既定順序不變。E FEEL-JUICE-01、F UX-PACING-01、G OPS-FLAG-01保留（E於四套新主題完成後再評估；G因dev Preview已提供預發布環境，暫不立項），不登記為待辦。H OPS-TELEMETRY-01不採用，不列為待辦或保留項目。
 
-- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a已併入dev（PR #194，2.13.1）；2b已實作（2.14.0，[計畫§10-8](tasks/QA_REPLAY_PLAN.md)，[PR #197](https://github.com/tt-chin/yakyujinsei/pull/197)→dev；原疊在2a上，#194併入後改指dev；本機Quick 146 PASS；Full #419 `player-random-name-e2e` FAIL（原因未定，見計畫§10-8），調查中修正ResizeObserver通知誤顯示提示後，Full [#421](https://github.com/tt-chin/yakyujinsei/actions/runs/49119021638)（`9e91919`）PASS 181／181）；2c、2d未開始（提案A：選擇序列重現）。
+- [ ] **QA-REPLAY-01** — 第一階段`DONE`（PR #184併入dev）；第二階段：2a已併入dev（PR #194，2.13.1）；2b已併入dev（2.14.0，[計畫§10-8](tasks/QA_REPLAY_PLAN.md)，[PR #197](https://github.com/tt-chin/yakyujinsei/pull/197)於2026-12-14併入dev（`1d7ef02`）；原疊在2a上，#194併入後改指dev；本機Quick 146 PASS；Full #419 `player-random-name-e2e` FAIL（原因未定，見計畫§10-8），調查中修正ResizeObserver通知誤顯示提示後，Full [#421](https://github.com/tt-chin/yakyujinsei/actions/runs/49119021638)（`9e91919`）PASS 181／181；剩餘為Preview確認）；2c、2d未開始（提案A：選擇序列重現）。
   - code owner決定：先驗證重播，再接I-2。從開局重播需要完整選擇序列；若只保留當年序列，需搭配對應的年初存檔。確認重播後的遊戲狀態與RNG一致，再規劃中斷續玩。不具合報告預設不附玩家輸入的選手名，送出前讓玩家確認將附上的資料，維持不自動送出。
   - 完成條件（第一階段）：提出計畫經使用者核准；只在測試端記錄選擇序列並以正式引擎重播，固定seed的投手／野手生涯重播後`S`逐欄一致（含`rngState`），抽籤次數與順序不變；序列缺漏時明確回報無法重現。序列是否寫入存檔（R3）與錯誤擷取、回報附帶資料，依第一階段結果另案決定。
   - 第一階段計畫：[QA_REPLAY_PLAN](tasks/QA_REPLAY_PLAN.md)（2026-12-12，使用者核准，Q1～Q3採建議：只放手動Audit、第一階段只驗從開局重播、投手／野手各1條）。
