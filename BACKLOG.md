@@ -151,9 +151,10 @@
   - 完成條件：GitHub手動Full PASS與Preview確認。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 D。
 
-- [ ] **UX-TELEGRAPH-01** — `ADOPTED / NOT_PLANNED`（提案C：選項後果預告；採用順序第2，接在META-DAILY-01之後）。
+- [ ] **UX-TELEGRAPH-01** — `PLANNED`（提案C：選項後果預告；採用順序第2，接在META-DAILY-01之後；[實作計畫](tasks/UX_TELEGRAPH_PLAN.md)經使用者核准2026-12-18，分支`feat/ux-telegraph-01`，2.16.0／R2）。
   - code owner決定（2026-12-13）：採用；先盤點各選項實際影響的值並提出方案；範圍先限於出路選擇與入團／拒絕，不擴及練習、事件等所有選項。
-  - 完成條件：先提出盤點與實作計畫經核准，再實作。
+  - 盤點與計畫：入団按鈕顯示契約條件、ドラフト按鈕顯示指名確率（解析計算，不抽籤）、其他出路寫規則說明，不做表示設定開關；Full歷史比對以`data-telegraph`標記於雙邊移除預告（計畫§5）。
+  - 完成條件：依計畫實作；RNG前後比較一致、Quick PASS、GitHub手動Full PASS與Preview確認。
   - 依據：[提案](tasks/GAME_QUALITY_PROPOSAL.md) §3 C。
 
 ## 3. 文件與歷史索引
