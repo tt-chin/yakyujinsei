@@ -307,3 +307,43 @@
 - **調查中發現並修正的缺陷**：Chromium 的 `ResizeObserver loop completed with undelivered notifications.` 以沒有 error 物件的 window `error` 事件通知，2b 因此誤顯示「不具合報告」提示（本機瀏覽器實測；dev 不顯示；Playwright `pageerror` 抓不到，既有測試未發現）。修正：`error` 事件沒有 error 物件且訊息以 `ResizeObserver loop` 開頭時忽略，不算用掉一次提示；`CURRENT_SPEC` 2.14.0 節補一句。單元 5 情境、`error-capture-e2e` 於頁面實際產生 ResizeObserver loop（43 斷言 PASS）；負向控制 3 項（移除過濾、放寬為所有無 error 物件、拿掉 error 物件條件）皆在預期斷言 FAIL；`bug-report-e2e`、`ui-redesign-decision-e2e`、stage6／stage7 PASS；Quick 146 PASS／0 FAIL；reviewer 無發現。
 - **Full #421（`9e91919`，[run 49119021638](https://github.com/tt-chin/yakyujinsei/actions/runs/49119021638)，使用者指示由開發端觸發）：PASS**，`{"status":"PASS","expected":181,"acceptedPass":181}`；batch 5 的 `player-random-name-e2e` PASS。#419 的 FAIL 原因仍未定，記錄保留；再次 FAIL 時依上述方式調查。其後只追加本記錄與 BACKLOG（文件），不影響 Full 受測內容，未重跑。
 - **未完成**：Preview 確認。
+
+## 11. 第二階段 2d 細部計畫：選擇序列寫入年初存檔（2026-12-19，已核准）
+
+**使用者已核准本節與 11-5 的 Q1～Q5（2026-12-19，對話中，皆採建議；Q4 其後改為 (b)）。** 範圍依 §8-4 的 2d：年初存檔時一併保存到該年初為止的完整選擇序列，從存檔繼續時接續同一份序列。I-2（年中寫入、重開時重播）另提計畫。位置以 `feat/ux-telegraph-01` `df9d464`（2.16.0）讀碼為準。
+
+**11-1. 讀碼事實**
+
+- 存檔：IndexedDB `yakyujinsei-career`／`career` store 的 `autosave` 一格，`{revision,save,seal}`（HMAC）；新存檔為 envelope v3（`year-start-v3-history-auth`），v2 仍可讀，沒有 v4（`engine/browser-save-codec.js:9-10,57-59,109-112`、`browser-save-store.js`、`browser-save-auth.js`）。
+- 上限 `SAVE_LIMITS`：2 MiB、深度 32、單一陣列 1024、節點 131072；超過時拒絕並保留舊存檔（`browser-save-codec.js:8`、`browser-save-controller.js` `capture`）。
+- 寫入只在 `startReadyYear` 的 `capture(S)`（`engine/year-flow.js:58-66`）：在 `stepQ` 設定後、`nextStep()` 前同步建 envelope，此時記錄器的步驟正好停在年初。`game.js:314` 接線。
+- 記錄器 `engine/choice-recorder.js`：`resume()` 一律開新的空序列（`from:{kind:'SAVE',year}`）；產品內沒有讀 `snapshot()` 的地方。`career-entry.js:15` 的 `resume` 呼叫 `resumeRecording({seed,pos,name,year})`。
+- 規格：`CURRENT_SPEC.md:48`（「2.13.1 選択の記録」節）寫「セーブデータからの再開時は再開年度から新しい記録を始める」「記録はメモリだけに保持し、年度セーブ…には含めない」，2d 改這兩句（不具合報告、共有 URL 仍不附）。`CURRENT_SPEC.md:1094-1096`（「ブラウザー保存の開発終了」）的「第三期の操作途中再開はCANCELLED」屬 I-2，需使用者明示撤銷，本階段不改。
+- 規模：生涯 448～532 步（§9-5 實測），精簡字串約 2～3 KB；配點列每點一步，連續 Undo／重設時陣列形式可能超過 1024。
+
+**11-2. 設計**
+
+- envelope v4（`compatibilityId` `year-start-v4-choices-auth`）：v3 欄位加 `choiceSequence`，值為 `{format,schemaVersion:2,gameVersion,start,from,steps,invalid?}` 或 `null`；`steps` 存成以空白分隔的單一字串。
+- `createSaveEnvelope` 一律寫 v4；v2／v3 照常讀，序列視為 `null`（從年初開新序列，與現行相同）。
+- 驗證：format／schema、每個 token 符合 `CHOICE_STEP`、`start.seed`／`pos`／`name` 與 `state` 一致；不一致時依 Q3 處理。
+- 記錄器新增 `restore(sequence)`：保留原 `from`／`start`，其後的步驟接續；`career-entry.resume` 傳入 `choiceSequence`。
+- `controller.capture(state, readYearHistory, readChoices)` 在建 envelope 時同步取 `snapshot()`。
+- 舊版程式讀到 v4 為 `SAVE_INCOMPATIBLE`（既有訊息、資料保留）；正式站只往前升版，列為已知限制。
+
+**11-3. 分類與版本**：R3（永続状態、存檔格式），MINOR 2.17.0。
+
+**11-4. 驗證**
+
+- 單元：codec 的 v4 接受與拒絕（每種竄改各一）、v2／v3 仍可讀、序列超大時以 `SAVE_SIZE` 拒絕；controller 取 snapshot 的時機；`choice-recorder.test` 的 `restore`。
+- E2E：`browser-save-runtime-e2e` 補「玩 N 年後重新整理再繼續，序列仍為 `from:START` 且步數連續」；`qa-replay-e2e` 補「中途重新整理過的生涯，從開局重播產品序列後最終 `S` 一致」。
+- 狀態／RNG 前後比較：`qa-replay-e2e` 3 案例的 rngCalls／rngState 一致；S digest 以 VERSION 暫時改回 2.16.0 比較。
+- 連帶修改（先列，實作時確認）：`browser-save-codec`、`browser-save-controller`、`browser-save-routes-e2e`（寫死 v2／v3，Full）、`home-year-history-e2e`（Full）、`choice-recorder.test`、`career-entry.test`。push 前逐支單獨執行相關 Full 專用入口；Quick 本機；Full 由使用者在 GitHub 手動執行。
+- 文件：CURRENT_SPEC（`:48` 兩句、「年度保存の技術契約」`:1103` 改為 v4）、CHANGELOG、RELEASE_NOTES、本計畫實作記錄、BACKLOG。
+
+**11-5. 決定（使用者，2026-12-19，皆採建議）**
+
+- Q1 範圍：(a) 2d 只做年初存檔，I-2 另提計畫；(b) 2d 與 I-2 同一個 PR。
+- Q2 `steps` 編碼：(a) 以空白分隔的單一字串，避開陣列 1024 上限；(b) 陣列（超過 1024 時存檔失敗）。
+- Q3 序列驗證失敗：(a) 只丟掉序列、照常讀存檔並 `console.warn`；(b) 整份存檔以 `SAVE_SEQUENCE` 拒絕。
+- Q4 分支：(a) 等 PR #200 併入 dev 後從 dev 開分支；(b) 疊在 `feat/ux-telegraph-01` 上。**變更（使用者，2026-12-19）**：改採 (b)，從 `df9d464` 開 `feat/qa-replay-2d`；PR base 暫指 `feat/ux-telegraph-01`，#200 併 dev 後改指 dev。
+- Q5 跨版本：(a) 只記開局的 `gameVersion`，重播限同版本，列為已知限制；(b) 每次存檔追加版本切換點。
