@@ -16,7 +16,13 @@ const QA_REPLAY_2A=[
   ['new JerseyFlow({getState:()=>S,recordInput:step=>choiceRecorder.record(step),quietInput:action=>choiceRecorder.quiet(action),','new JerseyFlow({getState:()=>S,'],
   ['new CareerEntry({getState:()=>S,startRecording:start=>choiceRecorder.start(start),resumeRecording:from=>choiceRecorder.resume(from),','new CareerEntry({getState:()=>S,'],
 ];
-const game=QA_REPLAY_2A.reduce((text,[from,to])=>{assert.equal(text.split(from).length,2,'approved QA-REPLAY 2a edit once: '+from.slice(0,40));return text.replace(from,()=>to);},read('docs/src/engine/game.js'));assert.equal(game.split(getter).length,2);assert.equal(game.replace(getter,''),old('docs/src/engine/game.js'),'only pure context getter (and the approved QA-REPLAY 2a wiring) added to game');
+// QA-REPLAY-01 phase 2d (tasks/QA_REPLAY_PLAN.md §11, user approval 2026-12-19): the year-start save reads the choice
+// sequence, and the restore hands the saved one to careerEntry.resume.
+const QA_REPLAY_2D=[
+  ['gameView.captureYearHistory(state.year),()=>choiceRecorder.snapshot())','gameView.captureYearHistory(state.year))'],
+  ['careerEntry.resume(candidate,envelope.yearHistory??[],envelope.choiceSequence??null);','careerEntry.resume(candidate,envelope.yearHistory??[]);'],
+];
+const game=[...QA_REPLAY_2A,...QA_REPLAY_2D].reduce((text,[from,to])=>{assert.equal(text.split(from).length,2,'approved QA-REPLAY edit once: '+from.slice(0,40));return text.replace(from,()=>to);},read('docs/src/engine/game.js'));assert.equal(game.split(getter).length,2);assert.equal(game.replace(getter,''),old('docs/src/engine/game.js'),'only pure context getter (and the approved QA-REPLAY 2a/2d wiring) added to game');
 for(const file of ['.github/workflows/publish-site.yml','docs/src/engine/initial-state.js'])assert.equal(read(file),old(file),'existing publishing and game state unchanged');
 const routes=JSON.parse(read('docs/_routes.json'));assert.deepEqual(routes,{version:1,include:['/api/bug-reports','/api/bug-reports/*'],exclude:[]});
 const client=read('docs/src/ui/bug-report.js');assert.doesNotMatch(client,/localStorage|sessionStorage|location\.|Math\.random|\.screenName/);assert.match(client,/reply|receipt/);

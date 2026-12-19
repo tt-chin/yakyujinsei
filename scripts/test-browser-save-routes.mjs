@@ -136,7 +136,11 @@ try{for(const [seed,pos,fixture]of historyRun?[['q77bi1jx','IF',null],['jp3-infi
    const {BrowserSaveStore}=await import('/src/engine/browser-save-store.js');
    const store=new BrowserSaveStore();try{return (await store.read()).save;}finally{store.close();}
   });
-  assert.equal(upgraded.schemaVersion,3);
+  // QA-REPLAY-01 phase 2d (tasks/QA_REPLAY_PLAN.md §11): the current build writes v4; the v2 save had no choice sequence, so
+  // the one saved now starts at the loaded year.
+  assert.equal(upgraded.schemaVersion,4);
+  assert.deepEqual(upgraded.choiceSequence.from,{kind:'SAVE',year:expected.state.year});
+  assert.ok(upgraded.choiceSequence.steps.split(' ').length>3,'the played year is in the saved sequence');
   assert.equal(upgraded.gameVersion,VERSION);
   assert.equal(upgraded.state.birthHighSchool.createdVersion,'2.1.0');
   assert.deepEqual(upgraded.yearHistory.map(entry=>entry.year),[expected.state.year]);
