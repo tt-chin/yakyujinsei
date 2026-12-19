@@ -306,7 +306,7 @@
   - 再次 FAIL 時：在 CI 上記錄按鈕的 keydown／keyup／click 與焦點，再調查。
 - **調查中發現並修正的缺陷**：Chromium 的 `ResizeObserver loop completed with undelivered notifications.` 以沒有 error 物件的 window `error` 事件通知，2b 因此誤顯示「不具合報告」提示（本機瀏覽器實測；dev 不顯示；Playwright `pageerror` 抓不到，既有測試未發現）。修正：`error` 事件沒有 error 物件且訊息以 `ResizeObserver loop` 開頭時忽略，不算用掉一次提示；`CURRENT_SPEC` 2.14.0 節補一句。單元 5 情境、`error-capture-e2e` 於頁面實際產生 ResizeObserver loop（43 斷言 PASS）；負向控制 3 項（移除過濾、放寬為所有無 error 物件、拿掉 error 物件條件）皆在預期斷言 FAIL；`bug-report-e2e`、`ui-redesign-decision-e2e`、stage6／stage7 PASS；Quick 146 PASS／0 FAIL；reviewer 無發現。
 - **Full #421（`9e91919`，[run 49119021638](https://github.com/tt-chin/yakyujinsei/actions/runs/49119021638)，使用者指示由開發端觸發）：PASS**，`{"status":"PASS","expected":181,"acceptedPass":181}`；batch 5 的 `player-random-name-e2e` PASS。#419 的 FAIL 原因仍未定，記錄保留；再次 FAIL 時依上述方式調查。其後只追加本記錄與 BACKLOG（文件），不影響 Full 受測內容，未重跑。
-- **未完成**：Preview 確認。
+- **Preview 確認**：2a、2b 的 dev Preview 已確認（使用者回報，2026-12-19），已隨 PR #199 上線。
 
 ## 11. 第二階段 2d 細部計畫：選擇序列寫入年初存檔（2026-12-19，已核准）
 
@@ -362,4 +362,5 @@
   - 狀態／RNG 前後比較（VERSION 仍為 2.16.0 時，與 `db8e116`）：`qa-replay-e2e` 3 案例的步數（532／448／452）、RNG 呼叫數（1,061／684／684）、`rngState`、最終 S digest 全部一致。
   - Quick（2.16.0 時）149 PASS／0 FAIL；Full 專用入口個別執行 PASS：`home-year-history-e2e`、`browser-save-routes-e2e`、`event-fix-e2e`、`player-random-name-e2e`、`jersey-e2e`、`trait-display-e2e`；audit `qa-fuzz-e2e`（8 條）PASS。
   - 負向控制皆 FAIL：codec／recorder 12 項（11 項 `ERR_ASSERTION`；steps 存成陣列時由 `SAVE_ARRAY_SIZE` 擋下）、接線 8 項（含 `game.js` 未核准修改）、E2E 4 項（含 year-history 期待 v99 的正向控制；記錄器忽略存檔序列時 reload 案例為 `REPLAY_SEQUENCE_INVALID {"reason":"from"}`）。
-- **未完成**：升版後的 Quick、reviewer、GitHub 手動 Full（R3，使用者執行）、Preview 確認；I-2 另提計畫。
+- **升版後（2.17.0）**：Quick 149 PASS／0 FAIL／0 SKIP／0 BLOCKED（本機）。reviewer：無 critical／high／medium；low 3 項中，controller 註解（只有年度履歴 reader 時為 v3、都沒有時為 v2）與 CHANGELOG 第一點（再開的生涯只保存再開年度以後的記錄）已修正，`from.year` 未檢查生涯開始年度的下限不修改（只有封印過的存檔能帶入，產品不會寫出）。實作 commit `32c00b0`。
+- **未完成**：GitHub 手動 Full（R3，使用者執行）、Preview 確認；I-2 另提計畫。
