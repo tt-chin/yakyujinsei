@@ -34,6 +34,9 @@ startNew=once(startNew,'encodeURIComponent(SEED)','encodeURIComponent(getSeed())
 startNew=once(startNew,ENTER+'card(','enter();const S=getState();card(','enter');
 let resume='  function resume(candidate,records=[]){'+oldReset+oldEnter+'}';
 resume=once(resume,'S=candidate;SEED=S.seed;','setState(candidate);setSeed(getState().seed);{const S=getState();resumeRecording({seed:S.seed,pos:S.pos,name:S.name,year:S.year});}','resume state');
+// QA-REPLAY-01 phase 2d (tasks/QA_REPLAY_PLAN.md §11): the saved choice sequence goes to the recorder with the resume inputs.
+resume=once(resume,'  function resume(candidate,records=[]){','  function resume(candidate,records=[],choiceSequence=null){','2d saved sequence parameter');
+resume=once(resume,'year:S.year});}','year:S.year,saved:choiceSequence});}','2d saved sequence to the recorder');
 resume=once(resume,"$('log').replaceChildren();","restoreYearHistory(records);","restore persisted presentation before the annual first step");
 resume=once(resume,ENTER+'history.','enter();history.','resume enter');
 resume=once(resume,'encodeURIComponent(SEED)','encodeURIComponent(getSeed())','resume url seed');
@@ -47,7 +50,7 @@ export class CareerEntry {
   #rules;
   constructor(deps){this.#rules=careerEntryRules(deps);}
   startNew(){this.#rules.startNew();}
-  resume(candidate,records){this.#rules.resume(candidate,records);}
+  resume(candidate,records,choiceSequence){this.#rules.resume(candidate,records,choiceSequence);}
 }
 
 function careerEntryRules({getState,setState,getSeed,setSeed,careerSession,CareerSession,POSN,$,getNavigation,normalizeSeed,generateSeed,normalizePlayerName,seedInit,newState,escapeHTML,card,actClear,startYear,restoreYearHistory=()=>$('log').replaceChildren(),startRecording=()=>{},resumeRecording=()=>{}}){
@@ -150,6 +153,25 @@ for(const [from,to,c] of [
   assert.notEqual(JSON.stringify(run('new',c,Mutated)),JSON.stringify(run('old',c)),'mutation is caught: '+from.slice(0,40));
 }
 console.log(`career-entry.test: ${compared} old/new cases equal`);
+
+// Phase 2d: resume hands the saved sequence (null when the save has none) to the recorder with the restored inputs,
+// before the first step of the year starts.
+{
+  const calls=[];let state=null;const prior=Object.getOwnPropertyDescriptor(globalThis,'history');
+  Object.defineProperty(globalThis,'history',{value:{replaceState:()=>calls.push('replaceState')},configurable:true,writable:true});
+  try{
+    const entry=new CareerEntry({getState:()=>state,setState:s=>{state=s;},getSeed:()=>state.seed,setSeed:()=>{},careerSession:{choiceGeneration:0},CareerSession,POSN,
+      $:()=>({style:{}}),getNavigation:()=>({reset(){},show(){}}),actClear:()=>{},startYear:()=>calls.push('startYear'),restoreYearHistory:()=>{},
+      resumeRecording:inputs=>calls.push(inputs)});
+    const saved={steps:'c0 a'},candidate={seed:'saved005',pos:'IF',name:'再開',year:2030};
+    entry.resume(candidate,[],saved);
+    assert.deepEqual(calls,[{seed:'saved005',pos:'IF',name:'再開',year:2030,saved},'replaceState','startYear']);
+    assert.equal(calls[0].saved,saved,'the saved sequence is passed as read');
+    calls.length=0;entry.resume(candidate,[]);
+    assert.deepEqual(calls[0],{seed:'saved005',pos:'IF',name:'再開',year:2030,saved:null},'no sequence: null');
+  }finally{if(prior)Object.defineProperty(globalThis,'history',prior);else delete globalThis.history;}
+  console.log('PASS 2d: resume passes the saved choice sequence to the recorder before the year starts');
+}
 
 // Blank-name data and entropy are independent of the career seed/RNG.
 const {PLAYER_FAMILY_NAMES,PLAYER_GIVEN_NAMES,randomNameIndex,generatePlayerName}=await import('../docs/src/data/player-names.js');

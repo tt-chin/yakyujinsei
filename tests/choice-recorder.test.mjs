@@ -3,7 +3,7 @@
 // and never touches S or the RNG (it receives neither). Career-length replay of the record is qa-replay-e2e (audit).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {ChoiceRecorder, CHOICE_STEP, CHOICE_SEQUENCE_FORMAT, CHOICE_SEQUENCE_SCHEMA} from '../docs/src/engine/choice-recorder.js';
+import {ChoiceRecorder, CHOICE_STEP, CHOICE_SEQUENCE_FORMAT, CHOICE_SEQUENCE_SCHEMA, encodeChoiceSequence, decodeChoiceSequence} from '../docs/src/engine/choice-recorder.js';
 
 const source = readFileSync(new URL('../docs/src/engine/choice-recorder.js', import.meta.url), 'utf8');
 assert.ok(!/\bimport\b|\bS\b|\bR\(|careerRng|document|window|localStorage|indexedDB/.test(source.replace(/^\/\/.*$/gm, '')), 'pure data module');
@@ -40,5 +40,77 @@ assert.deepEqual(recorder.snapshot(), {format: CHOICE_SEQUENCE_FORMAT, schemaVer
 recorder.start({seed: 's3', pos: 'C', name: '強肩剛'});
 assert.deepEqual(recorder.snapshot().steps, [], 'start clears the previous career');
 assert.equal(recorder.snapshot().invalid, undefined);
+
+// Phase 2d (tasks/QA_REPLAY_PLAN.md §11): the year-start save keeps the steps as one string; a continued career goes on
+// with the saved sequence, and a sequence that cannot continue it is dropped with a reason (Q3) instead of throwing.
+{
+  const career = {seed: 's4', pos: 'OF', name: '外野守', year: 2033};
+  const playing = new ChoiceRecorder({gameVersion: '9.9.9'});
+  playing.start(career);
+  for (const step of ['c2', 'r:spd', 'a', 'j07']) playing.record(step);
+  const snapshot = playing.snapshot();
+  const saved = encodeChoiceSequence(snapshot);
+  assert.deepEqual(saved, {...snapshot, steps: 'c2 r:spd a j07'});
+  assert.deepEqual(snapshot.steps, ['c2', 'r:spd', 'a', 'j07'], 'encoding leaves the snapshot alone');
+  assert.equal(encodeChoiceSequence(null), null);
+  const savedCopy = JSON.parse(JSON.stringify(saved));
+  const decoded = decodeChoiceSequence(saved, career);
+  assert.deepEqual(decoded, {sequence: snapshot, reason: null});
+  assert.deepEqual(saved, savedCopy, 'decoding leaves the saved data alone');
+  decoded.sequence.start.name = 'x'; decoded.sequence.from.kind = 'x';
+  assert.deepEqual(saved, savedCopy, 'decoded nested data is a copy');
+
+  const continued = new ChoiceRecorder({gameVersion: '10.0.0'});
+  assert.equal(continued.resume({...career, saved}), null, 'no drop reason');
+  continued.record('c1');
+  assert.deepEqual(continued.snapshot(), {...snapshot, steps: [...snapshot.steps, 'c1']},
+    'the saved sequence goes on: same start, from and recorded gameVersion (Q5)');
+  assert.deepEqual(saved, savedCopy, 'resume leaves the saved data alone');
+  const later = structuredClone(saved);continued.resume({...career, saved: later});later.start.name = 'x';later.steps = 'c9';
+  assert.deepEqual(continued.snapshot(), snapshot, 'resume keeps its own copy');
+
+  const warnings = [], warn = console.warn;console.warn = (...args) => warnings.push(args);
+  try {
+    assert.equal(continued.resume({...career, saved: {...saved, steps: 'c2 bogus'}}), 'CHOICE_SEQUENCE_STEP');
+    assert.deepEqual(continued.snapshot(), {format: CHOICE_SEQUENCE_FORMAT, schemaVersion: 2, gameVersion: '10.0.0',
+      start: {seed: 's4', pos: 'OF', name: '外野守'}, from: {kind: 'SAVE', year: 2033}, steps: []}, 'a dropped sequence starts anew at the save year');
+    assert.deepEqual(warnings, [['CHOICE_SEQUENCE_DROPPED', 'CHOICE_SEQUENCE_STEP']]);
+    assert.equal(continued.resume({...career, saved: null}), null);
+    assert.deepEqual(continued.snapshot().from, {kind: 'SAVE', year: 2033}, 'v2/v3 save: new sequence');
+    assert.equal(warnings.length, 1, 'no sequence is not warned');
+  } finally { console.warn = warn; }
+
+  assert.deepEqual(decodeChoiceSequence(null, career), {sequence: null, reason: null}, 'no sequence is not a fault');
+  assert.deepEqual(decodeChoiceSequence({...saved, steps: ''}, career).sequence.steps, []);
+  assert.equal(decodeChoiceSequence({...saved, invalid: true}, career).sequence.invalid, true, 'an unusable mark is kept');
+  const fromSave = {...saved, from: {kind: 'SAVE', year: 2031}};
+  assert.deepEqual(decodeChoiceSequence(fromSave, career).sequence.from, {kind: 'SAVE', year: 2031});
+  assert.equal(decodeChoiceSequence({...saved, from: {kind: 'SAVE', year: 2033}}, career).reason, null);
+
+  const drops = [
+    ['CHOICE_SEQUENCE_SHAPE', {...saved, format: 'other'}],
+    ['CHOICE_SEQUENCE_SHAPE', {...saved, schemaVersion: 1}],
+    ['CHOICE_SEQUENCE_SHAPE', {...saved, gameVersion: '2.17'}],
+    ['CHOICE_SEQUENCE_SHAPE', {...saved, extra: 1}],
+    ['CHOICE_SEQUENCE_SHAPE', {...saved, invalid: false}],
+    ['CHOICE_SEQUENCE_SHAPE', {...saved, steps: ['c2']}],
+    ['CHOICE_SEQUENCE_SHAPE', (({from, ...rest}) => rest)(saved)],
+    ['CHOICE_SEQUENCE_SHAPE', [saved]],
+    ['CHOICE_SEQUENCE_SHAPE', 'c2 a'],
+    ['CHOICE_SEQUENCE_START', {...saved, start: {...saved.start, seed: 's5'}}],
+    ['CHOICE_SEQUENCE_START', {...saved, start: {...saved.start, pos: 'P'}}],
+    ['CHOICE_SEQUENCE_START', {...saved, start: {...saved.start, name: '別人'}}],
+    ['CHOICE_SEQUENCE_START', {...saved, start: {...saved.start, extra: 1}}],
+    ['CHOICE_SEQUENCE_FROM', {...saved, from: {kind: 'SAVE'}}],
+    ['CHOICE_SEQUENCE_FROM', {...saved, from: {kind: 'SAVE', year: 2034}}],
+    ['CHOICE_SEQUENCE_FROM', {...saved, from: {kind: 'SAVE', year: 0}}],
+    ['CHOICE_SEQUENCE_FROM', {...saved, from: {kind: 'START', year: 2031}}],
+    ['CHOICE_SEQUENCE_FROM', {...saved, from: {kind: 'OTHER'}}],
+    ['CHOICE_SEQUENCE_STEP', {...saved, steps: 'c2  a'}],
+    ['CHOICE_SEQUENCE_STEP', {...saved, steps: 'c2 bogus'}],
+    ['CHOICE_SEQUENCE_STEP', {...saved, steps: ' c2'}],
+  ];
+  for (const [reason, value] of drops) assert.deepEqual(decodeChoiceSequence(value, career), {sequence: null, reason}, reason + ' ' + JSON.stringify(value).slice(0, 80));
+}
 
 console.log('choice-recorder.test PASS');

@@ -7,6 +7,7 @@
 // callers keep passing through game.js; the implementation is runDraftRule.
 import { acceptDraftSelection, declineDraftSelection, draftSigningTerms, isDraftFallbackResult } from './draft-signing-policy.js';
 import { NPB_BONUS_RANGES, createSigningBonusTerms } from './signing-bonus-policy.js';
+import { draftOdds } from './draft-odds-policy.js';
 import { schoolCompetitionBonus } from './school-policy.js';
 import { TRAIT_TEXT, highSchoolChampionCount } from './trait-policy.js';
 import { beginEventSeason, consumeEventSeason } from './event-state-policy.js';
@@ -27,23 +28,31 @@ export class AmateurCareer {
 }
 
 function amateurCareerRules({getState,DATA,LV,ovr,fmtMoney,salaryFor,listByOrg,teamRec,signTo,choose,card,traitCard,displayTrait,setSchool,setAmateur,runDraft,pickRecord,escapeHTML,salaryDecisionLink,bindLatestSalaryDetailLink,reportFlowOutcome,nextStep,maybeIntl,recordIndependentSalaryEvaluation,rng:{R,ri}}){
+  /* UX-TELEGRAPH-01: hints under the path and draft buttons. They only read values already decided before the buttons
+     render (no RNG, no state writes). data-telegraph lets the historical comparisons drop them on both sides
+     (tests/support/telegraph-projection.mjs). */
+  const telegraph=text=>`<span data-telegraph>${text}</span>`;
+  const draftHint=()=>telegraph(`指名確率 ${draftOdds({overall:ovr(),age:getState().age})}%（育成指名を含む）`);
+  const CORP_SALARY='企業給与420万円〜900万円（能力次第）',IND_SALARY='年俸は毎年の評価で決定';
+  const UNIVERSITY_HINT=telegraph('大学で4年間プレー｜卒業時に再びドラフトへ'),CORP_HINT=telegraph(CORP_SALARY+'｜3年目終了後からドラフト再挑戦可'),CORP_STAY_HINT=telegraph(CORP_SALARY),IND_HINT=telegraph(IND_SALARY+'｜毎年ドラフト再挑戦可'),IND_STAY_HINT=telegraph(IND_SALARY);
+  const signingHint=(type,round,bonus)=>{const terms=draftSigningTerms(type,round),pay=createSigningBonusTerms({route:'NPB_DRAFT',draftType:type,bonus});return telegraph(`${LV[terms.level].n}契約｜${type==='DEVELOPMENT'?'育成支度金'+fmtMoney(pay.developmentStipend):'契約金'+fmtMoney(pay.signingBonus)}｜新人年俸${fmtMoney(terms.rookieSalary)}`);};
   function setSchoolRule(kind){const S=getState();const a=kind==='U'?DATA.universities:DATA.highSchools,r=pickRecord(a);S.schoolId=r.schoolId;S.schoolTier=r.tier;S.team=r.name;S.lv=kind;S.org='AMATEUR';}
   function setAmateurRule(stage){const S=getState();S.stage=stage;S.stageYr=0;S.lv=stage;S.org=stage;S.orgTeamId=pickRecord(listByOrg(stage)).teamId;S.team=teamRec(S.orgTeamId).name;if(stage==='CORP')S.corpYears=0;else S.indYears=0;}
   function enterDraftPath(from){runDraft(false,result=>{if(result==='signed'){reportFlowOutcome({kind:'AMATEUR_DRAFTED'});return;}if(isDraftFallbackResult(result)){draftFallback(from);return;}throw new Error('UNKNOWN_DRAFT_RESULT:'+result);});}
-  function draftFallback(from){const opts=[];if(from==='HS')opts.push({t:'大学へ進学',main:true,f:()=>{const S=getState();S.stage='U';S.stageYr=0;setSchool('U');reportFlowOutcome({kind:'AMATEUR_ENTER_UNIVERSITY'});}});opts.push({t:'社会人野球へ',f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},{t:'独立リーグへ',f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}},{t:'野球をやめる',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'ドラフト指名漏れを機に現役を退いた。'})});choose('指名漏れ、その後',opts);}
+  function draftFallback(from){const opts=[];if(from==='HS')opts.push({t:'大学へ進学',main:true,s:UNIVERSITY_HINT,f:()=>{const S=getState();S.stage='U';S.stageYr=0;setSchool('U');reportFlowOutcome({kind:'AMATEUR_ENTER_UNIVERSITY'});}});opts.push({t:'社会人野球へ',s:CORP_HINT,f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},{t:'独立リーグへ',s:IND_HINT,f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}},{t:'野球をやめる',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'ドラフト指名漏れを機に現役を退いた。'})});choose('指名漏れ、その後',opts);}
   function runDraftRule(fromSchool,cb){const S=getState();const o=ovr(),score=o+Math.max(0,22-S.age)*2+ri(-4,4);let rd=0,type='ROSTER';if(score>=60)rd=1;else if(score>=55)rd=2;else if(score>=50)rd=3;else if(score>=46)rd=4;else if(score>=42)rd=ri(5,6);else if(score>=37){rd=ri(1,3);type='DEVELOPMENT';}
     if(!rd){card('bad','NPBドラフト指名漏れ',`最後まで名前は呼ばれなかった（総合${o}）。`);cb('fail');return;}
     const rec=pickRecord(listByOrg('NPB')),bonus=type==='DEVELOPMENT'?(ri(200,500),0):ri(...NPB_BONUS_RANGES[rd-1])*10000,lv=type==='DEVELOPMENT'?'NPB_DEV':'NPB2';S.draftRights={teamId:rec.teamId,round:rd,type,deadline:S.year+'-03-31',status:'NEGOTIATING'};
     const accept=()=>{const S=getState();const terms=draftSigningTerms(type,rd),signingTerms=createSigningBonusTerms({route:'NPB_DRAFT',draftType:type,bonus}),result=acceptDraftSelection({state:S,type,round:rd,teamId:rec.teamId,bonus,sign:()=>signTo('NPB',lv,rec.teamId,1,1,'NEW_CONTRACT',{annualSalary:terms.rookieSalary,contractType:terms.contractType,signingBonus:bonus,signingTerms,startYear:S.year+1})});card('gold','NPBドラフト',`${escapeHTML(rec.name)}から${type==='DEVELOPMENT'?'育成':''}${rd}巡目指名。${type==='DEVELOPMENT'?'育成支度金'+fmtMoney(signingTerms.developmentStipend):'契約金'+fmtMoney(bonus)}。新人年俸${fmtMoney(terms.rookieSalary)}。 ${salaryDecisionLink()}`);bindLatestSalaryDetailLink();cb(result);};
-    choose(`NPBドラフト会議・${escapeHTML(rec.name)}が${type==='DEVELOPMENT'?'育成':''}${rd}巡目で指名`,[{t:'指名を受けて入団',main:true,f:accept},{t:'指名を拒否する',warn:true,s:'交渉権を放棄して別の進路へ',f:()=>cb(declineDraftSelection(getState()))}]);
+    choose(`NPBドラフト会議・${escapeHTML(rec.name)}が${type==='DEVELOPMENT'?'育成':''}${rd}巡目で指名`,[{t:'指名を受けて入団',main:true,s:signingHint(type,rd,bonus),f:accept},{t:'指名を拒否する',warn:true,s:'交渉権を放棄して別の進路へ',f:()=>cb(declineDraftSelection(getState()))}]);
   }
 
   function pathChoiceHS(){
     const o=ovr(),opts=[
-      {t:'NPBドラフトへ',main:true,f:()=>enterDraftPath('HS')},
-      {t:'大学へ進学',f:()=>{const S=getState();S.stage='U';S.stageYr=0;setSchool('U');reportFlowOutcome({kind:'AMATEUR_ENTER_UNIVERSITY'});}},
-      {t:'社会人野球へ',f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},
-      {t:'独立リーグへ',f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}}
+      {t:'NPBドラフトへ',main:true,s:draftHint(),f:()=>enterDraftPath('HS')},
+      {t:'大学へ進学',s:UNIVERSITY_HINT,f:()=>{const S=getState();S.stage='U';S.stageYr=0;setSchool('U');reportFlowOutcome({kind:'AMATEUR_ENTER_UNIVERSITY'});}},
+      {t:'社会人野球へ',s:CORP_HINT,f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},
+      {t:'独立リーグへ',s:IND_HINT,f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}}
     ];
     if(o>=50){
       const lv=o>=54?'A1':'R';
@@ -60,7 +69,7 @@ function amateurCareerRules({getState,DATA,LV,ovr,fmtMoney,salaryFor,listByOrg,t
     }
     choose(`高校卒業・総合能力${o}――人生最初の分岐点`,opts);
   }
-  function pathChoiceU4(){choose(`大学卒業・総合能力${ovr()}`,[{t:'NPBドラフトへ',main:true,f:()=>enterDraftPath('U')},{t:'社会人野球へ',f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},{t:'独立リーグへ',f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}},{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'大学卒業を機に現役を退いた。'})}]);}
+  function pathChoiceU4(){choose(`大学卒業・総合能力${ovr()}`,[{t:'NPBドラフトへ',main:true,s:draftHint(),f:()=>enterDraftPath('U')},{t:'社会人野球へ',s:CORP_HINT,f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},{t:'独立リーグへ',s:IND_HINT,f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}},{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'大学卒業を機に現役を退いた。'})}]);}
 
   function cupOnce(key,name,klass,{pointMode='STANDARD'}={}){
     const S=getState();
@@ -111,6 +120,6 @@ function amateurCareerRules({getState,DATA,LV,ovr,fmtMoney,salaryFor,listByOrg,t
     if(S.stage==='IND')recordIndependentSalaryEvaluation(results);
     consumeEventSeason(S);
     const rows=results.map(result=>result.html);S.log.push({y:S.year,age:S.age,tm:S.team,line:rows.map(x=>x.replace(/<[^>]+>/g,'')).join('、'),inj:false});card('','国内大会',rows.join('<br>'));maybeIntl(()=>nextStep());}
-  function seasonEndMovement(){const S=getState();if(S.stage==='HS'){if(S.stageYr<3)reportFlowOutcome({kind:'AMATEUR_STAY'});else pathChoiceHS();return true;}if(S.stage==='U'){if(S.stageYr<4)reportFlowOutcome({kind:'AMATEUR_STAY'});else pathChoiceU4();return true;}if(S.stage==='CORP'){S.corpYears++;const eligible=(S.entryRoute==='HS'?S.corpYears>=3:S.corpYears>=2);const opts=[{t:'社会人野球を続ける',main:true,f:()=>reportFlowOutcome({kind:'AMATEUR_STAY'})},{t:'独立リーグへ移籍',f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}},{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'社会人野球で現役生活を終えた。'})}];if(eligible)opts.unshift({t:'NPBドラフトへ再挑戦',main:true,f:()=>enterDraftPath('CORP')});choose('社会人シーズン終了',opts);return true;}if(S.stage==='IND'){S.indYears++;choose('独立リーグシーズン終了',[{t:'NPBドラフトへ再挑戦',main:true,f:()=>enterDraftPath('IND')},{t:'独立リーグに残留',f:()=>reportFlowOutcome({kind:'AMATEUR_STAY'})},{t:'社会人野球へ',f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'独立リーグで現役生活を終えた。'})}]);return true;}return false;}
+  function seasonEndMovement(){const S=getState();if(S.stage==='HS'){if(S.stageYr<3)reportFlowOutcome({kind:'AMATEUR_STAY'});else pathChoiceHS();return true;}if(S.stage==='U'){if(S.stageYr<4)reportFlowOutcome({kind:'AMATEUR_STAY'});else pathChoiceU4();return true;}if(S.stage==='CORP'){S.corpYears++;const eligible=(S.entryRoute==='HS'?S.corpYears>=3:S.corpYears>=2);const opts=[{t:'社会人野球を続ける',main:true,s:CORP_STAY_HINT,f:()=>reportFlowOutcome({kind:'AMATEUR_STAY'})},{t:'独立リーグへ移籍',s:IND_HINT,f:()=>{setAmateur('IND');reportFlowOutcome({kind:'AMATEUR_JOIN_IND'});}},{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'社会人野球で現役生活を終えた。'})}];if(eligible)opts.unshift({t:'NPBドラフトへ再挑戦',main:true,s:draftHint(),f:()=>enterDraftPath('CORP')});choose('社会人シーズン終了',opts);return true;}if(S.stage==='IND'){S.indYears++;choose('独立リーグシーズン終了',[{t:'NPBドラフトへ再挑戦',main:true,s:draftHint(),f:()=>enterDraftPath('IND')},{t:'独立リーグに残留',s:IND_STAY_HINT,f:()=>reportFlowOutcome({kind:'AMATEUR_STAY'})},{t:'社会人野球へ',s:CORP_HINT,f:()=>{setAmateur('CORP');reportFlowOutcome({kind:'AMATEUR_JOIN_CORP'});}},{t:'現役を退く',warn:true,f:()=>reportFlowOutcome({kind:'AMATEUR_RETIRED',reason:'独立リーグで現役生活を終えた。'})}]);return true;}return false;}
   return {enterDraftPath,draftFallback,runDraftRule,setSchoolRule,setAmateurRule,pathChoiceHS,pathChoiceU4,amateurSeason,seasonEndMovement};
 }

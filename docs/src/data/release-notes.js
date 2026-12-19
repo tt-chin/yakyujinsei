@@ -1,6 +1,18 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.17.0｜2026/12/19",
+    "lines": [
+      "- 不具合の原因を調べやすくするため、年度開始時のセーブにそれまでの選択の記録も保存するようにしました。画面や遊び方は変わりません。"
+    ]
+  },
+  {
+    "title": "2.16.0｜2026/12/19",
+    "lines": [
+      "- 進路選択とドラフト入団のボタンに、指名確率や給与・契約条件などの目安を表示するようにしました。"
+    ]
+  },
+  {
     "title": "2.15.3｜2026/12/17",
     "lines": [
       "- ゲーム画面の外側背景に球場写真を再び表示するようにしました。"

@@ -4,10 +4,13 @@ import {VERSION} from '../config.js';
 import {SAVE_STATE_CONTRACT} from './browser-save-state-contract.js';
 import {isValidJerseyHistory} from './jersey-policy.js';
 import {JP_DATA} from '../data/jp-data.js';
+import {encodeChoiceSequence} from './choice-recorder.js';
 // Annual-start data contract. Captured proof ownership is checked before sealing.
 export const SAVE_LIMITS=Object.freeze({bytes:2*1024*1024,depth:32,arrayLength:1024,nodes:131072});
 export const SAVE_COMPATIBILITY='year-start-v2-auth';
 const HISTORY_COMPATIBILITY='year-start-v3-history-auth';
+// QA-REPLAY-01 phase 2d (tasks/QA_REPLAY_PLAN.md §11): v4 adds the choice sequence up to this year start.
+const CHOICES_COMPATIBILITY='year-start-v4-choices-auth';
 const captures=new WeakMap();
 const blocked=new Set(['__proto__','prototype','constructor']);
 const fail=code=>{throw Object.assign(new Error(code),{code});};
@@ -54,9 +57,10 @@ export function copySaveData(value,{stateRoot=false}={}){
 }
 export function validateSaveEnvelope(input){
  const e=copySaveData(input);
- const legacy=e.schemaVersion===2&&e.compatibilityId===SAVE_COMPATIBILITY&&!Object.hasOwn(e,'yearHistory');
- const history=e.schemaVersion===3&&e.compatibilityId===HISTORY_COMPATIBILITY;
- if(e.format!=='yakyujinsei-career-save'||(!legacy&&!history))fail('SAVE_INCOMPATIBLE');
+ const legacy=e.schemaVersion===2&&e.compatibilityId===SAVE_COMPATIBILITY&&!Object.hasOwn(e,'yearHistory')&&!Object.hasOwn(e,'choiceSequence');
+ const history=e.schemaVersion===3&&e.compatibilityId===HISTORY_COMPATIBILITY&&!Object.hasOwn(e,'choiceSequence');
+ const choices=e.schemaVersion===4&&e.compatibilityId===CHOICES_COMPATIBILITY;
+ if(e.format!=='yakyujinsei-career-save'||(!legacy&&!history&&!choices))fail('SAVE_INCOMPATIBLE');
  if(typeof e.gameVersion!=='string'||!/^\d+\.\d+\.\d+$/.test(e.gameVersion))fail('SAVE_VERSION');
  if(typeof e.savedAt!=='string'||!Number.isFinite(Date.parse(e.savedAt))||new Date(e.savedAt).toISOString()!==e.savedAt)fail('SAVE_TIME');
  if(typeof e.careerId!=='string'||!e.careerId||e.careerId.length>128)fail('SAVE_ID');
@@ -71,7 +75,10 @@ export function validateSaveEnvelope(input){
  if(Object.hasOwn(s,'jerseyHistory')&&!isValidJerseyHistory(s.jerseyHistory,{year:s.year,teamExists:id=>JERSEY_TEAM_IDS.has(id)}))fail('SAVE_JERSEY');
  if(s.championmakerAcquiredYear!==null&&(!Number.isSafeInteger(s.championmakerAcquiredYear)||s.championmakerAcquiredYear<1||s.championmakerAcquiredYear>s.year))fail('SAVE_CHAMPION_YEAR');
  if(s.year<1||s.year>9999||s.done!==false)fail('SAVE_STATE');
- if(history)validateYearHistory(e.yearHistory,s.year);
+ if(history||choices)validateYearHistory(e.yearHistory,s.year);
+ // The sequence content is checked where it is used (decodeChoiceSequence): the seal covers the envelope as stored,
+ // and a sequence that cannot continue this career is dropped there without blocking the year-start state (§11 Q3).
+ if(choices&&!Object.hasOwn(e,'choiceSequence'))fail('SAVE_MISSING_FIELD');
  if(!Number.isInteger(s.rngState)||s.rngState<0||s.rngState>0xffffffff)fail('SAVE_RNG');
  if(!['P','C','IF','OF'].includes(s.pos)||!['HS','U','CORP','IND','PRO'].includes(s.stage)||!['HS','U','CORP','IND','NPB1','NPB2','NPB_DEV','KBO1','KBO2','CPBL1','CPBL2','MLB','R','A1','A2','A3'].includes(s.lv))fail('SAVE_ROUTE');
  const amateur={HS:'AMATEUR',U:'AMATEUR',CORP:'CORP',IND:'IND'};const org=s.lv.startsWith('NPB')?'NPB':s.lv.startsWith('KBO')?'KBO':s.lv.startsWith('CPBL')?'CPBL':['R','A1','A2','A3'].includes(s.lv)?'MiLB':null;
@@ -106,10 +113,12 @@ function validateYearHistory(records,checkpointYear){
  }
 }
 
-export function createSaveEnvelope(state,{careerId,revision,savedAt=new Date().toISOString(),checkpointReady=false,yearHistory}={}){
+export function createSaveEnvelope(state,{careerId,revision,savedAt=new Date().toISOString(),checkpointReady=false,yearHistory,choiceSequence}={}){
  if(!checkpointReady)fail('SAVE_NOT_READY');
  const data=copySaveData(state,{stateRoot:true});
- const envelope=validateSaveEnvelope({format:'yakyujinsei-career-save',schemaVersion:yearHistory===undefined?2:3,compatibilityId:yearHistory===undefined?SAVE_COMPATIBILITY:HISTORY_COMPATIBILITY,gameVersion:VERSION,savedAt,careerId,revision,checkpoint:{kind:'YEAR_START_READY',year:data.year,age:data.age,stageYr:data.stageYr,eventYearInitialized:true},state:data,awardProofs:captureCompletedAwardProofs(state),...(yearHistory===undefined?{}:{yearHistory})});
+ const schemaVersion=choiceSequence!==undefined?4:yearHistory===undefined?2:3;
+ const compatibilityId={2:SAVE_COMPATIBILITY,3:HISTORY_COMPATIBILITY,4:CHOICES_COMPATIBILITY}[schemaVersion];
+ const envelope=validateSaveEnvelope({format:'yakyujinsei-career-save',schemaVersion,compatibilityId,gameVersion:VERSION,savedAt,careerId,revision,checkpoint:{kind:'YEAR_START_READY',year:data.year,age:data.age,stageYr:data.stageYr,eventYearInitialized:true},state:data,awardProofs:captureCompletedAwardProofs(state),...(yearHistory===undefined?{}:{yearHistory}),...(choiceSequence===undefined?{}:{choiceSequence:encodeChoiceSequence(choiceSequence)})});
  captures.set(envelope,JSON.stringify(envelope));return envelope;
 }
 

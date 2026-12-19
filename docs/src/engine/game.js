@@ -311,7 +311,7 @@ document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
   function jerseyLabelText(){return jerseyFlow.label();}
   const jerseyFlow=new JerseyFlow({getState:()=>S,recordInput:step=>choiceRecorder.record(step),quietInput:action=>choiceRecorder.quiet(action),nextStep:()=>nextStep(),board:p=>board(p),choose:(title,opts)=>choose(title,opts),chooseNumber:options=>chooseJerseyNumber(options),byId:id=>$(id),setBoardNumber:text=>gameView.setBoardNumber(text),teamRec:id=>teamRec(id),teamMaster:()=>leagueCatalog.teamMaster});
   function phaseIntlPre(){return yearFlow.phaseIntlPre();}
-  function startYear(){return browserSave?yearFlow.startReadyYear(state=>browserSave.capture(state,()=>gameView.captureYearHistory(state.year))):yearFlow.startYear();}
+  function startYear(){return browserSave?yearFlow.startReadyYear(state=>browserSave.capture(state,()=>gameView.captureYearHistory(state.year),()=>choiceRecorder.snapshot())):yearFlow.startYear();}
   const yearFlow=new YearFlow({getState:()=>S,careerSession,yearHandoffs,flowHooks,$:id=>$(id),finalizePendingOffseasonSalary:()=>finalizePendingOffseasonSalary(),startYear:()=>startYear(),nextStep:()=>nextStep(),advance:()=>advance(),endGame:reason=>endGame(reason),processIntlPhase:(phase,done)=>processIntlPhase(phase,done),divider:t=>divider(t),stageLabel:()=>stageLabel(),yearSteps:()=>[jerseyStep,phasePre,phaseIntlPre,phaseMid,phaseEnd]});
 
   function daibaFarewell(cont){return careerMovement.daibaFarewell(cont);}
@@ -376,7 +376,7 @@ export async function initializeBrowserSave(){
  const show=createBrowserSaveUI({onContinue:()=>browserSave.restore(),onNew:fresh,onDelete:deleteSave,onRetry:()=>browserSave.retry(),onHome:home});
  browserSave=new BrowserSaveController({notify:show,lock:locked=>{$('app').inert=locked;if(locked){++careerSession.choiceGeneration;careerSession.activeChoiceToken=null;}},restore:(envelope,{authorization}={})=>{
   const candidate=hydrateSavedState(envelope,{DATA,teamRec,teamDisplay,traitPresentation,authorization});
-  careerEntry.resume(candidate,envelope.yearHistory??[]);
+  careerEntry.resume(candidate,envelope.yearHistory??[],envelope.choiceSequence??null);
  }});
  show(browserSave.state);await browserSave.initialize();
 }
