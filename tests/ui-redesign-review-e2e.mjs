@@ -83,7 +83,7 @@ try{
     log.prepend(birth[0]);
     return log.outerHTML;},jersey?removeJerseyDisplay.toString():null);const current=projectRetirementStatTables(projectCopy02Batch1(projectCopy02Batch2(projectCopy02Batch4E1(await original(p,true)))),'current'),originalDom=projectRetirementStatTables(await original(old,false),'baseline');
   assert.deepEqual(current.counts,{yearly:1,totals:1,intl:0},'UI-STAT-LAYOUT-01 batch 2: approved retirement tables found');assert.deepEqual(originalDom.counts,current.counts,'one approved table per original retirement stat table');
-  assert.equal(current.html,originalDom.html,'every original retirement node/text preserved (COPY-02 batch 1/2 wording mapped back, batch-2 retirement stat tables tokenized)');
+  assert.equal(current.html,originalDom.html,'every original retirement node/text preserved (COPY-02 batch 1/2/4 E1 wording mapped back, batch-2 retirement stat tables tokenized)');
   const review=p.locator('[data-career-review="retirement"]');assert.equal(await review.count(),1);assert.match(await review.textContent(),/2026年｜野球人生の始まり/);assert.match(await review.textContent(),/2029年｜プロでの最初の記録/);assert.match(await review.textContent(),/2031年｜キャリアハイ/);assert.match(await review.textContent(),/2050年/);
   const totalLines=await review.locator('h3').filter({hasText:'主な通算成績'}).evaluate(h=>[...h.nextElementSibling.children].map(n=>n.textContent));
   assert.equal(totalLines.length,14);for(const label of ['NPB一軍','NPB二軍','NPB育成','KBO一軍','KBOフューチャース','台湾プロ野球一軍','台湾プロ野球二軍','MLB','MiLB｜3A','MiLB｜2A','MiLB｜1A','MiLB｜ルーキーリーグ','独立リーグ','社会人野球'])assert.equal(totalLines.filter(line=>line.startsWith(label+'｜')).length,1,label);

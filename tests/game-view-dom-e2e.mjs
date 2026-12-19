@@ -33,7 +33,7 @@ const projectNames=!execFileSync('git',['show',`${baselineRef}:docs/src/engine/a
 // COPY-01 batch 2 (2.2.1): baselines without the new wording get the approved copy projection on the candidate side only.
 const copy01=baselineNeedsCopy01Batch2(baselineRef,root);
 // COPY-02 batch 1 (2.3.2): same rule for the approved narrative wording.
-const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root),baselineNeedsCopy02Batch4(baselineRef,root),baselineNeedsCopy02Batch4E1(baselineRef,root));// batch 1 (2.3.2), batch 2 (2.4.1) and batch 4 (2.7.2)
+const copy02=copy02ProjectionSource(baselineNeedsCopy02Batch1(baselineRef,root),baselineNeedsCopy02Batch2(baselineRef,root),baselineNeedsCopy02Batch4(baselineRef,root),baselineNeedsCopy02Batch4E1(baselineRef,root));// batch 1 (2.3.2), batch 2 (2.4.1), batch 4 (2.7.2) and batch 4 E1 (2.17.1)
 // 1.14.1 added the credits menu button; older baselines lack it (see dom-snapshot.mjs).
 const credits1141=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="board-credits"');
 const menu1163=!execFileSync('git',['show',`${baselineRef}:docs/index.html`],{cwd:root,maxBuffer:20*1024*1024}).toString().includes('id="board-bug-report"');

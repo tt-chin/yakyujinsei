@@ -364,4 +364,5 @@
   - 負向控制皆 FAIL：codec／recorder 12 項（11 項 `ERR_ASSERTION`；steps 存成陣列時由 `SAVE_ARRAY_SIZE` 擋下）、接線 8 項（含 `game.js` 未核准修改）、E2E 4 項（含 year-history 期待 v99 的正向控制；記錄器忽略存檔序列時 reload 案例為 `REPLAY_SEQUENCE_INVALID {"reason":"from"}`）。
 - **升版後（2.17.0）**：Quick 149 PASS／0 FAIL／0 SKIP／0 BLOCKED（本機）。reviewer：無 critical／high／medium；low 3 項中，controller 註解（只有年度履歴 reader 時為 v3、都沒有時為 v2）與 CHANGELOG 第一點（再開的生涯只保存再開年度以後的記錄）已修正，`from.year` 未檢查生涯開始年度的下限不修改（只有封印過的存檔能帶入，產品不會寫出）。實作 commit `32c00b0`。
 - **PR 與 Full**：分支已 push，[PR #201](https://github.com/tt-chin/yakyujinsei/pull/201)（draft，base 為 `feat/ux-telegraph-01`，使用者已加入 stack #202）。Full [#434](https://github.com/tt-chin/yakyujinsei/actions/runs/50474038719)（`086b5a5`，使用者指示由開發端觸發）：**PASS**，`{"status":"PASS","expected":184,"acceptedPass":184,"issues":[]}`。其後只追加本記錄（文件，不影響測試），未重跑 Full。
-- **未完成**：PR #200 → #201 依序併入 dev（code owner）；#200 併入後確認 #201 的 base 是否由 stack 自動改為 dev，否則手動改；dev Preview 確認；I-2 另提計畫。
+- **併入 dev（2026-12-19，code owner）**：PR #200（`209ddd0`）後 #201（`e9fa039`）。#200 併入時 GitHub stack 自動把 #201 的 base 改為 dev 並 rebase（commit SHA 改變），併入後的 dev 內容與最後 push 的 `1f78c87` 一致；Full #434 的 `086b5a5` 與它只差文件。
+- **未完成**：dev Preview 確認；I-2 另提計畫（範圍已決定，見 BACKLOG UX-MOBILE-01）。
