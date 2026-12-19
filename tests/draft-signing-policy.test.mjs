@@ -130,7 +130,7 @@ assert.doesNotMatch(game + '\n' + contractSource + '\n' + amateurSource + '\n' +
     const movementLayer = { movement: () => log.push(['legacyMovement']) };
     const S = { entryRoute: 'HS', corpYears: 0, indYears: 0, ...state };
     const context = vm.createContext({
-      S, reconcileAmericanCareer, accrueNpbRegistration, npbFaStatus, LV: { A1: { n: 'A+' }, R: { n: 'ルーキー' } }, isDraftFallbackResult, reported, AmateurCareer, DATA: {},
+      S, reconcileAmericanCareer, accrueNpbRegistration, npbFaStatus, LV: { A1: { n: 'A+' }, R: { n: 'ルーキー' }, NPB2: { n: 'NPB二軍' }, NPB_DEV: { n: 'NPB育成' } }, isDraftFallbackResult, reported, AmateurCareer, DATA: {},
       ovr: () => overall, ri: low => low, R: () => 0, fmtMoney: String, salaryFor: () => 0,
       createSigningBonusTerms: () => ({ signingBonus: 0 }),
       listByOrg: () => [{ name: 'MiLB-A', teamId: 'MILB-A' }, { name: 'MiLB-B', teamId: 'MILB-B' }, { name: 'MiLB-C', teamId: 'MILB-C' }],

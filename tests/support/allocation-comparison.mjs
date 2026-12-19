@@ -1,8 +1,10 @@
 import {projectDecisionPresentation} from './decision-dom-comparison.mjs';
+import {withoutTelegraph} from './telegraph-projection.mjs';
 
 // Browser-only test adapter. Validate the approved UI before reading legacy
 // labels/choices. It never alters live game nodes, state, RNG, baselines or decisions.
-export function installAllocationComparison(project,getState,getPending){
+// strip: withoutTelegraph (UX-TELEGRAPH-01), so captures from old and new builds compare without the approved hints.
+export function installAllocationComparison(project,getState,getPending,strip){
   window.__phase3Pending=getPending;
   const original=()=>{
     const act=document.getElementById('act');
@@ -19,15 +21,15 @@ export function installAllocationComparison(project,getState,getPending){
     action(node,property='textContent'){
       if(!['textContent','innerText'].includes(property))throw Error('ALLOCATION_COMPARISON_PROPERTY');
       const projected=original();
-      if(!projected)return node[property];
+      if(!projected)return strip(node,node[property]);
       if(node.matches('.abrow'))return node.querySelector('.abrow-info')[property];
       if(node.matches('#al-btm .main'))return projected.querySelector('#al-btm .main').textContent;
-      return node[property];
+      return strip(node,node[property]);
     },
-    choices(){const act=original()||document.getElementById('act');return [...act.querySelectorAll('.abrow,button')].map(node=>({text:node.textContent,disabled:node.disabled??node.getAttribute('aria-disabled')}));},
+    choices(){const act=original()||document.getElementById('act');return [...act.querySelectorAll('.abrow,button')].map(node=>({text:strip(node,node.textContent),disabled:node.disabled??node.getAttribute('aria-disabled')}));},
     areaText(){
       const projected=original(),act=document.getElementById('act');
-      if(!projected)return act.innerText;
+      if(!projected)return strip(act,act.innerText);
       // innerText needs real layout. Isolate the verified old markup offscreen;
       // opacity keeps text rendered, while inert/ARIA prevent interaction.
       const host=document.createElement('div');host.setAttribute('aria-hidden','true');host.inert=true;
@@ -39,4 +41,4 @@ export function installAllocationComparison(project,getState,getPending){
   };
 }
 
-export const allocationComparisonHook='\n('+installAllocationComparison.toString()+')('+projectDecisionPresentation.toString()+',()=>S,()=>typeof choiceViews==="undefined"?null:choiceViews.get(S));\n';
+export const allocationComparisonHook='\n('+installAllocationComparison.toString()+')('+projectDecisionPresentation.toString()+',()=>S,()=>typeof choiceViews==="undefined"?null:choiceViews.get(S),'+withoutTelegraph.toString()+');\n';

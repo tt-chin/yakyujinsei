@@ -30,7 +30,9 @@ assert.ok(now.includes('\n  function phaseEnd(){return seasonSettlement.phaseEnd
   assert.equal(moved.split(inserted).length,2,'one '+original+' change');moved=moved.replace(inserted,original);}
  assert.equal(moved,productionFunction('phaseEnd',old),'phaseEnd payment rules unchanged');}
 {let moved=productionFunction('runDraftRule',readSourceText('docs/src/engine/amateur-career.js'));
- for(const [inserted,original] of [['function runDraftRule(fromSchool,cb){const S=getState();','function runDraft(fromSchool,cb){'],['const accept=()=>{const S=getState();','const accept=()=>{'],['cb(declineDraftSelection(getState()))','cb(declineDraftSelection(S))']]){
+ for(const [inserted,original] of [['function runDraftRule(fromSchool,cb){const S=getState();','function runDraft(fromSchool,cb){'],['const accept=()=>{const S=getState();','const accept=()=>{'],['cb(declineDraftSelection(getState()))','cb(declineDraftSelection(S))'],
+  // UX-TELEGRAPH-01 (approved 2026-12-18): the accept button shows the already decided signing terms; payment rules unchanged.
+  ["{t:'指名を受けて入団',main:true,s:signingHint(type,rd,bonus),f:accept}","{t:'指名を受けて入団',main:true,f:accept}"]]){
   assert.equal(moved.split(inserted).length,2,'one '+original+' change');moved=moved.replace(inserted,original);}
  assert.equal(moved,productionFunction('runDraft',old).replace(/\r\n/g,'\n'),'runDraft payment rules unchanged');}
 const contractSource=readSourceText('docs/src/engine/career-contract.js'),moved=productionFunction('finalizePendingOffseasonSalary',contractSource),read='\n    const S=getState();';

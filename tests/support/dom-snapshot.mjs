@@ -1,3 +1,5 @@
+import {TELEGRAPH_HOOK} from './telegraph-projection.mjs';
+
 // Detached, test-only projection for baselines that kept the last eight result bodies in the DOM.
 // Restore the exact archived markup before discarding only the extra historical blocks.
 export function projectLegacyYearHistory(history,source){
@@ -35,7 +37,7 @@ export function tokenizeRetireTables(root){
 // GameView refactor regression (OOP plan §2d.4): one step's #log/#act/#board DOM, S and RNG count;
 // since §2g.4 also the player/career view models (read-only; every baseline since 08d0759 has these builders).
 // game.js must be served with instrumentRng(...,'__rngCalls') and GAME_VIEW_HOOK appended.
-export const GAME_VIEW_HOOK='\nwindow.__gameViewState=()=>({state:JSON.parse(JSON.stringify(S)),calls:window.__rngCalls||0,views:JSON.parse(JSON.stringify({player:buildPlayerViewModel(),career:buildCareerViewModel()}))});'+'\nwindow.__tokenizeRetireTables='+tokenizeRetireTables.toString()+';';
+export const GAME_VIEW_HOOK='\nwindow.__gameViewState=()=>({state:JSON.parse(JSON.stringify(S)),calls:window.__rngCalls||0,views:JSON.parse(JSON.stringify({player:buildPlayerViewModel(),career:buildCareerViewModel()}))});'+'\nwindow.__tokenizeRetireTables='+tokenizeRetireTables.toString()+';'+TELEGRAPH_HOOK;
 
 // Browser-side; passed by source. Waits for scrollBottom's rAF and a following setTimeout(0)
 // before reading. Returns only a digest unless full is set, so long careers stay small in memory.
@@ -52,6 +54,8 @@ export async function captureGameView(full){
   const state=window.__expect1140?window.__projectChampionmaker(projected,window.__champTeams):projected;
   delete state.version;if(state.birthHighSchool)delete state.birthHighSchool.createdVersion;
   const dom=Object.fromEntries(['log','act','board'].map(id=>[id,document.getElementById(id)?.outerHTML??null]));
+  // UX-TELEGRAPH-01: drop the approved path/draft hints on both sides (tests/support/telegraph-projection.mjs).
+  dom.act=window.__withoutTelegraph(document.getElementById('act'),dom.act);
   if(window.__projectYearHistoryLog)dom.log=window.__projectYearHistoryLog();
   if(window.__projectDecisionPresentation)for(const id of ['log','act'])dom[id]=window.__projectDecisionPresentation(dom[id],id,rawState);
   if(window.__expectBrowserSave){
