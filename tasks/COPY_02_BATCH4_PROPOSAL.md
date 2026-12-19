@@ -412,4 +412,6 @@ E1 的範圍是 §10.2 的 68 筆，加上依 §10.7-2 列入的 `:87`、`:100`�
   - `farewell()` 四例（§10.7-5）：以正式 `retireScene` 與 `CareerReview.farewell` 產生 CPBL、MLB 各投手、野手的最高階「引退の日」；投手版沒有「最後の打席」、有「最後の登板」（MLB 另有「マウンドを降りると、全員が」），野手版維持打席敘事。
   - 畫面（§10.7-6）：在實際遊戲頁面以正式 `retireScene`／`endGame` 觸發卡片，320px＋特大字級與 390px＋標準字級各 25 張：「引退の日」10 種（CPBL 三階、投手／野手，NPB，MLB 三階，アマチュア）、殿堂入り投票 3 種（遊撃手「…として名を残した。」、遊撃手＋守備賞「攻守兼備の遊撃手として評価された。」、投手只有代表球團句）、「歴史に残る名選手」、「第二の人生」8 種。無截斷、重疊、橫向溢出，console 錯誤 0；部分截圖底部被浮動「↓」按鈕覆蓋（既有浮動 UI）。
   - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除畫面模式 `:133` 片段（`hof-first-ballot-league.test`）、`:104` 片段（`game-view-dom-e2e`）、原始碼模式 #22（`ui-redesign-review-e2e`「core unchanged」）。
-- **未完成**：reviewer、PR、GitHub 手動 Full、Preview 確認。
+- **reviewer**：無 critical／high／medium；low 3 項（測試註解、失敗訊息、CURRENT_SPEC 的範圍用語「アマチュア・トップリーグ実績なし」）已修正（`c342b01`）。
+- **PR 與 Full**：[PR #203](https://github.com/tt-chin/yakyujinsei/pull/203)（draft，→dev）。Full [#437](https://github.com/tt-chin/yakyujinsei/actions/runs/50490598126)（`c342b01`，使用者指示由開發端觸發）：**PASS**，`{"status":"PASS","expected":184,"acceptedPass":184,"issues":[]}`。其後只追加本記錄（文件，不影響測試），未重跑 Full。
+- **未完成**：併入 dev（code owner）、dev Preview 確認。
