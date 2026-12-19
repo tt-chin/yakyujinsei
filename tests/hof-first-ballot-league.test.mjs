@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createProductionHarness,leagues,labels} from './retirement-hof-test-support.mjs';
+import {projectCopy02Batch4E1} from './support/copy-02-comparison.mjs';
 const baseline=execFileSync('git',['show','925987dc1bb93304eddd8eb71ab2876eef9dac8c:docs/src/engine/game.js'],{encoding:'utf8',maxBuffer:20e6});
 const blank=()=>({yr:10,G:0,PA:0,AB:0,H:0,HR:0,RBI:0,SB:0,BB:0,W:0,L:0,SV:0,HLD:0,IP:0,SO:0,ER:0,DEF:0});
 const thresholds=createProductionHarness({traits:{},honors:[],stats:{}}).snapshot().thresholds;
@@ -15,7 +16,8 @@ function check(id,scores,expected,existing=false,initialLeague){
  assert.deepEqual(now.snap,corrected,id+' only legendLeague may change; calls, S.rngState and hofInfo exact');
  const oldCards=old.cards.map(c=>{if(c[1].startsWith('隠し特性解放：')&&old.snap.state.legendLeague!==expected){const prev=old.snap.state.legendLeague;return c.map((value,i)=>i?value.replaceAll(prev,expected):value);}return c;});
  const expectedCards=existing?oldCards.map(c=>c[1].startsWith('隠し特性解放：')?[c[0],c[1].replace('隠し特性解放：',''),'']:c):oldCards;
- assert.deepEqual(now.cards,expectedCards,id+' exact vote cards; corrected league label and approved name-only existing legend');
+ // COPY-02 batch 4 E1: the current cards carry the approved retirement wording; map it back to the baseline's.
+ assert.deepEqual(now.cards.map(c=>c.map(v=>typeof v==='string'?projectCopy02Batch4E1(v):v)),expectedCards,id+' exact vote cards; corrected league label and approved name-only existing legend');
  const expectedFirst=leagues.filter(l=>scores[l]!=null&&scores[l]>=thresholds[l][0]*mult[l]);
  assert.deepEqual(now.snap.state.hofInfo?.filter(x=>x.yr===1).map(x=>x.lg)||[],expectedFirst.map(l=>labels[l]),id+' first ballot uses unrounded score and native float comparison');
  assert.equal(now.snap.state.traits.legend,existing||expectedFirst.length>0,id+' unchanged unlock');
