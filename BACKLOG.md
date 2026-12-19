@@ -64,9 +64,10 @@
   - 完成條件：先另定範圍、分批方式與優先度並經核准，再依批實作，每批屬R2／PATCH；範圍決定不等於全面實作授權。
   - 依據：[盤點](docs/reviews/COPY_01_INVENTORY_2026-11-28.md)、[文案稽核](docs/reviews/COPY_01_JAPANESE_TEXT_AUDIT.md)、[開發端決定](tasks/DEV_DECISIONS_2026-11-28.md) §6、[COPY-02範圍提案](tasks/COPY_02_SCOPE_PROPOSAL.md)。
 
-- [ ] **COPY-KBO-FUTURES-01** — `NOT_IMPLEMENTED`（2026-12-12，自COPY-02第4批E群分出）。
+- [ ] **COPY-KBO-FUTURES-01** — `DECIDED / NOT_IMPLEMENTED`（2026-12-12，自COPY-02第4批E群分出）。
   - 剩餘：KBO二軍聯盟名「KBOフューチャース」疑為「フューチャーズ」（Futures League的日文通稱）的誤植。正本在`engine/league-catalog.js:23`（主資料，COPY-02範圍外）；`ui/career-record.js:11`、`CURRENT_SPEC.md`（dev `5a86e27`時4處）及3個測試（`information-architecture.test`、`stat-summary.test`、`ui-redesign-review-e2e`）使用同一字串。
-  - 完成條件：先決定是否更正及影響範圍（聯盟名的顯示與比對），經核准後實作，屬R2／PATCH。
+  - 影響盤點與決定（2026-12-19，[計畫](tasks/KBO_FUTURES_PLAN.md)，分支`fix/kbo-futures-01`）：名稱有`league-catalog.js:23`、`career-record.js:11`兩處來源；KBO2球季的`S.log.tm`、年度分隔線與昇降格卡片會寫入狀態及年初存檔的`yearHistory`，舊存檔已保存的年度保留舊寫法；沒有以名稱作判定的程式，`career-review.js:13`可能對舊存檔多顯示一行「所属の変化」。使用者決定：更正為「KBOフューチャーズ」，接受舊年度維持舊寫法、不做正規化，與E1分開PR，R2／PATCH暫定2.17.2。實作未開始。
+  - 完成條件：依計畫§7實作與驗證（含固定seed比對的投影、舊存檔顯示、PC／320／390px），PR併入dev後Preview確認。
   - 依據：[COPY-02第4批提案](tasks/COPY_02_BATCH4_PROPOSAL.md) §10.5、§10.7。
 
 ### 2.2 殿堂研究（0項）
