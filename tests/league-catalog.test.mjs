@@ -9,7 +9,12 @@ import {JP_DATA} from '../docs/src/data/jp-data.js';
 // The old game.js defined the Taiwan tables first and overwrote them with the Japanese overlay (Object.assign);
 // the catalog defines the overwritten result once. Compared here against the pre-move game.js, order-sensitively.
 const BASE='8b489b2117c4fe5ab1b8a75d962d4280b73c8b7d';
-const old=execFileSync('git',['show',BASE+':docs/src/engine/game.js'],{encoding:'utf8',maxBuffer:20e6}).replace(/\r\n/g,'\n');
+const oldRaw=execFileSync('git',['show',BASE+':docs/src/engine/game.js'],{encoding:'utf8',maxBuffer:20e6}).replace(/\r\n/g,'\n');
+// COPY-KBO-FUTURES-01 (approved 2026-12-19): the KBO2 level name was corrected from KBOフューチャース to KBOフューチャーズ.
+// Apply that one approved change to the old side, exactly once, so every other value is still compared verbatim.
+const KBO2_OLD="KBO2:{n:'KBOフューチャース',",KBO2_NEW="KBO2:{n:'KBOフューチャーズ',";
+assert.equal(oldRaw.split(KBO2_OLD).length,2,'the old KBO2 level name must occur exactly once in '+BASE);
+const old=oldRaw.replace(KBO2_OLD,KBO2_NEW);
 const current=fs.readFileSync(new URL('../docs/src/engine/game.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 let pass=0;const test=(id,fn)=>{fn();pass++;console.log('PASS '+id);};
 const J=JSON.stringify;
