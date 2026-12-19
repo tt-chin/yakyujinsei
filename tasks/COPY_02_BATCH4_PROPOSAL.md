@@ -401,3 +401,17 @@ E1 的範圍是 §10.2 的 68 筆，加上依 §10.7-2 列入的 `:87`、`:100`�
 | 68 | `:175` | 第二の人生 本文 | 起業し、スマホのスロー映像で一般選手のスイング軌道を分析する野球トレーニング技術を開発。1年目は倒産寸前、3年目にスポーツセンターが一括導入した。資金調達資料の1枚目には「自分が立てなかった舞台に、もっと多くの人を立たせたい」とだけ書いた。 | 起業し、スマホのスロー映像でアマチュア選手のスイング軌道を分析するアプリを開発。1年目は倒産寸前だったが、3年目に大手スポーツクラブが全店で導入した。投資家向け資料の1枚目には「自分が立てなかった舞台に、もっと多くの人を立たせたい」とだけ書いた。 | 「一般選手」「スポーツセンター」「資金調達資料」為直譯 |
 | 69 | `:176` | 第二の人生 本文 | 消防士になり、体力試験は全種目1位。教官に前職を聞かれ「野球です」と答えた。初めて人命救助に出た夜、ふと気づく。もう150キロは投げられなくても、人を担いで火災現場から救い出せる――この両手はまだ役に立つ。 | 消防士になり、体力試験は全種目1位。教官に経歴を聞かれ「野球をやっていました」と答えた。初めて人命救助に出た夜、ふと気づく。もうグラウンドに立つことはなくても、人を担いで火災現場から救い出せる――この両手はまだ役に立つ。 | 「150キロは投げられなくても」只適用投手、「前職」在業餘引退時不成立（§11.2） |
 | 70 | `:177` | カード標題 | 第二の人生 | （維持） |  |
+
+## 13. E1 實作記錄（2026-12-19，`fix/copy-02-batch4-e1`，2.17.1）
+
+- **實作**：基準 dev `417f511`，其後合併 dev `e9fa039`（2.17.0，PR #200、#201 併入後）。`career-retirement.js` 依 §12 改寫 20 列（#19、#20、#21 同一位置，共 21 筆、17 個位置），以逐列 exactly-once 套用；`posLegendPhrase()` 回傳自帶「。」的完整句，`:124` 為「代表球団は<b class="hl">${cap}</b>。${phr}」。`farewell()` 比對的三段字串原樣保留，「第二の人生」仍 8 句。升 2.17.1（PATCH）：`config.js`、CHANGELOG、RELEASE_NOTES、`release-notes.js`（產生）、CURRENT_SPEC（標頭、2.17.1 節）。
+- **歷史比對**：`tests/support/copy-02-comparison.mjs` 新增 E1（標記「一筋のスポットライトがその姿を照らし出した。」、`baselineNeedsCopy02Batch4E1`、`projectCopy02Batch4E1`、`revertCopy02Batch4E1Source`；`copy02ProjectionSource` 第 4 參數）。原始碼模式為 §12 的 20 列；畫面模式為不含樣板值、且不與 `farewell()` 投手置換重疊的片段，另加去標籤形式與殿堂代表球團句的兩條規則。接入的測試（都在未接入時 FAIL）：`hof-first-ballot-league.test`、`ui-redesign-review-e2e`（原始碼與 DOM）、`season-summary-e2e`、`game-view-dom-e2e`、`display-preferences-e2e`。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `tests/*.test.mjs` 112 支 PASS；Quick（合併 dev、升 2.17.1 後）149 PASS／0 FAIL／0 SKIP／0 BLOCKED。
+  - 會畫出引退卡片的 Full 專用入口 18 個個別執行 PASS（`display-preferences-e2e` 以 `--baseline=origin/main`，因預設基準 `8dd244b` 沒有 `ability-evaluation-policy.js`，直接執行時與本批無關地失敗）。其中 `game-view-dom-e2e` 的 `jp3-infielder-01` 實際到達 `:104` 的「引退の日」。
+  - `farewell()` 四例（§10.7-5）：以正式 `retireScene` 與 `CareerReview.farewell` 產生 CPBL、MLB 各投手、野手的最高階「引退の日」；投手版沒有「最後の打席」、有「最後の登板」（MLB 另有「マウンドを降りると、全員が」），野手版維持打席敘事。
+  - 畫面（§10.7-6）：在實際遊戲頁面以正式 `retireScene`／`endGame` 觸發卡片，320px＋特大字級與 390px＋標準字級各 25 張：「引退の日」10 種（CPBL 三階、投手／野手，NPB，MLB 三階，アマチュア）、殿堂入り投票 3 種（遊撃手「…として名を残した。」、遊撃手＋守備賞「攻守兼備の遊撃手として評価された。」、投手只有代表球團句）、「歴史に残る名選手」、「第二の人生」8 種。無截斷、重疊、橫向溢出，console 錯誤 0；部分截圖底部被浮動「↓」按鈕覆蓋（既有浮動 UI）。
+  - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除畫面模式 `:133` 片段（`hof-first-ballot-league.test`）、`:104` 片段（`game-view-dom-e2e`）、原始碼模式 #22（`ui-redesign-review-e2e`「core unchanged」）。
+- **reviewer**：無 critical／high／medium；low 3 項（測試註解、失敗訊息、CURRENT_SPEC 的範圍用語「アマチュア・トップリーグ実績なし」）已修正（`c342b01`）。
+- **PR 與 Full**：[PR #203](https://github.com/tt-chin/yakyujinsei/pull/203)（draft，→dev）。Full [#437](https://github.com/tt-chin/yakyujinsei/actions/runs/50490598126)（`c342b01`，使用者指示由開發端觸發）：**PASS**，`{"status":"PASS","expected":184,"acceptedPass":184,"issues":[]}`。其後只追加本記錄（文件，不影響測試），未重跑 Full。
+- **未完成**：併入 dev（code owner）、dev Preview 確認。
