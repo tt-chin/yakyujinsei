@@ -1,8 +1,14 @@
-# 現行規格（v2.16.0）
+# 現行規格（v2.17.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.17.0 選択の記録を年度セーブに保存（QA-REPLAY-01 第二階段 2d）
+
+- 年度開始の自動セーブ（YEAR_START_READY）に、その時点までの選択の記録（2.13.1）を`choiceSequence`として同時に保存する。形式はschemaVersion=4、compatibilityId=year-start-v4-choices-auth（`docs/src/engine/browser-save-codec.js`、`choice-recorder.js`、[計画](tasks/QA_REPLAY_PLAN.md) §11）。`choiceSequence`は記録のformat・schemaVersion・gameVersion（記録を始めた版）・start・from・（使用不可のときだけ）invalidと、手順を半角空白で区切った1つの文字列`steps`からなり、記録がないときは`null`。年度開始より後の操作は次の年度開始セーブに含まれる。
+- セーブから再開するとき、保存された記録が形式・手順の値・開始時のシード／ポジション／名前・`from`の年度の点でこのキャリアに合えば、その続きから記録する（`start`・`from`・gameVersionは元のまま）。v2／v3セーブ、または合わない記録は使わず、合わない場合はconsoleに警告を出して、再開年度から新しい記録を始める（`from`が`SAVE`）。記録が合わなくてもセーブ自体は通常どおり読み込む。
+- 記録の内容は封印（HMAC）の対象で、読込時の形式検証では書き換えず、使うときに判定する。記録は不具合報告・共有URLには含めない。状態S・RNG・画面・ゲーム規則は変更しない。2.17.0以降のv4セーブは2.16.0以前の版では読み込めない（未対応セーブとして元データを保持する）。版をまたいで続けた記録の再生は対象外とする。
 
 ## 2.16.0 進路選択の目安表示（UX-TELEGRAPH-01）
 
@@ -45,7 +51,7 @@
 ## 2.13.1 選択の記録（QA-REPLAY-01 第二階段 2a）
 
 - キャリアの進行を変える入力を、発生順にメモリ上の選択記録（`engine/choice-recorder.js`、形式`yakyujinsei-choice-sequence` schema 2）へ追加する：選択肢`c<番号>`、能力配分の行`r:<能力キー>`・元に戻す`u`・すべてリセット`x`・確定`a`、入団時の背番号ダイアログの結果`j<番号>`／キャンセル`j-`、スコアボードからの背番号変更`n<番号>`。重複・期限切れで無視されたクリックと、入団時に選んだ番号を確定する自動のクリックは記録しない。
-- 新規開始時にシード・ポジション・名前（正規化後）を記録し、セーブデータからの再開時は再開年度から新しい記録を始める（`from`が`SAVE`）。記録はメモリだけに保持し、年度セーブ・不具合報告・共有URLには含めない。記録はS・RNG・表示を変更せず、不正な値は例外にせず記録を使用不可（`invalid`）にする。
+- 新規開始時にシード・ポジション・名前（正規化後）を記録する。セーブデータからの再開時は、セーブに保存された記録（2.17.0）がこのキャリアに合えばその続きから記録し、なければ再開年度から新しい記録を始める（`from`が`SAVE`）。記録は年度開始のセーブ（v4、2.17.0）にだけ保存し、不具合報告・共有URLには含めない。記録はS・RNG・表示を変更せず、不正な値は例外にせず記録を使用不可（`invalid`）にする。
 
 ## 2.13.0 戻る操作でダイアログを閉じる（UX-MOBILE-01 I-1 第3批）
 
@@ -188,7 +194,7 @@ NPB一軍で所属球団との延長契約交渉が発生した年度は、先�
 
 ## 2.2.0 ホームの年度履歴
 
-ホームの年度履歴は8年度で切り捨てず、折りたたんだ年度の詳細は開くときに復元する。年初セーブv3では保存済みの履歴と年俸の詳細を復元する。従来のv2セーブは読み込んだ年度から詳細を蓄積する。保存タイミングは年初のままとする。 旧版の出生時高校スナップショットは元の版で保持し、「弱小校の星」の版一致条件は従来どおり。
+ホームの年度履歴は8年度で切り捨てず、折りたたんだ年度の詳細は開くときに復元する。年初セーブv3以降では保存済みの履歴と年俸の詳細を復元する。従来のv2セーブは読み込んだ年度から詳細を蓄積する。保存タイミングは年初のままとする。 旧版の出生時高校スナップショットは元の版で保持し、「弱小校の星」の版一致条件は従来どおり。
 
 ## 2.1.0 FA市場と表示・操作の改善
 
@@ -1093,14 +1099,14 @@ TJは既存上限（通常50、ゴムゴムの腕100）を共用判定し、小�
 
 ### ブラウザー保存の開発終了（2026-11-08）
 
-使用者決定により、保存機能の交付範囲は受入済み第一期の年度開始自動保存で確定。第二期のJSON export/importと第三期の操作途中再開はCANCELLED／未実装であり、残作業や今後の交付予定として扱わない。閉じる・再読込後は最後に成功した保存年度の先頭へ戻り、その年の未保存操作は再プレイする。これ以外の時点保存、可搬バックアップや端末同期は提供しない。
+使用者決定により、保存機能の交付範囲は受入済み第一期の年度開始自動保存で確定。第二期のJSON export/importはCANCELLED／未実装であり、残作業や今後の交付予定として扱わない。第三期の操作途中再開は未実装（2026-12-19の使用者決定でCANCELLEDを撤回、[BACKLOG](BACKLOG.md) UX-MOBILE-01 I-2）。閉じる・再読込後は最後に成功した保存年度の先頭へ戻り、その年の未保存操作は再プレイする。これ以外の時点保存、可搬バックアップや端末同期は提供しない。
 
 ### 年度保存の技術契約
 
 設計書廃止後の現行契約。実装は`docs/src/engine/browser-save-{codec,state-contract,auth,store,controller,runtime}.js`、年度境界は`year-flow.js`、開始・復元入口は`career-entry.js`を参照。検証入口は`tests/browser-save-*.mjs`及び`scripts/test-browser-save-*.mjs`。旧設計はGit履歴にのみ保持し、現行仕様や取消済み第二・三期の実装指示にしない。
 
 - **年度境界**：初期化又は前年度の契約・付款・移籍・配分とhandoff COMMITTEDが確定し、年度イベント初期化後、新年度の衰退・骰子・抽選等の首步前をYEAR_START_READYとする。曖昧な途中状態を保存しない。独立した完全快照を同期取得し、その後のI/O成否でゲーム状態・RNGを変更しない。離脱時保存だけには依存せず、transaction complete前は成功としない。
-- **形式と容量**：format=yakyujinsei-career-save、schemaVersion=3、compatibilityId=year-start-v3-history-auth。完了年度のホーム見出しと結果カード・当時の年俸明細を state 外の yearHistory として同時保存する。従来の v2 は元の形式で検証・読込し、続行した年度から記録を蓄積する。存在しない過年度や引退時点を補造・追加保存しない。gameVersion、savedAt、careerId、revision、checkpoint（year／age／stageYr／eventYearInitialized）、awardProofs、完全な純データstateを保存し、checkpointとstateの年度を一致させる。上限2MiB（UTF-8）、深度32、配列1024、節点131072。超過・未知型別を黙って切捨てず拒否し旧保存を保持する。
+- **形式と容量**：format=yakyujinsei-career-save、schemaVersion=4、compatibilityId=year-start-v4-choices-auth（2.17.0）。完了年度のホーム見出しと結果カード・当時の年俸明細を state 外の yearHistory として、その年度開始までの選択の記録を choiceSequence（記録がなければ null）として同時保存する。従来の v3（year-start-v3-history-auth）と v2 は元の形式で検証・読込する。v2 は続行した年度から年度履歴を蓄積し、v2・v3 とも選択の記録は再開年度から始める。v2・v3 に choiceSequence があれば未対応として拒否する。存在しない過年度や引退時点を補造・追加保存しない。gameVersion、savedAt、careerId、revision、checkpoint（year／age／stageYr／eventYearInitialized）、awardProofs、完全な純データstateを保存し、checkpointとstateの年度を一致させる。上限2MiB（UTF-8）、深度32、配列1024、節点131072。超過・未知型別を黙って切捨てず拒否し旧保存を保持する。
 - **型と復元**：null／boolean／finite number／string／密なarray／純object、及び合法な共有参照を扱い、cycle、疎配列、undefined、BigInt、Symbol、Date／Map／Set、危険キー、未許可prototypeや実行可能データを拒否する。途中で追加された有効S欄位も保存し、動的欄位の契約はstate-contractを用いる。関数、DOM、WeakMap、callback、closure、debug hook、scroll、表示設定は保存しない。許可されたaccessor／方法とCareerSession等は専用hydrateで再構築し、newState／seedInit／追加抽選でデータを補わない。
 - **保存・競合**：同originのIndexedDB `yakyujinsei-career` v1、career storeのautosave一枠。{revision,save,seal}を単一readwrite transactionでCAS更新。順序付き書込、careerId／generationで過期処理を拒否。内部削除はrevision tombstoneでABAを防ぐ。明示的削除UIは[2.0.0統合仕様](#v2-home)に従う。新規開始は確認後、最初の保存成功時だけ置換。生涯IDやI/O用IDは主RNGを消費しない。
 - **失敗保護**：読取不能／未知保存では明示確認した非保存プレイを許し、その生涯は回復後も自動書込を再開しない。多分頁CAS敗者は以後の書込を停止、強制覆書しない。戻って最新保存を読む時は未保存操作破棄を確認。配額不足や保存失敗は旧データを保持し成功扱いにしない。URLのseedで保存を自動読込／上書きせず、開発・本番・端末間で保存は共有しない。

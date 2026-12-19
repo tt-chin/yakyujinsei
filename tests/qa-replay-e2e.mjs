@@ -20,7 +20,10 @@ const {chromium} = createRequire(import.meta.url)(arg('playwright') || 'playwrig
 // Both reach NPB1 under balanced-stay; probe33-3/P later moves to CPBL1 (scanned 2026-12-12, 2.10.0 / dev 5a86e27).
 // The jersey case (phase 2a) repeats probe33-1/IF with the entry jersey dialog (cancel, then another number) and one
 // board-number change; the v1 format has no dialog steps, so it is replayed from the product's v2 record only.
-const CASES = [{seed: 'probe33-3', pos: 'P'}, {seed: 'probe33-1', pos: 'IF'}, {seed: 'probe33-1', pos: 'IF', jersey: true}]
+// Phase 2d (§11): the reload case repeats probe33-1/IF, reloads the page in the middle of the year after the third year-start
+// save and continues from that save; the product sequence read at the end must still start at the career start and replay
+// the whole career. The page counters restart on reload, so this case compares final/pre-endGame S and rngState only.
+const CASES = [{seed: 'probe33-3', pos: 'P'}, {seed: 'probe33-1', pos: 'IF'}, {seed: 'probe33-1', pos: 'IF', jersey: true}, {seed: 'probe33-1', pos: 'IF', reload: true}]
   .filter(c => !arg('seeds') || arg('seeds').split(',').includes(c.seed));
 const NAMES = {P: '投山翔太', C: '強肩剛', IF: '守田巧', OF: '走川隼人'};
 // Per phase (record or replay); four phases must fit inside the runner timeout max(180, seconds*4).
@@ -63,21 +66,45 @@ async function record(input) {
   const {page, errors} = await openCareer(start);
   if (input.jersey) await page.evaluate(() => { window.__qr.jersey = true; });
   try {
-    let waiting = 0, status;
+    let waiting = 0, status, firstSave = null, reloadedAt = null;
     for (let i = 0; i < STEP_LIMIT; i++) {
       status = await page.evaluate(() => { let s; for (let k = 0; k < 8; k++) { s = window.__qr.record(); if (s !== 'action') break; } return s; });
       assertClean(errors, 'record');
       if (status === 'done') break;
       if (status === 'dialog') throw new ReplayError('REPLAY_UNSUPPORTED_DIALOG', {phase: 'record'});
       if (status === 'waiting') { if (++waiting > WAIT_LIMIT) throw new ReplayError('REPLAY_NO_ACTION', {phase: 'record'}); await page.waitForTimeout(100); } else waiting = 0;
+      if (input.reload && reloadedAt === null) {
+        const saved = Number(await page.evaluate(() => /(\d+)年の開始時点をセーブしました/.exec(document.querySelector('#save-live').textContent)?.[1] || 0));
+        firstSave ??= saved || null;
+        if (firstSave && saved >= firstSave + 2 && status === 'action') {
+          let stage = 'reload';
+          try {
+            await page.reload();
+            stage = 'home ready';
+            await page.waitForFunction(() => !document.querySelector('#btn-start').disabled, null, {timeout: 15000});
+            stage = 'continue';
+            await page.locator('#save-continue').click({timeout: 15000});
+            stage = 'resumed';
+            // The batch may have crossed into the next year, whose save is written asynchronously: the page resumes from
+            // whichever year-start save was stored, so the year is read from the resume message.
+            await page.waitForFunction(() => /\d+年の最初から再開しました/.test(document.querySelector('#save-live').textContent), null, {timeout: 15000});
+          } catch (error) {
+            const live = await page.evaluate(() => document.querySelector('#save-live')?.textContent || null).catch(() => null);
+            throw new ReplayError('REPLAY_RELOAD_FAILED', {stage, saved, live, error: error.message.split('\n')[0]});
+          }
+          reloadedAt = Number(await page.evaluate(() => /(\d+)年の最初から再開しました/.exec(document.querySelector('#save-live').textContent)[1]));
+          assert.ok(reloadedAt >= saved, 'resumed from the read save or a later one');
+        }
+      }
       if (Date.now() - begin > CASE_MS) throw new ReplayError('REPLAY_TIMEOUT', {phase: 'record'});
     }
+    if (input.reload && reloadedAt === null) throw new ReplayError('REPLAY_NO_RELOAD', {phase: 'record', firstSave});
     if (status !== 'done') throw new ReplayError('REPLAY_STEP_LIMIT', {phase: 'record'});
     await page.waitForTimeout(500);
     assertClean(errors, 'record end');
     const observed = await page.evaluate(() => window.__qr.get());
     const sequence = validateSequence({format: SEQUENCE_FORMAT, schemaVersion: 1, gameVersion: VERSION, start, steps: observed.steps, checkpoints: observed.checkpoints});
-    return {sequence, observed, seconds: (Date.now() - begin) / 1000};
+    return {sequence, observed, reloadedAt, seconds: (Date.now() - begin) / 1000};
   } finally { await page.close(); }
 }
 
@@ -126,7 +153,26 @@ const results = [];
 try {
   await mkdir(outputDir, {recursive: true});
   for (const input of CASES) {
-    const rec = await record(input), tag = `${input.seed}-${input.pos}${input.jersey ? '-jersey' : ''}`;
+    const rec = await record(input), tag = `${input.seed}-${input.pos}${input.jersey ? '-jersey' : ''}${input.reload ? '-reload' : ''}`;
+    if (input.reload) {
+      // Phase 2d: the sequence came back from the year-start save; only the product record covers the whole career.
+      const product = validateProductSequence(rec.observed.product, {stepPattern: CHOICE_STEP});
+      assert.deepEqual(product.start, rec.sequence.start, 'product start inputs survive the reload');
+      assert.ok(product.steps.length > rec.sequence.steps.length, 'the saved steps from before the reload are kept');
+      await writeFile(path.join(outputDir, `product-${tag}.json`), JSON.stringify(product));
+      const rep2 = await replay(JSON.parse(JSON.stringify(product)), {fn: 'replay2', validate: validateProductSequence});
+      for (const [label, a, b] of [['final state', rec.observed.state, rep2.observed.state], ['pre-endGame state', rec.observed.before, rep2.observed.before]]) {
+        const at = firstDifference(a, b);
+        assert.equal(at, null, `reload case ${label} differs at ${at}`);
+      }
+      assert.ok(rec.observed.before, 'pre-endGame state captured');
+      assert.equal(rep2.observed.rngState, rec.observed.rngState, 'reload case rngState');
+      const row = {seed: input.seed, pos: input.pos, reload: true, reloadedAt: rec.reloadedAt, steps: product.steps.length, stepsAfterReload: rec.sequence.steps.length,
+        rngState: rec.observed.rngState, finalStateDigest: sha(rec.observed.state), recordSeconds: rec.seconds, productReplaySeconds: rep2.seconds};
+      results.push(row);
+      console.error(`${input.seed}/${input.pos}: reloaded in ${row.reloadedAt}, ${row.steps} product steps (${row.stepsAfterReload} after the reload), replayed from the start identical`);
+      continue;
+    }
     await writeFile(path.join(outputDir, `sequence-${tag}.json`), JSON.stringify(rec.sequence));
     const rep = input.jersey ? null : await replay(JSON.parse(JSON.stringify(rec.sequence)));
     if (rep) compare(rec.observed, rep.observed);

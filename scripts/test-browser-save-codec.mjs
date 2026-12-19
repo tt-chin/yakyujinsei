@@ -85,4 +85,35 @@ check('v3 year history round-trips outside S and legacy v2 carries no history',(
  reject(x=>{x.yearHistory[0].salaries=[{currentSalary:'invalid'}];});
  reject(x=>{x.yearHistory[0].html='字'.repeat(SAVE_LIMITS.bytes);},/SAVE_SIZE/);
 });
+// QA-REPLAY-01 phase 2d (tasks/QA_REPLAY_PLAN.md §11): v4 stores the choice sequence beside S with its steps as one
+// string; the codec only requires the field, the content is judged where it is used (decodeChoiceSequence, Q3).
+check('v4 carries the choice sequence as one string and older envelopes cannot carry one',()=>{
+ const records=[{year:initial.year-1,title:(initial.year-1)+'年・年度記録',html:'<p>結果</p>',salaries:[]}];
+ const steps=Array.from({length:SAVE_LIMITS.arrayLength+500},(_,i)=>['c0','r:pow','u','x','a','j12','j-','n7'][i%8]);
+ const sequence={format:'yakyujinsei-choice-sequence',schemaVersion:2,gameVersion:'2.17.0',start:{seed:initial.seed,pos:initial.pos,name:initial.name},from:{kind:'START'},steps};
+ const before=structuredClone(sequence);
+ const e=createSaveEnvelope(initial,{careerId:'choices',revision:0,checkpointReady:true,yearHistory:records,choiceSequence:sequence});
+ assert.deepEqual(sequence,before,'the recorder snapshot is not changed');
+ assert.equal(e.schemaVersion,4);assert.equal(e.compatibilityId,'year-start-v4-choices-auth');
+ assert.equal(e.choiceSequence.steps,steps.join(' '),'more steps than the array limit fit as one string');
+ assert.deepEqual({...e.choiceSequence,steps:undefined},{...sequence,steps:undefined});
+ assert.deepEqual(validateSaveEnvelope(e),e);assert.deepEqual(e.yearHistory,records);
+ assert.deepEqual(e.state,copySaveData(initial,{stateRoot:true}));
+ const none=createSaveEnvelope(initial,{careerId:'choices',revision:0,checkpointReady:true,yearHistory:records,choiceSequence:null});
+ assert.equal(none.schemaVersion,4);assert.equal(none.choiceSequence,null);
+ const kept=structuredClone(e);kept.choiceSequence={steps:'bogus'};
+ assert.deepEqual(validateSaveEnvelope(kept).choiceSequence,{steps:'bogus'},'content is not judged or rewritten by the codec');
+ const reject=(base,mutate,code)=>{const changed=structuredClone(base);mutate(changed);assert.throws(()=>validateSaveEnvelope(changed),code);};
+ reject(e,x=>delete x.choiceSequence,/SAVE_MISSING_FIELD/);
+ reject(e,x=>delete x.yearHistory,/SAVE_YEAR_HISTORY/);
+ reject(e,x=>x.compatibilityId='year-start-v3-history-auth',/SAVE_INCOMPATIBLE/);
+ reject(e,x=>x.schemaVersion=5,/SAVE_INCOMPATIBLE/);
+ const v3=createSaveEnvelope(initial,{careerId:'history',revision:0,checkpointReady:true,yearHistory:records});
+ assert.equal(v3.schemaVersion,3);assert.equal(Object.hasOwn(v3,'choiceSequence'),false);
+ reject(v3,x=>x.choiceSequence=null,/SAVE_INCOMPATIBLE/);
+ reject(sample,x=>x.choiceSequence=null,/SAVE_INCOMPATIBLE/);
+ assert.throws(()=>createSaveEnvelope(initial,{careerId:'choices',revision:0,checkpointReady:true,yearHistory:records,choiceSequence:{...sequence,steps:Array(SAVE_LIMITS.bytes/4).fill('r:pow')}}),/SAVE_SIZE/);
+ const options={DATA:JP_DATA,teamRec:id=>JP_DATA.teams.find(t=>t.teamId===id),teamDisplay:(id,lv)=>id+'/'+lv,traitPresentation:new WeakMap()};
+ assert.deepEqual(copySaveData(hydrateSavedState(e,options),{stateRoot:true}),copySaveData(hydrateSavedState(v3,options),{stateRoot:true}),'the sequence does not change the restored state');
+});
 console.log('PASS '+passed+' codec checks');
