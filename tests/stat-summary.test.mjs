@@ -18,7 +18,7 @@ const pitcher=()=>({pos:'P',stage:'PRO',lv:'NPB1',
   statsByLevel:{NPB1:{yr:2,G:100,PA:0,AB:0,H:120,HR:0,RBI:0,SB:0,BB:40,W:8,L:6,SV:40,HLD:10,IP:110.6,SO:120,ER:36,AS:0,DEF:0},MLB:null}});
 
 test('levelLabel covers every statsByLevel key and matches careerRecordModel',()=>{
-  const all={NPB1:'NPB一軍',NPB2:'NPB二軍',NPB_DEV:'NPB育成',KBO1:'KBO一軍',KBO2:'KBOフューチャース',CPBL1:'台湾プロ野球一軍',CPBL2:'台湾プロ野球二軍',MLB:'MLB',A3:'3A',A2:'2A',A1:'1A',R:'ルーキーリーグ',IND:'独立リーグ',CORP:'社会人野球'};
+  const all={NPB1:'NPB一軍',NPB2:'NPB二軍',NPB_DEV:'NPB育成',KBO1:'KBO一軍',KBO2:'KBOフューチャーズ',CPBL1:'台湾プロ野球一軍',CPBL2:'台湾プロ野球二軍',MLB:'MLB',A3:'3A',A2:'2A',A1:'1A',R:'ルーキーリーグ',IND:'独立リーグ',CORP:'社会人野球'};
   for(const [key,label] of Object.entries(all))assert.equal(levelLabel(key),label,key);
   for(const key of [undefined,null,'HS','U','PRO','NPB','toString'])assert.equal(levelLabel(key),null,String(key));
   const record=careerRecordModel({statsByLevel:Object.fromEntries(Object.keys(all).map(k=>[k,{G:1}]))});
@@ -72,7 +72,7 @@ test('rows without st are skipped; no pro row gives latest null',()=>{
   assert.equal(rookie.latest,null);assert.equal(rookie.total.label,'NPB二軍通算');
 });
 test('current level without a total shows — in every cell (§8-4)',()=>{
-  for(const [statsByLevel,lv,label] of [[{NPB1:{G:1},MLB:null},'MLB','MLB通算'],[undefined,'A3','3A通算'],[{},'KBO2','KBOフューチャース通算']]){
+  for(const [statsByLevel,lv,label] of [[{NPB1:{G:1},MLB:null},'MLB','MLB通算'],[undefined,'A3','3A通算'],[{},'KBO2','KBOフューチャーズ通算']]){
     const state={...pitcher(),lv,statsByLevel},model=presenterFor(state).statSummary();
     assert.equal(model.total.label,label);assert.deepEqual(values(model.total),Array(6).fill('—'),lv);
     assert.equal(model.latest.label,'2032年 東京グランズ→大阪ブルズ','latest season can be from another level');
