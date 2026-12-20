@@ -11,7 +11,12 @@ import {removedTraitLabel} from '../docs/src/engine/trait-policy.js';
 // OOP plan §2g: CareerPresenter must return exactly what the game.js builders of 097e212 returned (values and freezing).
 const old=execFileSync('git',['show','097e2121f9d97649333b638856bc8f667966a555:docs/src/engine/game.js'],{encoding:'utf8',maxBuffer:20e6}).replace(/\r\n/g,'\n');
 const start=old.indexOf('\nfunction statSummary('),end=old.indexOf('\n',old.indexOf('\nfunction buildCareerViewModel(')+1);
-assert.ok(start>0&&end>start);const builders=old.slice(start,end);
+assert.ok(start>0&&end>start);const oldBuilders=old.slice(start,end);
+// COPY-KBO-FUTURES-01 (approved 2026-12-19): the KBO2 label was corrected from KBOフューチャース to KBOフューチャーズ.
+// Apply that one approved change to the old builders, exactly once; every other value is still compared verbatim.
+const KBO2_OLD="['KBO2','KBOフューチャース']";
+assert.equal(oldBuilders.split(KBO2_OLD).length,2,'the old KBO2 label must occur exactly once in the 097e212 builders');
+const builders=oldBuilders.replace(KBO2_OLD,"['KBO2','KBOフューチャーズ']");
 const labels=vm.runInNewContext(['ABL','POS_AB','POSN'].map(n=>old.match(new RegExp('^const '+n+'=.*$','m'))[0]).join('\n')+';({ABL,POS_AB,POSN})');
 // Argument-revealing stand-ins, identical for both sides, so a miswired dependency changes the output.
 const helpers={fmtMoney:y=>'¥'+y,fmtIP:ip=>'IP'+ip,displayTrait:key=>'T:'+key,teamNick:team=>'N:'+team};

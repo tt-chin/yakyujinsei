@@ -20,7 +20,7 @@ export function leagueTables(){
       CORP:{n:'社会人野球',par:37,min:32,g:45,org:'CORP',statBucket:'CORP'},
       IND:{n:'独立リーグ',par:35,min:30,g:70,org:'IND',top:'IND',statBucket:'IND'},
       NPB_DEV:{n:'NPB育成',par:35,min:30,g:100,org:'NPB',statBucket:'NPB'},
-      KBO2:{n:'KBOフューチャース',par:39,min:35,g:90,org:'KBO',statBucket:'KBO'},
+      KBO2:{n:'KBOフューチャーズ',par:39,min:35,g:90,org:'KBO',statBucket:'KBO'},
       KBO1:{n:'KBO一軍',par:50,min:47,g:144,org:'KBO',top:'KBO',statBucket:'KBO'},
     },
     paths:{CPBL:['CPBL2','CPBL1'],NPB:['NPB_DEV','NPB2','NPB1'],MiLB:['R','A1','A2','A3','MLB'],KBO:['KBO2','KBO1'],MLB:['R','A1','A2','A3','MLB'],IND:['IND'],CORP:['CORP']},
