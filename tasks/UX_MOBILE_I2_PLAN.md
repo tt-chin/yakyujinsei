@@ -47,6 +47,7 @@
 4. 重播期間維持 `#lock(true)`，`#save-live` 顯示「途中から再開しています…」；不逐步顯示。卡片照常加入 `#log`，完成後即呈現中斷前的畫面（含當年已出現的卡片），捲到最下方。
 5. 重播產生的輸入照常經記錄器記錄。完成後確認記錄器的年初後步驟等於 `progress.steps`，再解鎖，顯示「{year}年の途中から再開しました。」，並以本分頁的 `writer` 重寫 `progress`（接手）。
 6. RNG：重播走與玩家相同的點擊路徑，不另外抽籤；抽籤次數與 `rngState` 應與未中斷時相同（驗證見 §6）。
+7. （2026-12-20 reviewer 指摘後追加，使用者核准）每步點擊後立即核對記錄器恰好多了該步；跨年那一步記錄後 `progress` 即換到新年度，故保存的步驟不含跨年步，重播中若到達年初即視為分岐：不寫年初存檔，重播失敗並回退（§3-4）。
 
 ### 3-4. 失敗與回退（Q5）
 
@@ -116,3 +117,30 @@ R3（永続状態更新、保存時機、重開流程），MINOR，版本依合�
 
 - **2d**：前提，已併入 dev（2.17.0）。本計畫不改 envelope v4；`base` 取自 v4 的 `choiceSequence`。
 - **2c**（不具合報告附帶序列）：排在 I-2 之後（QA_REPLAY_PLAN §8-4）。I-2 完成後，年初存檔的序列加上 `progress` 即為到目前為止的完整序列，2c 可直接使用。
+
+## 10. 實作紀錄（2026-12-20，分支 `feat/ux-mobile-i2`，基準 dev `c131de4`）
+
+- **第一段**（commit `507674d`）：`browser-save-progress.js`（`progress` 記錄的建立與驗證，綁定 gameVersion／careerId／year／base，上限 4096 步）、store 的 `readProgress`／`writeProgress`（`writer` 衝突時 `PROGRESS_CONFLICT`）／`removeProgress`、controller 的寫入（同一 task 合併）、年初重設、還原後重播、回退、衝突停止、引退與刪除時刪除；recorder 的 `onRecord`。
+- **第二段**：`choice-replay.js`（以實際控制項重播 `c`／`r:`／`u`／`x`／`a`／`j`／`n`，逐幀等待，逾時 3 秒，最後核對記錄器；失敗時關閉自己開的對話框）；`game.js` 接線（recorder → `recordProgress`、`endGame` → `endProgress`、`ChoiceReplay` 注入 controller、回標題確認文案依 `resumesMidYear()` 切換）；controller 的 `resumesMidYear()`；`guide.html` 依 §3-6；2.18.0（MINOR）。
+- **與計畫不同之處**：
+  - Q2 的 hidden／`pagehide` 補寫未實作：每次記錄在同一 task 的 microtask 內就送出 IndexedDB 寫入，頁面隱藏時記憶體中沒有待寫的步驟；已送出的 transaction 不會因 handler 而更可靠。
+  - §7 預估要改 `career-entry.js`，實際不需要（重播經既有的 restore callback 與 controller）。
+  - §6「在 `qa-replay-e2e` 新增多次年中重新整理的案例」改由新的 `mid-year-resume-e2e` 涵蓋；`qa-replay-e2e` 第 4 案例的重新整理現在會從年中續行，只放寬了等待訊息。
+  - §4-4 返回手勢：重播期間 `ChoiceReplay` 在 document 上以 capture 攔下 `cancel`（`preventDefault` 與 `stopImmediatePropagation`；Escape 與 `dialog-history.js` 的返回手勢都經由它），並依複查 C 攔下 trusted 輸入與 `close`、必要時重新開啟，重播開的對話框只由重播回答；`dialog-history.js`、`jersey-dialog.js` 不變。單元測試驗證；實機時機難以在 E2E 命中。
+- **固定文字測試**（使用者核准 2026-12-20）：`bug-report-wiring.test` 新增 `UX_MOBILE_I2` 置換鏈（8 項，每項恰好一次，先於 QA-REPLAY 鏈）；`verify-modularization` 的 `endGame` 宣告加上 `browserSave?.endProgress()`。負向控制：多一處未核准修改、核准文案被改，皆 FAIL。
+- **既有 E2E 的調整**：`browser-save-runtime-e2e`（首步故障後的 retry 改為從年中續行，比較點一步後的完整 S／RNG 與序列）、`jersey-e2e`（J2② 改為年中改號由年中續行保留；J2① 不變；重新整理前等待 `progress` 寫入）、`player-random-name-e2e`、`qa-replay-e2e`（等待訊息接受「途中」）。
+- **新 E2E `mid-year-resume-e2e`**：probe33-1／IF／390、probe33-3／P／1280、probe33-3／P／320＋背番号（Quick 只跑第一案）。每案先跑不中斷的對照，再在 reset、undo、當年第一個選擇、配點途中、一般選擇、年末最後一步、跨年後、FA 期間（P）、背番号取消／選號、記分板改號各重新整理並「続きから」；每次比較完整 S、`rngState`、記錄的步驟、當年卡片與 `#act`，最後整個生涯的 S／pre-endGame S／`rngState`／序列與對照相同。情境：竄改 → 回退、版本不同、兩個分頁、刪除、開新生涯、引退後回到年初。年中「回標題」確認文案。重播時間（本機 Brave，桌面 Chromium 參考值）：1～18 步 76～160 ms，手機實機未測。
+- **reviewer（2026-12-20）指摘與修正**（使用者核准全部修正，含 6(b) 對 §3-3 的變更）：
+  1. 重播中擋 `cancel` 只 `preventDefault()`，背番号對話框自己的 `cancel` 處理仍會作答並關閉 → 改為同時 `stopImmediatePropagation()`；單元測試的假 DOM 加入對話框自己的處理。
+  2. 第一次（取得用）寫入因非衝突錯誤失敗後，下一次寫入不再取得，被誤判為別的分頁 → 失敗時恢復為未取得。
+  3. 年初存檔失敗（envelope 被拒、quota 等）時 progress 已綁到新年度 → 失敗時停用該年度的 progress（`base=null`），重開回到最後成功的年初。
+  4. progress 寫入失敗期間「回標題」仍顯示「今の場面から」→ `resumesMidYear()` 在最近一次寫入失敗時回傳 false。
+  5. 逾時以牆鐘計算，頁面隱藏（無 frame）時間也計入 → 每幀最多計 100 ms。
+  6. (a) 每步核對記錄（恰好多一筆且相同），(b) 重播中到達年初視為分岐、不存檔並回退（§3-3 第 7 點）。
+- **reviewer 複查（2026-12-20）的殘留與修正**（使用者核准）：
+  - A：取得用寫入失敗的結果回來前又走一步，第二次寫入已以「不取得」排定 → controller 端改為逐筆依序寫入，是否取得在實際寫入時判斷，成功後才算取得。
+  - B：新年度年初存檔寫入中就走下一步，新年度的 progress 會先蓋掉舊年度的項目 → 年初存檔成功前，新年度的步驟只留在記憶體，成功後寫入、失敗則丟棄；期間 `resumesMidYear()` 為 false。
+  - C：瀏覽器不讓頁面取消的關閉請求（Escape 的 close watcher 防濫用、Android 連續返回）→ 重播期間在 document capture 攔下 trusted 的 `click`／`keydown`（Escape 在 keydown 被阻止即不產生關閉請求，Brave 實測）與 `close`（對話框自己的 close 處理不作答），重播等待作答時把被關閉的背番号對話框以 `showModal()` 重新開啟；重播自己的作答造成的關閉不在此列；失敗時先移除監聽再關閉，讓對話框結清待答。Android 的不可取消關閉請求無法在本機重現，以單元測試（依 `jersey-dialog.js` 的事件處理建模）驗證，列入實機確認。
+- **負向控制**：E2E 6 項（引退不刪、不重播、選錯選項、store 不檢查 writer、衝突後不停止、回標題文案未切換）、`choice-replay.test` 22 項、`browser-save-progress.test` 22 項（第一段 11 項、reviewer 修正 6 項、複查修正 5 項），皆 FAIL。
+- **RNG 前後比較**：`qa-replay-e2e` 在 `c131de4` 與本分支（升版前，同為 2.17.1）各跑一次，三個不重新整理的案例步數、年數、RNG 次數、`rngState`、最終 S digest 全部相同。
+- **未完成**：GitHub 手動 Full、Preview、iPhone Safari／Android Chrome 實機（切換 app、鎖屏、分頁被回收後重開、重播時間、WebKit 對 inert 子樹的程式點擊）。

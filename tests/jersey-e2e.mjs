@@ -59,7 +59,9 @@ async function open(entry,{width=1280,height=720,context}={}){
 const ready=p=>p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);
 const saved=(p,year)=>p.waitForFunction(y=>document.querySelector('#save-live').textContent.includes((y?y+'年の':'')+'開始時点をセーブしました'),year);
 async function start(page,{seed,pos,prefix='/'}){await page.goto(base+prefix+'?seed='+seed);await ready(page);await page.locator(`#seg-pos [data-v="${pos}"]`).click();await page.locator('#in-name').fill('背番号検証');await page.locator('#btn-start').click();await page.waitForFunction(()=>window.__jersey&&!window.__jersey.get().state.done&&document.querySelector('#act button:not([data-fa-sort]),#act .abrow'));}
-async function resume(page,year){await page.reload();await ready(page);await page.locator('#save-continue').click();await page.waitForFunction(y=>document.querySelector('#save-live').textContent.includes(y+'年の最初から再開しました'),year);}
+async function resume(page,year,where='最初'){await page.reload();await ready(page);await page.locator('#save-continue').click();await page.waitForFunction(([y,w])=>document.querySelector('#save-live').textContent.includes(y+'年の'+w+'から再開しました'),[year,where]);}
+// UX-MOBILE-01 I-2: waits until the step just taken is stored in the mid-year progress entry.
+const progressed=(p,step)=>p.waitForFunction(step=>new Promise(r=>{const o=indexedDB.open('yakyujinsei-career');o.onsuccess=()=>{const g=o.result.transaction('career').objectStore('career').get('progress');g.onsuccess=()=>{o.result.close();r(g.result?.steps.split(' ').at(-1)===step);};};}),step);
 const get=p=>p.evaluate(()=>window.__jersey.get());
 const play=(p,until)=>p.evaluate(u=>window.__jerseyPlay(u),until);
 const actTexts=p=>p.locator('#act button:not([data-fa-sort])').evaluateAll(bs=>bs.map(b=>b.innerText.trim()));
@@ -145,10 +147,11 @@ await test('resume-entry-unsaved',async e=>{
   const {page,close}=await open(e,{width:390,height:844});await start(page,{seed:'probe33-1',pos:'P'});const at=await play(page,{prompt:true}),year=at.state.year;
   await saved(page,year);await resume(page,year);const back=await play(page,{prompt:true});assert.equal(back.state.year,year);assert.equal(back.prompts.length,1);assert.equal(back.state.jerseyHistory?.length||0,0);
   const b=await board(page);assert.equal(b.year,String(year),'A2 board year');assert.ok(b.name.trim()&&b.team.trim(),'A2 board drawn');assert.equal(b.number,null);
-  // J2(2): a mid-year change before the next save is not kept; after the next year-start save it is.
-  await page.locator('#act button:not([data-fa-sort])').first().click();await menuDialog(page);await pick(page,'7');await resume(page,year);
-  const again=await play(page,{prompt:true});assert.equal(again.state.jerseyHistory?.length||0,0,'mid-year change not saved');await page.locator('#act button:not([data-fa-sort])').first().click();
-  await menuDialog(page);await pick(page,'7');await play(page,{year:year+1});await saved(page,year+1);await resume(page,year+1);
+  // J2(2) changed by UX-MOBILE-01 I-2: the entry number and a mid-year change before the next save are kept by the mid-year
+  // resume (they were lost before I-2), and the next year-start save keeps them as before.
+  await page.locator('#act button:not([data-fa-sort])').first().click();await menuDialog(page);await pick(page,'7');await progressed(page,'n7');await resume(page,year,'途中');
+  const again=await get(page);assert.deepEqual(again.state.jerseyHistory.map(r=>r.number),['18','7'],'I-2: mid-year change kept');assert.equal((await board(page)).number,'#7');
+  await play(page,{year:year+1});await saved(page,year+1);await resume(page,year+1);
   const kept=await get(page);assert.deepEqual(kept.state.jerseyHistory.map(r=>r.number),['18','7']);assert.equal((await board(page)).number,'#7');
   await close();
 });

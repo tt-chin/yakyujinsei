@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.18.0｜2026/12/20",
+    "lines": [
+      "- 選択するたびに自動でセーブされるようになりました。ページを閉じたり再読み込みしたりしても、「続きから」で中断した場面から再開できます。"
+    ]
+  },
+  {
     "title": "2.17.1｜2026/12/19",
     "lines": [
       "- 引退時のカード（引退の日・殿堂入り投票・第二の人生など）の文章を、より自然な日本語に見直しました。"
