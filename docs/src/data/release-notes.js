@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.18.0｜2026/12/20",
+    "lines": [
+      "- 選択するたびに自動でセーブされるようになりました。ページを閉じたり再読み込みしたりしても、「続きから」で中断した場面から再開できます。"
+    ]
+  },
+  {
     "title": "2.17.2｜2026/12/20",
     "lines": [
       "- 韓国プロ野球二軍の名称を「KBOフューチャーズ」に修正しました。"

@@ -86,13 +86,14 @@ async function record(input) {
             await page.locator('#save-continue').click({timeout: 15000});
             stage = 'resumed';
             // The batch may have crossed into the next year, whose save is written asynchronously: the page resumes from
-            // whichever year-start save was stored, so the year is read from the resume message.
-            await page.waitForFunction(() => /\d+年の最初から再開しました/.test(document.querySelector('#save-live').textContent), null, {timeout: 15000});
+            // whichever year-start save was stored, so the year is read from the resume message. Since UX-MOBILE-01 I-2 the
+            // steps after that year start are replayed too (年の途中から再開しました).
+            await page.waitForFunction(() => /\d+年の(途中|最初)から再開しました/.test(document.querySelector('#save-live').textContent), null, {timeout: 15000});
           } catch (error) {
             const live = await page.evaluate(() => document.querySelector('#save-live')?.textContent || null).catch(() => null);
             throw new ReplayError('REPLAY_RELOAD_FAILED', {stage, saved, live, error: error.message.split('\n')[0]});
           }
-          reloadedAt = Number(await page.evaluate(() => /(\d+)年の最初から再開しました/.exec(document.querySelector('#save-live').textContent)[1]));
+          reloadedAt = Number(await page.evaluate(() => /(\d+)年の(?:途中|最初)から再開しました/.exec(document.querySelector('#save-live').textContent)[1]));
           assert.ok(reloadedAt >= saved, 'resumed from the read save or a later one');
         }
       }

@@ -65,6 +65,7 @@ import { SeasonPhases } from './season-phases.js';
 import { ProfessionalSeason } from './professional-season.js';
 import { CareerEntry } from './career-entry.js';
 import { ChoiceRecorder } from './choice-recorder.js';
+import { ChoiceReplay } from './choice-replay.js';
 import { GameView } from '../ui/game-view.js';
 import { CheckpointRenderer } from '../ui/checkpoint-renderer.js';
 import { initNavigation } from '../ui/navigation.js';
@@ -182,7 +183,7 @@ function restorePendingChoice(state=S,expected){return choicePrompt.restorePendi
 function scrollAction(){scrollBottom();}
 function runWithResultView(action){return choicePrompt.runWithResultView(action);}
 function choose(title,opts){choicePrompt.choose(title,opts);}
-const choiceRecorder=new ChoiceRecorder({gameVersion:VERSION});
+const choiceRecorder=new ChoiceRecorder({gameVersion:VERSION,onRecord:()=>browserSave?.recordProgress(choiceRecorder.snapshot())});
 const choicePrompt=new ChoicePrompt({getState:()=>S,recordInput:step=>choiceRecorder.record(step),careerSession,choiceViews,yearHandoffs,gameView,$:id=>$(id),actClear:()=>actClear(),actToggleSync:()=>actToggleSync(),archiveTraitResults:()=>archiveTraitResults(),card:(cls,title,html)=>card(cls,title,html),scrollAction:()=>scrollAction(),scrollBottom:()=>scrollBottom()});
 /* 能力加算介面：mode {dice：[..]} または {pool：n}。 */
 function allocUI(mode,label,done){playerAbility.allocUI(mode,label,done);}
@@ -224,7 +225,7 @@ function primaryPos(){return careerRetirement.primaryPos();}
 function defShare(bucket){return defenseShareFor(S.stats[bucket],S.pos);}
 const careerRetirement=new CareerRetirement({getState:()=>S,jerseyPeriods:()=>jerseyPeriods(S.log,S.jerseyHistory,id=>jerseyTeamName(id),tm=>jerseyUnknownTeam(tm)),jerseyRetired:()=>{gameView.setBoardNumber('');$('board-number').disabled=true;},intlHistory:()=>internationalHistoryHTML(buildInternationalHistory(S)),getSeed:()=>SEED,LV,DPN,POSN,TIER_TH,LG_N,TEAM_COLOR,$:id=>$(id),fmtMoney:yen=>fmtMoney(yen),fmtIP:ip=>fmtIP(ip),slgOf:st=>slgOf(st),card:(cls,title,html)=>card(cls,title,html),divider:t=>divider(t),choose:(title,opts)=>choose(title,opts),actClear:()=>actClear(),defShare:bucket=>defShare(bucket),tierOf:bucket=>tierOf(bucket),traitNames:()=>traitNames(),teamNick:team=>teamNick(team),archiveTraitResults:()=>archiveTraitResults(),isReadingHistory:()=>gameView.decisionUI?.isReadingHistory(),shareImage:(evals,out)=>shareImage(evals,out),rng:{R:()=>R(),ri:(a,b)=>ri(a,b)}});
 function tierOf(bucket){return evaluateLeagueHof(S,bucket,TIER_TH[bucket],LG_N[bucket]);}
-function endGame(reason){careerRetirement.endGame(reason);gameView.careerReview?.finish();}
+function endGame(reason){careerRetirement.endGame(reason);gameView.careerReview?.finish();browserSave?.endProgress();}
 /* 結算圖（Canvas 產生 PNG、可長按儲存または自動下載）。 */
 const shareImageView=new ShareImage({getState:()=>S,getSeed:()=>SEED,LG_N,TEAM_COLOR,teamNick,roleN,playerType,primaryPos,traitNames,fmtIP,slgOf,fmtMoney});
 function shareImage(evals,out){return shareImageView.render(evals,out);}
@@ -356,14 +357,16 @@ document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
   $('seed-re').onclick=e=>{e.preventDefault();const s=generateSeed();$('seed-show').value=s;SEED=s;};
   $('seed-show').value=normalizeSeed(new URLSearchParams(location.search).get('seed'))||generateSeed();
   $('board-number').onclick=()=>jerseyFlow.openChange();
-  $('btn-restart').onclick=()=>{confirmAction({title:'タイトルに戻る',message:'タイトルに戻りますか？セーブデータは残ります。未保存の操作は、もう一度プレイする必要があります。'}).then(ok=>{if(ok)location.href=location.pathname;});};
+  $('btn-restart').onclick=()=>{confirmAction({title:'タイトルに戻る',message:browserSave?.resumesMidYear()?RESUME_HERE_MESSAGE:'タイトルに戻りますか？セーブデータは残ります。未保存の操作は、もう一度プレイする必要があります。'}).then(ok=>{if(ok)location.href=location.pathname;});};
 
+// UX-MOBILE-01 I-2: when the steps are being saved, returning to the title loses nothing.
+const RESUME_HERE_MESSAGE='タイトルに戻りますか？セーブデータは残り、「続きから」で今の場面から再開できます。';
 // Bootstrap completes storage inspection before enabling new-career controls.
 export function bugReportContext(){return {version:VERSION,seed:typeof S?.seed==='string'?S.seed:null};}
 
 export async function initializeBrowserSave(){
  if(browserSave)return;
- const home=async()=>{if(S&&!await confirmAction({title:'タイトルに戻る',message:'このタブの未保存の操作を破棄して、タイトルに戻りますか？セーブデータは残ります。'}))return;location.href=location.pathname+location.search;};
+ const home=async()=>{if(S&&!await confirmAction({title:'タイトルに戻る',message:browserSave?.resumesMidYear()?RESUME_HERE_MESSAGE:'このタブの未保存の操作を破棄して、タイトルに戻りますか？セーブデータは残ります。'}))return;location.href=location.pathname+location.search;};
  let newPromptPending=false;
  const fresh=()=>!newPromptPending&&!S&&browserSave.hasReadySlot();
  const deleteSave=async()=>{
@@ -374,7 +377,8 @@ export async function initializeBrowserSave(){
   }finally{newPromptPending=false;}
  };
  const show=createBrowserSaveUI({onContinue:()=>browserSave.restore(),onNew:fresh,onDelete:deleteSave,onRetry:()=>browserSave.retry(),onHome:home});
- browserSave=new BrowserSaveController({notify:show,lock:locked=>{$('app').inert=locked;if(locked){++careerSession.choiceGeneration;careerSession.activeChoiceToken=null;}},restore:(envelope,{authorization}={})=>{
+ const choiceReplay=new ChoiceReplay({getState:()=>S,choiceViews,readSequence:()=>choiceRecorder.snapshot()});
+ browserSave=new BrowserSaveController({gameVersion:VERSION,replay:steps=>choiceReplay.play(steps),notify:show,lock:locked=>{$('app').inert=locked;if(locked){++careerSession.choiceGeneration;careerSession.activeChoiceToken=null;}},restore:(envelope,{authorization}={})=>{
   const candidate=hydrateSavedState(envelope,{DATA,teamRec,teamDisplay,traitPresentation,authorization});
   careerEntry.resume(candidate,envelope.yearHistory??[],envelope.choiceSequence??null);
  }});

@@ -13,7 +13,7 @@ const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright')
 const root=path.resolve(fileURLToPath(new URL('../docs/',import.meta.url)));
 let reportPosts=0;
 const EXPECTED=/E2E_CAPTURE|CHOICE_ACTION_FAILED/;
-const hook=`\nwindow.__errorProbe={get:()=>JSON.stringify({state:S,calls:window.__rngCalls||0}),settle:()=>browserSave?.settled(),choiceError:()=>choose('診断の検証',[{t:'確認',f:()=>{throw Error('E2E_CAPTURE');}}])};`;
+const hook=`\nwindow.__errorProbe={get:()=>JSON.stringify({state:S,calls:window.__rngCalls||0}),settle:()=>browserSave?.settled(),steps:()=>choiceRecorder.snapshot()?.steps.join(' '),choiceError:()=>choose('診断の検証',[{t:'確認',f:()=>{throw Error('E2E_CAPTURE');}}])};`;
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://local');
@@ -29,9 +29,14 @@ const server=createServer(async(req,res)=>{
 const storage=p=>p.evaluate(async()=>{
   const values=[];for(const {name}of await indexedDB.databases()){
     const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(name);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
-    for(const store of db.objectStoreNames){const rows=await new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});values.push([name,store,rows]);}db.close();
+    for(const store of db.objectStoreNames){const read=method=>new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store)[method]();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+      const keys=await read('getAllKeys'),rows=await read('getAll');values.push([name,store,keys.map((key,i)=>[key,rows[i]])]);}db.close();
   }return JSON.stringify([values,{...localStorage},{...sessionStorage}]);
 });
+// The career store's progress entry (UX-MOBILE-01 I-2) apart from the rest of the storage.
+const splitProgress=json=>{const [values,...rest]=JSON.parse(json);let progress=null;
+  const kept=values.map(([name,store,rows])=>[name,store,rows.filter(([key,value])=>!(name==='yakyujinsei-career'&&store==='career'&&key==='progress'&&(progress=value,true)))]);
+  return {kept:JSON.stringify([kept,...rest]),progress};};
 const frames=(p,n=2)=>p.evaluate(n=>new Promise(r=>{const f=k=>k?requestAnimationFrame(()=>f(k-1)):r();f(n);}),n);
 const active=p=>p.evaluate(()=>{const e=document.activeElement;return e?.closest('[data-reader-error]')&&e.tagName==='H4'?'error-card':e?.id||e?.tagName;});
 let browser,cases=0;const errors=[];
@@ -86,7 +91,12 @@ try{
       check(await p.locator('dialog[open]').count()===0,'no second prompt in the same page load');
       check(await active(p)==='error-card','second error card keeps focus');
       check(await p.evaluate(()=>window.__errorProbe.get())===before,'complete S and RNG draw count unchanged');
-      check(await storage(p)===saved,'IndexedDB and browser storage unchanged');
+      // UX-MOBILE-01 I-2: the recorder keeps a clicked step even when its action fails (QA-REPLAY replays the failure) and
+      // writes each recorded step to the progress entry; the year-start save and all other storage stay unchanged.
+      await p.evaluate(()=>window.__errorProbe.settle());
+      {const now=splitProgress(await storage(p)),was=splitProgress(saved),steps=await p.evaluate(()=>window.__errorProbe.steps());
+        check(now.kept===was.kept,'IndexedDB and browser storage unchanged apart from the progress entry');
+        check(was.progress===null&&steps==='c0 c0'&&now.progress?.steps===steps,'progress entry holds the recorded steps: '+JSON.stringify([steps,now.progress?.steps]));}
       await context.close();
     }
     // An unhandled rejection; キャンセル opens nothing and gives focus back.

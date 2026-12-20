@@ -22,7 +22,20 @@ const QA_REPLAY_2D=[
   ['gameView.captureYearHistory(state.year),()=>choiceRecorder.snapshot())','gameView.captureYearHistory(state.year))'],
   ['careerEntry.resume(candidate,envelope.yearHistory??[],envelope.choiceSequence??null);','careerEntry.resume(candidate,envelope.yearHistory??[]);'],
 ];
-const game=[...QA_REPLAY_2A,...QA_REPLAY_2D].reduce((text,[from,to])=>{assert.equal(text.split(from).length,2,'approved QA-REPLAY edit once: '+from.slice(0,40));return text.replace(from,()=>to);},read('docs/src/engine/game.js'));assert.equal(game.split(getter).length,2);assert.equal(game.replace(getter,''),old('docs/src/engine/game.js'),'only pure context getter (and the approved QA-REPLAY 2a/2d wiring) added to game');
+// UX-MOBILE-01 I-2 (tasks/UX_MOBILE_I2_PLAN.md, user approval 2026-12-20): each record writes the progress entry, retirement
+// removes it, the title confirmations say whether 続きから resumes here, and the restore replays the saved steps. Reverted
+// first, since the recorder line then returns to its phase 2a form.
+const UX_MOBILE_I2=[
+  ["import { ChoiceReplay } from './choice-replay.js';\n",''],
+  ['new ChoiceRecorder({gameVersion:VERSION,onRecord:()=>browserSave?.recordProgress(choiceRecorder.snapshot())});','new ChoiceRecorder({gameVersion:VERSION});'],
+  ['gameView.careerReview?.finish();browserSave?.endProgress();}','gameView.careerReview?.finish();}'],
+  ["message:browserSave?.resumesMidYear()?RESUME_HERE_MESSAGE:'タイトルに戻りますか？","message:'タイトルに戻りますか？"],
+  ["// UX-MOBILE-01 I-2: when the steps are being saved, returning to the title loses nothing.\nconst RESUME_HERE_MESSAGE='タイトルに戻りますか？セーブデータは残り、「続きから」で今の場面から再開できます。';\n",''],
+  ["message:browserSave?.resumesMidYear()?RESUME_HERE_MESSAGE:'このタブの","message:'このタブの"],
+  [" const choiceReplay=new ChoiceReplay({getState:()=>S,choiceViews,readSequence:()=>choiceRecorder.snapshot()});\n",''],
+  ['new BrowserSaveController({gameVersion:VERSION,replay:steps=>choiceReplay.play(steps),notify:show,','new BrowserSaveController({notify:show,'],
+];
+const game=[...UX_MOBILE_I2,...QA_REPLAY_2A,...QA_REPLAY_2D].reduce((text,[from,to])=>{assert.equal(text.split(from).length,2,'approved QA-REPLAY/I-2 edit once: '+from.slice(0,40));return text.replace(from,()=>to);},read('docs/src/engine/game.js'));assert.equal(game.split(getter).length,2);assert.equal(game.replace(getter,''),old('docs/src/engine/game.js'),'only pure context getter (and the approved QA-REPLAY 2a/2d and I-2 wiring) added to game');
 for(const file of ['.github/workflows/publish-site.yml','docs/src/engine/initial-state.js'])assert.equal(read(file),old(file),'existing publishing and game state unchanged');
 const routes=JSON.parse(read('docs/_routes.json'));assert.deepEqual(routes,{version:1,include:['/api/bug-reports','/api/bug-reports/*'],exclude:[]});
 const client=read('docs/src/ui/bug-report.js');assert.doesNotMatch(client,/localStorage|sessionStorage|location\.|Math\.random|\.screenName/);assert.match(client,/reply|receipt/);

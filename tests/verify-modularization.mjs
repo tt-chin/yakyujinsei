@@ -171,8 +171,9 @@ function board(phase){ gameView.renderBoard(boardModel(phase));gameView.patchBoa
 `;
   // UI phase 5 adds only the read-only review after the original retirement completes.
   // ENDGAME-LOCALE-REWRITE-01: the Taiwan-build text replacement (台幣/中華隊/臺灣) is gone, so player names survive the end screen.
+  // UX-MOBILE-01 I-2: retirement then removes the mid-year progress entry (tasks/UX_MOBILE_I2_PLAN.md, approved 2026-12-20).
   const endGameDecl=`
-function endGame(reason){careerRetirement.endGame(reason);gameView.careerReview?.finish();}
+function endGame(reason){careerRetirement.endGame(reason);gameView.careerReview?.finish();browserSave?.endProgress();}
 `;
   for(const gone of ['createTreeWalker','臺灣','中華隊','台幣'])assert.ok(!text.includes(gone),'endGame text replacement removed: '+gone);
   for(const decl of [boardDecl,endGameDecl]){assert.equal(text.split(decl).length,2,'merged declaration once: '+decl.slice(1,30));assert.ok(text.indexOf(decl)<marker,'above the overlay marker: '+decl.slice(1,30));}
