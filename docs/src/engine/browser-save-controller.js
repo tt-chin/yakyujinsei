@@ -1,8 +1,12 @@
 import {createSaveEnvelope} from './browser-save-codec.js';
 import {BrowserSaveStore} from './browser-save-store.js';
+import {createProgressRecord,readProgressRecord} from './browser-save-progress.js';
 export class BrowserSaveController {
  #store;#notify;#restore;#lock;#generation=0;#queue=Promise.resolve();#restoring=false;#captured=new WeakMap();
- constructor({store=new BrowserSaveStore(),notify=()=>{},restore,lock=()=>{}}){this.#store=store;this.#notify=notify;this.#restore=restore;this.#lock=lock;this.state={phase:'loading',slot:null,revision:0,writable:false,careerId:null,message:'セーブデータを確認しています…'};}
+ // UX-MOBILE-01 I-2 (tasks/UX_MOBILE_I2_PLAN.md): the steps after the last year start are kept in the store's "progress"
+ // entry; on restore, replay(steps) plays them through the product and resolves with the recorder's sequence.
+ #gameVersion;#replay;#replaying=false;#progress={base:null,year:null,writer:null,claimed:false,stopped:false,pending:null,scheduled:false};
+ constructor({store=new BrowserSaveStore(),notify=()=>{},restore,lock=()=>{},gameVersion=null,replay=async()=>{throw Error('REPLAY_UNAVAILABLE');}}){this.#store=store;this.#notify=notify;this.#restore=restore;this.#lock=lock;this.#gameVersion=gameVersion;this.#replay=replay;this.state={phase:'loading',slot:null,revision:0,writable:false,careerId:null,message:'セーブデータを確認しています…'};}
  #saveFailureMessage(){if(!this.state.slot)return 'セーブできませんでした。この生涯の保存済みデータはありません。';if(this.state.slot.careerId!==this.state.careerId)return 'セーブできませんでした。今回の新しい生涯は保存されていません。以前の生涯のセーブデータは変更していません。';return 'セーブできませんでした。前回のセーブデータは変更していません。';}
  #show(message){this.state.message=message;this.#notify({...this.state});}
  async initialize(){try{const slot=await this.#store.read();this.state={...this.state,phase:'ready',slot:slot.save,revision:slot.revision,writable:false};this.#show(slot.save?'続きから再開できます。':'セーブデータはありません。');}catch(error){this.state.phase='unavailable';this.state.writable=false;this.#show(error.code==='SAVE_INCOMPATIBLE'?'このバージョンでは読み込めないセーブデータです。保存バージョン：'+(error.savedVersion||'不明')+'。元のデータは保持されています。セーブせずに始める場合、今回の進行状況は保存されません。':'セーブデータを確認できません。セーブせずに始める場合、今回の進行状況は保存されません。');}return this.state;}
@@ -12,7 +16,10 @@ export class BrowserSaveController {
   if(this.state.phase==='ready'&&this.state.slot)return false;
   return this.#beginCareer();
  }
- #beginCareer(){++this.#generation;this.#store.cancelPendingWrites();this.state.careerId=globalThis.crypto.randomUUID();this.state.writable=this.state.phase==='ready';this.#show(this.state.writable?'年度開始時にセーブします。':'今回の進行状況は保存されません。');return true;}
+ #beginCareer(){++this.#generation;this.#store.cancelPendingWrites();this.#resetProgress();this.state.careerId=globalThis.crypto.randomUUID();this.state.writable=this.state.phase==='ready';this.#show(this.state.writable?'選択するたびにセーブします。':'今回の進行状況は保存されません。');return true;}
+ #resetProgress(){this.#progress={base:null,year:null,writer:globalThis.crypto.randomUUID(),claimed:false,stopped:false,pending:null,scheduled:false};}
+ // The year start a capture (or the restore's own year start) belongs to: later progress counts steps from here.
+ #progressAt(year,sequence){this.#progress.base=sequence&&!sequence.invalid?sequence.steps.length:null;this.#progress.year=year;this.#progress.pending=null;}
  async replaceCareer({confirmed=false,expectedRevision,start}={}){
   if(!confirmed||typeof start!=='function'||this.state.phase!=='ready'||!this.state.slot||this.state.revision!==expectedRevision)return false;
   const previous={...this.state},generation=++this.#generation;
@@ -34,21 +41,65 @@ export class BrowserSaveController {
  // start, before the first step can record. With both readers the save is v4; with the year-history reader alone it is v3,
  // with neither v2 (codec). game.js always passes both.
  capture(state,readYearHistory,readChoiceSequence){
-  if(this.#restoring){this.#captured.set(state,state.year);return;}
+  if(this.#restoring){this.#captured.set(state,state.year);this.#progressAt(state.year,readChoiceSequence?.()??null);return;}
   if(!this.state.writable||this.#captured.get(state)===state.year)return;
   const generation=this.#generation,careerId=this.state.careerId;
   this.#captured.set(state,state.year);
-  let snapshot;try{snapshot=createSaveEnvelope(state,{careerId,revision:this.state.revision,checkpointReady:true,yearHistory:readYearHistory?.(),choiceSequence:readChoiceSequence?.()});}catch(error){console.warn('SAVE_CAPTURE_REJECTED',error.code||error.message);this.#show(this.#saveFailureMessage());return;}
+  const sequence=readChoiceSequence?.();this.#progressAt(state.year,sequence??null);
+  let snapshot;try{snapshot=createSaveEnvelope(state,{careerId,revision:this.state.revision,checkpointReady:true,yearHistory:readYearHistory?.(),choiceSequence:sequence});}catch(error){console.warn('SAVE_CAPTURE_REJECTED',error.code||error.message);this.#show(this.#saveFailureMessage());return;}
   const current=()=>generation===this.#generation&&this.state.writable&&careerId===this.state.careerId;
   this.#queue=this.#queue.then(async()=>{if(!current())return;try{const row=await this.#store.save(snapshot,this.state.revision,{isCurrent:current});if(!current())return;this.state.revision=row.revision;this.state.slot=row.save;this.#show(snapshot.checkpoint.year+'年の開始時点をセーブしました');}catch(error){if(!current())return;if(error.code==='SAVE_CONFLICT'){this.state.writable=false;++this.#generation;this.#store.cancelPendingWrites();this.#show('別のタブで進行状況が更新されました。このタブでは以後セーブされません。');}else{const quota=error.name==='QuotaExceededError'||error.code==='QuotaExceededError';if(!quota){this.state.writable=false;++this.#generation;this.#store.cancelPendingWrites();}this.#show(this.#saveFailureMessage()+(quota?'':'このタブでは以後セーブされません。'));}}});
  }
  async restore(){
   if(this.#restoring||!['ready','restore-error'].includes(this.state.phase))return;
   ++this.#generation;this.#store.cancelPendingWrites();this.state.writable=false;this.#restoring=true;this.state.phase='restoring';this.#lock(true);this.#show('再開しています…');
-  try{const row=await this.#store.read();if(!row.save)throw Error('SAVE_MISSING');await this.#restore(row.save,{authorization:row.authorization});this.state.slot=row.save;this.state.revision=row.revision;this.state.careerId=row.save.careerId;this.state.writable=true;this.state.phase='ready';this.#lock(false);this.#show(row.save.checkpoint.year+'年の最初から再開しました。');}
+  try{
+   const row=await this.#store.read();if(!row.save)throw Error('SAVE_MISSING');
+   let stored;try{stored=await this.#store.readProgress();}catch(error){console.warn('PROGRESS_READ_FAILED',error?.code||error?.message);}
+   await this.#yearStart(row);
+   const {steps,reason}=this.#progress.base===null?{steps:null,reason:stored===undefined?null:'PROGRESS_UNBOUND'}:readProgressRecord(stored,{gameVersion:this.#gameVersion,careerId:row.save.careerId,year:this.#progress.year,base:this.#progress.base});
+   if(reason)console.warn('PROGRESS_DROPPED',reason);
+   // §3-3: replay runs with saving on (a year it crosses is captured as usual) and the app still locked.
+   let mode='START';
+   if(steps?.length){
+    this.#replaying=true;this.#show('途中から再開しています…');let sequence;
+    try{sequence=await this.#replay(steps);mode='MIDDLE';}catch(error){console.warn('MID_YEAR_RESUME_FAILED',error?.code||error?.message);mode='FALLBACK';}
+    finally{this.#replaying=false;}
+    if(mode==='MIDDLE')await this.#writeProgress(sequence);
+    else{await this.settled();this.state.writable=false;this.#restoring=true;const again=await this.#store.read();if(!again.save)throw Error('SAVE_MISSING');await this.#yearStart(again);}
+   }
+   if(mode!=='MIDDLE'&&stored!==undefined)await this.#dropProgress();
+   const year=mode==='MIDDLE'?this.#progress.year:this.state.slot.checkpoint.year;
+   this.state.phase='ready';this.#lock(false);
+   this.#show(mode==='MIDDLE'?year+'年の途中から再開しました。':mode==='FALLBACK'?'途中から再開できなかったため、'+year+'年の最初から再開しました。':year+'年の最初から再開しました。');
+  }
   catch(error){this.state.phase='restore-error';this.state.writable=false;this.#lock(true);this.#show('再開処理に失敗しました。セーブデータは上書きしていません。タイトルに戻るか、もう一度読み込んでください。');}
-  finally{this.#restoring=false;}
+  finally{this.#restoring=false;this.#replaying=false;}
  }
+ // Restores row's year start (the restore callback captures it while #restoring, which sets the progress base).
+ async #yearStart(row){this.#restoring=true;this.#resetProgress();await this.#restore(row.save,{authorization:row.authorization});this.state.slot=row.save;this.state.revision=row.revision;this.state.careerId=row.save.careerId;this.#restoring=false;this.state.writable=true;}
+ // Called after each recorded step with the recorder's sequence; steps of one task are written once (§3-2).
+ recordProgress(sequence){
+  const p=this.#progress;if(p.stopped||this.#replaying||this.#restoring||!this.state.writable||p.base===null)return;
+  p.pending=sequence;if(p.scheduled)return;p.scheduled=true;
+  queueMicrotask(()=>{if(this.#progress!==p)return;p.scheduled=false;const pending=p.pending;p.pending=null;if(pending)this.#writeProgress(pending);});
+ }
+ // The career has ended (retired): resuming goes back to the last year start, as before I-2 (§3-5, Q6).
+ endProgress(){this.#progress.stopped=true;this.#progress.pending=null;if(this.state.writable)this.#dropProgress();}
+ // The first write after a start or restore claims the entry; later ones stop if another tab has claimed it since.
+ #writeProgress(sequence){
+  const p=this.#progress;if(p.stopped||!this.state.writable||p.base===null)return Promise.resolve();
+  if(!sequence||sequence.invalid||sequence.steps.length<p.base){p.base=null;return this.#dropProgress();}
+  const record=createProgressRecord({gameVersion:this.#gameVersion,careerId:this.state.careerId,year:p.year,base:p.base,writer:p.writer,steps:sequence.steps.slice(p.base)});
+  if(!record){p.base=null;return this.#dropProgress();}
+  const generation=this.#generation,first=!p.claimed;p.claimed=true;
+  return this.#store.writeProgress(record,{claim:first}).catch(error=>{
+   if(generation!==this.#generation||this.#progress!==p)return;
+   if(error.code==='PROGRESS_CONFLICT'){p.stopped=true;this.state.writable=false;++this.#generation;this.#store.cancelPendingWrites();this.#show('別のタブで進行状況が更新されました。このタブでは以後セーブされません。');}
+   else console.warn('PROGRESS_WRITE_FAILED',error?.code||error?.message);
+  });
+ }
+ async #dropProgress(){try{await this.#store.removeProgress();}catch(error){console.warn('PROGRESS_REMOVE_FAILED',error?.code||error?.message);}}
  async remove({confirmed=false}={}){
   if(!confirmed||this.state.phase!=='ready'||!this.state.slot)return false;
   const generation=++this.#generation;this.#store.cancelPendingWrites();this.state.writable=false;this.state.phase='deleting';this.#show('セーブデータを削除しています…');
@@ -56,6 +107,7 @@ export class BrowserSaveController {
   try{row=await this.#store.remove(this.state.revision,{isCurrent:current});}
   catch(error){if(!current())return false;this.state.phase='delete-error';this.#show(error.code==='SAVE_CONFLICT'?'別のタブでセーブデータが更新されました。削除せずに停止しました。もう一度読み込んでください。':'削除できませんでした。新しい人生は始めていません。もう一度読み込んでください。');return false;}
   if(!current())return false;
+  await this.#dropProgress();
   this.state.slot=null;this.state.phase='ready';this.state.revision=row.revision;this.state.careerId=null;this.#show('セーブデータを削除しました。');return true;
  }
  hasReadySlot(){return this.state.phase==='ready'&&!!this.state.slot;}

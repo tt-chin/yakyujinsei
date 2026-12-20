@@ -113,4 +113,24 @@ assert.equal(recorder.snapshot().invalid, undefined);
   for (const [reason, value] of drops) assert.deepEqual(decodeChoiceSequence(value, career), {sequence: null, reason}, reason + ' ' + JSON.stringify(value).slice(0, 80));
 }
 
+// UX-MOBILE-01 I-2: onRecord runs after each step the sequence takes and after the step that makes it unusable, never for
+// quiet or pre-start inputs, and a throwing listener does not stop recording.
+{
+  const seen = [];
+  let recorder;
+  recorder = new ChoiceRecorder({gameVersion: '9.9.9', onRecord: () => seen.push(recorder.snapshot().steps.join(' ') + (recorder.snapshot().invalid ? '!' : ''))});
+  recorder.record('c0');
+  assert.deepEqual(seen, [], 'nothing before start');
+  recorder.start({seed: 's', pos: 'P', name: 'n'});
+  recorder.record('c0'); recorder.quiet(() => recorder.record('j7')); recorder.record('r:pow'); recorder.record('bad');
+  assert.deepEqual(seen, ['c0', 'c0 r:pow', 'c0 r:pow!']);
+  const warnings = [], warn = console.warn; console.warn = (...a) => warnings.push(a.join(' '));
+  try {
+    const failing = new ChoiceRecorder({gameVersion: '9.9.9', onRecord: () => { throw new Error('listener'); }});
+    failing.start({seed: 's', pos: 'P', name: 'n'}); failing.record('c0'); failing.record('c1');
+    assert.deepEqual(failing.snapshot().steps, ['c0', 'c1']);
+    assert.deepEqual(warnings, ['CHOICE_RECORD_LISTENER listener', 'CHOICE_RECORD_LISTENER listener']);
+  } finally { console.warn = warn; }
+}
+
 console.log('choice-recorder.test PASS');

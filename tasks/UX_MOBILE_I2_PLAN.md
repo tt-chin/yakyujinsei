@@ -1,4 +1,4 @@
-# UX-MOBILE-01 I-2 細部計畫：中斷續玩（2026-12-20，待核准）
+# UX-MOBILE-01 I-2 細部計畫：中斷續玩（2026-12-20，已核准）
 
 ## 1. 目的與範圍
 
@@ -100,7 +100,7 @@ R3（永続状態更新、保存時機、重開流程），MINOR，版本依合�
 - 修改：`browser-save-store.js`（`progress` 讀寫刪）、`browser-save-controller.js`（寫入、清空、還原後重播、回退、文案）、`career-entry.js`（還原後交給重播）、`game.js`（接線與回標題文案）、`scripts/test-manifest.mjs`。
 - 文件：`CURRENT_SPEC.md`（`:201`、`:477`、「年度開始のブラウザー保存」、`:1106`、技術契約、2.13.1／2.17.0 節的相關句）、CHANGELOG、RELEASE_NOTES、`release-notes.js`（產生）、BACKLOG、本計畫實作記錄。
 
-## 8. 待決事項（建議為各項 (a)）
+## 8. 決定（使用者，2026-12-20，Q1～Q9 皆採 (a)，Q7 採 §3-6 的建議文案）
 
 - **Q1 保存位置**：(a) 同一 store 另一筆 `progress`，不改 envelope；(b) 每步重寫 `autosave`（envelope v5，每步重新封印整份存檔，上限 2 MiB）。
 - **Q2 寫入時機**：(a) 每次記錄後寫（同一 task 合併），另在 hidden／`pagehide` 送出；(b) 只在 hidden／`pagehide` 寫（iOS 回收分頁時可能來不及）。

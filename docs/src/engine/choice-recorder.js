@@ -8,8 +8,10 @@ export const CHOICE_SEQUENCE_SCHEMA=2;
 export const CHOICE_STEP=/^(c\d+|r:[a-z]+|u|x|a|j(\d+|-)|n\d+)$/;
 
 export class ChoiceRecorder {
-  #gameVersion;#sequence=null;#quiet=0;
-  constructor({gameVersion}){this.#gameVersion=gameVersion;}
+  #gameVersion;#sequence=null;#quiet=0;#onRecord;
+  // onRecord runs after every step the sequence takes (or the step that makes it unusable); UX-MOBILE-01 I-2 saves the
+  // steps after the year start from it.
+  constructor({gameVersion,onRecord=()=>{}}){this.#gameVersion=gameVersion;this.#onRecord=onRecord;}
   // A new career from the title screen.
   start({seed,pos,name}){this.#sequence=this.#create({seed,pos,name},{kind:'START'});}
   // A career continued from a year-start save. The v4 save's sequence (saved) goes on with its own start and from when
@@ -24,9 +26,11 @@ export class ChoiceRecorder {
   record(step){
     if(!this.#sequence||this.#quiet)return;
     // A recorder fault must never stop play: the sequence is marked unusable instead of throwing.
-    if(typeof step!=='string'||!CHOICE_STEP.test(step)){this.#sequence.invalid=true;return;}
+    if(typeof step!=='string'||!CHOICE_STEP.test(step)){this.#sequence.invalid=true;this.#notify();return;}
     this.#sequence.steps.push(step);
+    this.#notify();
   }
+  #notify(){try{this.#onRecord();}catch(error){console.warn('CHOICE_RECORD_LISTENER',error?.message);}}
   // Inputs the product makes itself (the entry jersey prompt confirming the picked number) are not player steps.
   quiet(action){this.#quiet++;try{return action();}finally{this.#quiet--;}}
   snapshot(){return this.#sequence?JSON.parse(JSON.stringify(this.#sequence)):null;}
