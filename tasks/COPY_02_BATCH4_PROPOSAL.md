@@ -524,4 +524,5 @@ E2 的範圍是 §10.2 的 45 筆：`career-retirement.js:67`～`:70` 的 FAN[0]
   - 畫面：在實際遊戲頁面以正式 `endGame` 觸發ファン掲示板卡片，320px＋特大字級與 390px＋標準字級。特性句 7 筆（`franchise`、`intlace`、`taiwan`、`disc`、`mrteam`、`goldcloth`、`onetool`）由設定特性旗標後的實際卡片呈現；FAN[0]、FAN[3] 與海外移籍失敗句需要生涯成績，改以驗收用伺服器在送出的 `career-retirement.js` 上強制評價階級、列出該階級全部句子並觸發海外句（repo 檔案不變）。8 張卡片無截斷、橫向溢出（卡片 `scrollWidth` 等於 `clientWidth`，文件寬度等於視窗寬度），console 錯誤 0；底部被既有浮動「↓」按鈕部分覆蓋。
   - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式 `disc` 列（`ui-redesign-review-e2e`「core unchanged」）、刪除畫面模式 `franchise` 片段（`game-view-dom-e2e`）。
 - **reviewer**：無 critical／high／medium；low 2 項：`ui-redesign-review-e2e` 失敗訊息補上 E2（已修正）、BACKLOG 與本記錄（本次一併更新）。
+- **PR**：[PR #208](https://github.com/tt-chin/yakyujinsei/pull/208)（→dev）。GitHub 手動 Full 未執行。
 - **未完成**：PR 審查與併入 dev（code owner）、dev Preview 確認。
