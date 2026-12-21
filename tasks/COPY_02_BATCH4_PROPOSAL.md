@@ -512,3 +512,16 @@ E2 的範圍是 §10.2 的 45 筆：`career-retirement.js:67`～`:70` 的 FAN[0]
 | 43 | `:282` | `clutch` | 大舞台の鬼。勝負どころほど任せたくなる男 | （維持） |  |
 | 44 | `:283` | `結婚・子ども2人以上` | 引退後は家族孝行してくれ。子どもたちもずっと待ってたぞ | （維持） |  |
 | 45 | `:284` | カード標題 | ファン掲示板・引退スレ | （維持） |  |
+
+## 16. E2 實作記錄（2026-12-21，`fix/copy-02-batch4-e2`，2.18.1）
+
+- **決定**：code owner 同意 §14 的 14 筆改寫（2026-12-21，對話中）。§14.2 待決 2、3 依建議：關西腔與標準語混用維持，`:271`（`taiwan`）照樣改寫。
+- **實作**：基準 dev `da00da1`（2.18.0）。`career-retirement.js` 依 §15 改寫 14 筆（逐筆 exactly-once 套用）。FAN[0]～[3] 仍為 6／5／4／4 句、順序不變；條件、`push` 順序與 `R()` 抽選不變。升 2.18.1（PATCH）：`config.js`、CHANGELOG、RELEASE_NOTES、`release-notes.js`（產生）、CURRENT_SPEC（標頭、2.18.1 節）。
+- **歷史比對**：`tests/support/copy-02-comparison.mjs` 新增 E2（標記「ストイックすぎて怖い。朝4時から球場におるような男」、`baselineNeedsCopy02Batch4E2`、`projectCopy02Batch4E2`、`revertCopy02Batch4E2Source`；`copy02ProjectionSource` 第 5 參數，最先套用）。原始碼模式為 §15 的 14 列；畫面模式為不含選手名與 `toolRole` 的片段，國名「アメリカ」只在海外移籍失敗句內還原。接入的測試（都在未接入時 FAIL）：`ui-redesign-review-e2e`（原始碼凍結與 DOM）、`game-view-dom-e2e`（`jp3-outfielder-01` 的自然生涯在 2058 年引退時抽到 `franchise`、`intlace` 句）。`season-summary-e2e`、`display-preferences-e2e` 等其他接過 COPY-02 對照的測試未到達改寫句，未接入。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `tests/*.test.mjs` 115 支 PASS；Quick（升 2.18.1 後）152 PASS／0 FAIL／0 SKIP／0 BLOCKED。
+  - 會畫出引退卡片或比對文案的 Full 專用入口 19 個個別執行 PASS（`contract-salary-e2e` 以 `--compare=origin/main`、`display-preferences-e2e` 以 `--baseline=origin/main`）；其中只有 `game-view-dom-e2e` 在接入前 FAIL。
+  - 畫面：在實際遊戲頁面以正式 `endGame` 觸發ファン掲示板卡片，320px＋特大字級與 390px＋標準字級。特性句 7 筆（`franchise`、`intlace`、`taiwan`、`disc`、`mrteam`、`goldcloth`、`onetool`）由設定特性旗標後的實際卡片呈現；FAN[0]、FAN[3] 與海外移籍失敗句需要生涯成績，改以驗收用伺服器在送出的 `career-retirement.js` 上強制評價階級、列出該階級全部句子並觸發海外句（repo 檔案不變）。8 張卡片無截斷、橫向溢出（卡片 `scrollWidth` 等於 `clientWidth`，文件寬度等於視窗寬度），console 錯誤 0；底部被既有浮動「↓」按鈕部分覆蓋。
+  - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式 `disc` 列（`ui-redesign-review-e2e`「core unchanged」）、刪除畫面模式 `franchise` 片段（`game-view-dom-e2e`）。
+- **reviewer**：無 critical／high／medium；low 2 項：`ui-redesign-review-e2e` 失敗訊息補上 E2（已修正）、BACKLOG 與本記錄（本次一併更新）。
+- **未完成**：PR 審查與併入 dev（code owner）、dev Preview 確認。
