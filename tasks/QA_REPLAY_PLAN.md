@@ -453,4 +453,5 @@
 - 負向控制皆 FAIL（`ERR_ASSERTION`）：保留姓名、忽略勾選狀態、Worker 不比對完整字串、簽章漏掉 `choices`、焦點循環漏掉折疊區。
 - 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；`bug-report-e2e` 173 項（含 1280／390／320px、320px 特大字級）、`error-capture-e2e` 47 項、`qa-replay-e2e`（audit）4 案例 PASS。
 - reviewer：無 critical／high；medium 1（焦點循環）、low 3（重播中止、秒數預算、文件狀態）皆已修正。
+- GitHub 手動 Full [#448](https://github.com/tt-chin/yakyujinsei/actions/runs/51347506972)（`1803a67`）：186／187，`dialog-back-e2e` FAIL（`Execution context was destroyed`）。原因是測試的競態：`evaluate` 內呼叫 `history.back()` 離開頁面，跳轉可能早於回覆；測試檔與 dev 相同，在不含 2c 的程式上延後回覆可重現。已改為回覆後才返回，須以新 commit 重跑 Full。
 - **未完成**：Preview／正式 D1 套用 `002`（併入 dev／main 之前，12-3）；PR 審查；GitHub 手動 Full 由使用者決定；dev Preview 以測試報告確認實際保存與通知信。

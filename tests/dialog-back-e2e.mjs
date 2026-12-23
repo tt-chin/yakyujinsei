@@ -110,7 +110,8 @@ try{
     // Repeated open/close leaves no entries behind: one back from the game reaches the guide page.
     for(let i=0;i<5;i++){await page.click('#board-menu-toggle');await settled(page);await page.click('#board-menu-close');await settled(page);}
     for(let i=0;i<3;i++){await viaMenu(page,'board-preferences');await settled(page);await page.keyboard.press('Escape');await settled(page);}
-    await Promise.all([page.waitForURL(base+'guide.html'),page.evaluate(()=>history.back())]);checks++;
+    // The back leaves the page, so it starts after evaluate() has returned (else: "Execution context was destroyed", Tests #448).
+    await Promise.all([page.waitForURL(base+'guide.html'),page.evaluate(()=>{setTimeout(()=>history.back(),0);})]);checks++;
 
     // A save now exists: a confirmed new career starts with the seed URL on the page's own entry.
     await page.goto(base,{waitUntil:'domcontentloaded'});await page.click('#save-new');await page.waitForSelector('#btn-start:enabled');
