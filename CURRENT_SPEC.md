@@ -6,7 +6,7 @@
 
 ## 2.18.2 表・振り返り・共有画像・特性カードの日本語（COPY-02 第4批 E3）
 
-引退時の表とプロフィール（`engine/career-retirement.js`）、野球人生の振り返り（`ui/career-review.js`）、共有画像の通算タイトルの見出し（`ui/share-image.js`）、特性カードの説明（`ui/trait-result-card.js`）の文言を修正する。対照は[tasks/COPY_02_BATCH4_PROPOSAL.md](tasks/COPY_02_BATCH4_PROPOSAL.md) §17。「自律の鬼」「私生活多忙」「チームの癌」の取得理由には、`engine/event-policy.js`の判定に使う回数を記載する。表の見出し、リーグの呼称、表示条件、特性の取得条件と効果、状態、イベント順序、RNGは変更しない。
+引退時の表とプロフィール（`engine/career-retirement.js`）、野球人生の振り返り（`ui/career-review.js`）、共有画像の通算タイトルの見出し（`ui/share-image.js`）、特性カードの説明（`ui/trait-result-card.js`）の文言を修正する。対照は[tasks/COPY_02_BATCH4_PROPOSAL.md](tasks/COPY_02_BATCH4_PROPOSAL.md) §17。選手画面の状態欄（`ui/career-presenter.js`）の通算回数も、プロフィールと同じ「重傷」を使い「重傷（通算）」と表記する。「自律の鬼」「私生活多忙」「チームの癌」の取得理由には、`engine/event-policy.js`の判定に使う回数を記載する。表の見出し、リーグの呼称、表示条件、特性の取得条件と効果、状態、イベント順序、RNGは変更しない。
 
 ## 2.18.1 引退スレの日本語（COPY-02 第4批 E2）
 

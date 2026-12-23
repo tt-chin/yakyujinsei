@@ -684,5 +684,8 @@ JUDGMENT 1 筆：
   - 畫面：320px 特大字級的特性卡、引退の表・プロフィール、振り返り，以及共有画像的標題，無截斷或橫向溢出，console 錯誤 0（狀態為範例值）。
   - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式「子ども」列（`ui-redesign-review-e2e`）、刪除畫面模式「重傷」列（`season-summary-e2e`）、刪除「件）」列（`replay-share-theme-e2e`）。
 - **reviewer**：文案與 §17、§18 一致。high 1：`season-summary-e2e` 未接對照（已修正）。low 1：「私生活多忙」的說明省略了「至少 1 次浮気・不倫或発覚」的條件（`event-policy.js:67`）；卡片只在取得後顯示，對看到的玩家不構成錯誤，維持核准文案。
-- **已知用詞差異**：プロフィール為「重傷：N回」（核准文案），選手畫面的狀態欄 `career-presenter.js:42` 對同一個次數寫「大きな故障（通算）」。是否統一待 code owner 決定。
-- **未完成**：PR 審查；PR #208 併入 dev 後把 base 改為 dev；GitHub 手動 Full（未執行）；dev Preview 確認；BACKLOG 的 COPY-02 項目待 #207、#208 的 `BACKLOG.md` 衝突處理後更新。
+- **用詞統一（2026-12-24，使用者核准）**：選手畫面狀態欄的「大きな故障（通算）」改為「重傷（通算）」（`career-presenter.js:42`），與プロフィール的「重傷：N回」及計次來源的「重傷」卡片（`player-injury.js:93`）一致。E3 合計 15 筆，版本維持 2.18.2。`salary-detail.js:23` 的「大きな故障」是狀態分類，不是次數，維持原文。
+  - 比對：`copy-02-comparison.mjs` 的 E3 畫面模式加一列；`career-presenter.test` 在舊端套用一次並確認恰好出現一次；`record-condition-fix.test` 更新期待值。E3 標記在 `4fdef4e` 已存在但該版仍是舊標籤，因此不要用 `4fdef4e` 當比較基準（會誤報這一列）。
+  - 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；相關的 Full 專用入口個別執行 14 支 PASS（含 `game-view-dom-e2e`）；390px 與 320px 特大字級的狀態欄無截斷或橫向溢出。reviewer 無中度以上問題。
+- **Full**：GitHub 手動 Full Tests #447 PASS 187／187，對象為 `4fdef4e23f1a7de0361d30b18cabdabe84b25db1`（用詞統一之前）。用詞統一屬純顯示變更，依 AGENTS §6.1 未重跑 Full。
+- **未完成**：PR 審查；PR #208 併入 dev 後把 base 改為 dev；dev Preview 確認；BACKLOG 的 COPY-02 項目待 #207、#208 的 `BACKLOG.md` 衝突處理後更新。
