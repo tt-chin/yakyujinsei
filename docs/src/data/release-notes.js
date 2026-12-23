@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.18.2｜2026/12/23",
+    "lines": [
+      "- 引退時のプロフィール、野球人生の振り返り、特性カードの説明を、より自然でわかりやすい日本語に見直しました。"
+    ]
+  },
+  {
     "title": "2.18.1｜2026/12/21",
     "lines": [
       "- 引退時の「ファン掲示板・引退スレ」の書き込みを、より自然な日本語に見直しました。"

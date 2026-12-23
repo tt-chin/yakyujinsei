@@ -1,8 +1,12 @@
-# 現行規格（v2.18.1）
+# 現行規格（v2.18.2）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.18.2 表・振り返り・共有画像・特性カードの日本語（COPY-02 第4批 E3）
+
+引退時の表とプロフィール（`engine/career-retirement.js`）、野球人生の振り返り（`ui/career-review.js`）、共有画像の通算タイトルの見出し（`ui/share-image.js`）、特性カードの説明（`ui/trait-result-card.js`）の文言を修正する。対照は[tasks/COPY_02_BATCH4_PROPOSAL.md](tasks/COPY_02_BATCH4_PROPOSAL.md) §17。「自律の鬼」「私生活多忙」「チームの癌」の取得理由には、`engine/event-policy.js`の判定に使う回数を記載する。表の見出し、リーグの呼称、表示条件、特性の取得条件と効果、状態、イベント順序、RNGは変更しない。
 
 ## 2.18.1 引退スレの日本語（COPY-02 第4批 E2）
 

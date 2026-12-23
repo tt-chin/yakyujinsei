@@ -533,7 +533,7 @@ PR #205 已併入 dev（`8a46331`），E2 待實作。
 
 ## 17. E3（表・回顧・共有画像・特性卡）改寫前後對照（2026-12-23）
 
-**狀態：提案，待 code owner 決定；未實作。** E3 的範圍是 §10.2 的小群，現為 99 筆：13 筆改寫、86 筆維持，全部見 §18。
+**狀態：使用者已核准 13 筆改寫與 JUDGMENT 1 筆（2026-12-23，對話中）；已實作，見 §19。** E3 的範圍是 §10.2 的小群，現為 99 筆：13 筆改寫、86 筆維持，全部見 §18。
 
 - 基準：`fix/copy-02-batch4-e2` `56c575b37b65703908ba1131b7cca1df587b8fcb`（2.18.1，PR #208，未併入 dev）。以 `tools/copy-inventory/scan.mjs` 重掃，全體 3,485 筆；扣除 §10.3 的不列入項目後為 99 筆。§10.2 為 98 筆，多出的 1 筆是 `share-image.js:257` 的「歳」：2.10.0 把副標題拆成多段字串，內容沒有新增。
 - 另列 1 筆 JUDGMENT：`trait-result-card.js:30`（§10.4 已指出）。
@@ -672,3 +672,17 @@ JUDGMENT 1 筆：
 | 97 | `retirement-stats-view.js:32` | ${LG_N[bucket]}${asN?` · オールスター ${asN}回選出`:''} | （維持） |  |
 | 98 | `retirement-stats-view.js:32` | · オールスター ${asN}回選出 | （維持） |  |
 | 99 | `retirement-stats-view.js:39` | 国際大会通算（日本代表・${S.intlCount}大会）${cols.map(({key,label})=>`${label}`).join('')}${cols.map(({key})=>`${formatStat(key,IS)}`).join('')} | （維持） |  |
+
+## 19. E3 實作記錄（2026-12-23，`fix/copy-02-batch4-e3`，2.18.2）
+
+- **決定**：使用者同意 §17 的 13 筆改寫與 `trait-result-card.js:30`（2026-12-23，對話中），並同意疊在 `fix/copy-02-batch4-e2`（PR #208）上。
+- **實作**：基準 `56c575b`（2.18.1）。改 `career-retirement.js`、`career-review.js`、`share-image.js`、`trait-result-card.js` 共 14 筆字串；條件、順序、`S`、RNG 不變（以 E3 對照還原後，4 個檔案與基準逐位元組相同）。升 2.18.2（PATCH）。
+- **歷史比對**：`copy-02-comparison.mjs` 新增 E3（標記「海外での最初の記録」、`projectCopy02Batch4E3`、`revertCopy02Batch4E3Source`、`copy02ProjectionSource` 第 6 參數）。接入 `ui-redesign-review-e2e`、`game-view-dom-e2e`、`display-preferences-e2e`、`season-summary-e2e`（後兩支一併補上 E2）、`trait-result-card.test`。共有画像的標題：`share-image-intl-e2e` 只還原該標題並確認恰好出現一次；`replay-share-theme-e2e`、`design-tokens-03-e2e` 逐像素比對，由測試伺服器送出只還原這一筆的 `share-image.js`。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `tests/*.test.mjs` 115 支 PASS；Quick（升 2.18.2 後）152 PASS／0 FAIL／0 SKIP／0 BLOCKED。
+  - 相關的 Full 專用入口個別執行 30 支 PASS（升版前的程式，其後只改版本號與履歷）。首輪的 FAIL：`share-image-intl`、`replay-share-theme` 為未接對照；另有 4 次為同時執行過多造成的 30 秒載入逾時，降低並行後重跑 PASS。
+  - 畫面：320px 特大字級的特性卡、引退の表・プロフィール、振り返り，以及共有画像的標題，無截斷或橫向溢出，console 錯誤 0（狀態為範例值）。
+  - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式「子ども」列（`ui-redesign-review-e2e`）、刪除畫面模式「重傷」列（`season-summary-e2e`）、刪除「件）」列（`replay-share-theme-e2e`）。
+- **reviewer**：文案與 §17、§18 一致。high 1：`season-summary-e2e` 未接對照（已修正）。low 1：「私生活多忙」的說明省略了「至少 1 次浮気・不倫或発覚」的條件（`event-policy.js:67`）；卡片只在取得後顯示，對看到的玩家不構成錯誤，維持核准文案。
+- **已知用詞差異**：プロフィール為「重傷：N回」（核准文案），選手畫面的狀態欄 `career-presenter.js:42` 對同一個次數寫「大きな故障（通算）」。是否統一待 code owner 決定。
+- **未完成**：PR 審查；PR #208 併入 dev 後把 base 改為 dev；GitHub 手動 Full（未執行）；dev Preview 確認；BACKLOG 的 COPY-02 項目待 #207、#208 的 `BACKLOG.md` 衝突處理後更新。

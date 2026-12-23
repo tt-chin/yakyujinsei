@@ -54,7 +54,9 @@ const bandOf=ops=>{const start=ops.findIndex(o=>o.k==='text'&&o.text.startsWith(
   assert.ok(start>=0&&end>start,'国際大会 band found');return {start,end};};
 // UI-LAYOUT-COMBO-01 batch 3 (D5): both sides are normalized (header joined, ★/income pairs merged, current y minus the
 // approved 34px header growth), so the texts outside the band are compared like before.
-const outside=(ops,band,current)=>normalizeShareTexts([...ops.slice(0,band.start+1),...ops.slice(band.end)].filter(o=>o.k==='text').map(({text,x,y,font})=>({text,x,y,font})),{current});
+// COPY-02 batch 4 E3 (2.18.2): the approved title is 「通算タイトル（N件）」; only that exact text maps back to the baseline's spacing.
+let titlesMapped=0;const e3Title=text=>text.replace(/^通算タイトル（(\d+)件）$/,(_,n)=>{titlesMapped++;return `通算タイトル（${n} 件）`;});
+const outside=(ops,band,current)=>normalizeShareTexts([...ops.slice(0,band.start+1),...ops.slice(band.end)].filter(o=>o.k==='text').map(({text,x,y,font})=>({text:current?e3Title(text):text,x,y,font})),{current});
 
 const browser=await chromium.launch({channel:arg('browser')||'chrome',headless:true}),errors=[];
 let checks=0,shrunk=0,failure;
@@ -72,10 +74,11 @@ try{
       runs[side]=await draw(p);assert.ok(runs[side].ok,label+' '+side+': image rendered');
       await ctx.close();
     }
-    const cur=runs.current,band=bandOf(cur.ops),base=bandOf(runs.baseline.ops);
+    titlesMapped=0;const cur=runs.current,band=bandOf(cur.ops),base=bandOf(runs.baseline.ops);
     assert.equal(cur.ops[band.start].text,TITLE+'3大会）');
     assert.deepEqual(cur.size,{...runs.baseline.size,h:runs.baseline.size.h+BATCH3_SHIFT},label+': image size unchanged but for the approved header growth');
     const currentOutside=outside(cur.ops,band,true),baselineOutside=outside(runs.baseline.ops,base,false);
+    assert.equal(titlesMapped,1,label+': the approved title appears once');
     const currentFooter=currentOutside.pop(),baselineFooter=baselineOutside.pop();
     assert.equal(currentFooter?.text,versions.current,label+': current footer version');
     assert.equal(baselineFooter?.text,versions.baseline,label+': baseline footer version');

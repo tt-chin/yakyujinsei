@@ -13,7 +13,7 @@ export function careerReviewModel(state,{leagueName=key=>key,teamName=key=>key,t
   if(current){const previous=logs[logs.indexOf(current)-1];if(previous&&previous.tm!==current.tm)changes.push(`所属の変化：${previous.tm} → ${current.tm}`);if(current.inj)changes.push('故障・休養の記録あり');if(current.st?.form===1)changes.push('キャリアハイ');if(previous?.inj&&!current.inj)changes.push('故障・休養後のシーズン');}
   const moments=[],add=(label,row)=>{if(!row)return;const existing=moments.find(item=>item.year===row.y&&item.team===row.tm);if(existing)existing.label+='／'+label;else moments.push({label,year:row.y,team:row.tm,line:reviewStatLine(state.pos,row.st)||formatAmateurResultLine(row.line)||'成績記録なし'});};
   add('野球人生の始まり',logs[0]);add('プロでの最初の記録',logs.find(row=>row.st));
-  add('海外での記録',logs.find(row=>['MLB','KBO','CPBL','MILB'].includes(teamLeague(row.tm))));
+  add('海外での最初の記録',logs.find(row=>['MLB','KBO','CPBL','MILB'].includes(teamLeague(row.tm))));
   add('キャリアハイ',logs.find(row=>row.st?.form===1));add('故障・休養後のシーズン',logs.find((row,i)=>i>0&&logs[i-1].inj&&!row.inj));add('最後の記録',logs.at(-1));
   moments.sort((a,b)=>a.year-b.year);
   const teams=Object.values(state.teamTally||{}).flatMap(group=>Object.entries(group||{})),representative=teams.reduce((best,row)=>row[1]>(best?.[1]??-1)?row:best,null);
@@ -45,7 +45,7 @@ export class CareerReview {
       root.append(this.node('h3','代表的な受賞記録'),this.list(model.honors.length?model.honors:['受賞記録なし']));
       root.append(this.node('h3','生涯の主な記録'));
       const timeline=this.node('ol');for(const item of model.moments)timeline.append(this.node('li',`${item.year}年｜${item.label}｜${item.team}｜${item.line}`));root.append(timeline);
-      root.append(this.node('p','各リーグの評価・年度別成績・物語は下の「内容と結果」を開いて確認できます。共有と新しい人生の操作は記録の後にあります。'));
+      root.append(this.node('p','各リーグの評価、年度別成績、引退時の出来事は、下の「内容と結果」を開くと確認できます。共有と新しい野球人生の開始は、記録の最後から行えます。'));
     }else{
       // Amateur/independent/corporate summaries retain their existing presentation.
       root.append(this.node('p',model.team+'｜'+model.league),this.node('p',model.line));
