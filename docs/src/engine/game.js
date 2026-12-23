@@ -64,7 +64,7 @@ import { MovementGate } from './movement-gate.js';
 import { SeasonPhases } from './season-phases.js';
 import { ProfessionalSeason } from './professional-season.js';
 import { CareerEntry } from './career-entry.js';
-import { ChoiceRecorder } from './choice-recorder.js';
+import { ChoiceRecorder, reportChoiceSequence } from './choice-recorder.js';
 import { ChoiceReplay } from './choice-replay.js';
 import { GameView } from '../ui/game-view.js';
 import { CheckpointRenderer } from '../ui/checkpoint-renderer.js';
@@ -362,7 +362,7 @@ document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
 // UX-MOBILE-01 I-2: when the steps are being saved, returning to the title loses nothing.
 const RESUME_HERE_MESSAGE='タイトルに戻りますか？セーブデータは残り、「続きから」で今の場面から再開できます。';
 // Bootstrap completes storage inspection before enabling new-career controls.
-export function bugReportContext(){return {version:VERSION,seed:typeof S?.seed==='string'?S.seed:null};}
+export function bugReportContext(){return {version:VERSION,seed:typeof S?.seed==='string'?S.seed:null,choices:S?reportChoiceSequence(choiceRecorder.snapshot()):null};}
 
 export async function initializeBrowserSave(){
  if(browserSave)return;

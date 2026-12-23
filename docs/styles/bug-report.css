@@ -3,6 +3,12 @@
 .bug-report-field{display:flex;flex-direction:column;gap:var(--space-xs);margin-block:var(--space-md);font-weight:700}
 .bug-report-field textarea,.bug-report-field input{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;font:inherit;font-weight:400;font-size:max(16px,1em);line-height:1.6;color:var(--chalk);background:var(--panel);border:1px solid var(--control-edge);border-radius:var(--radius-md);padding:var(--space-sm)}
 .bug-report-field textarea{resize:vertical;min-height:5em}
+.bug-report-choices{margin-block:var(--space-md)}
+.bug-report-attach{display:flex;align-items:center;gap:var(--space-sm);min-height:44px;font-weight:700}
+.bug-report-attach input{flex:none;width:1.25em;height:1.25em;margin:0;accent-color:var(--amber)}
+.bug-report-choices-note{margin:0;font-size:var(--fs-sm);line-height:1.6;overflow-wrap:anywhere}
+.bug-report-choices summary{min-height:44px;align-content:center;cursor:pointer;font-size:var(--fs-sm)}
+.bug-report-choices pre{max-height:10em;margin:0;padding:var(--space-sm);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-sm);background:var(--panel);border:1px solid var(--control-edge);border-radius:var(--radius-md)}
 .bug-report-attachment-note{flex:0 0 100%;font-size:var(--fs-sm);overflow-wrap:anywhere}
 .bug-report-dialog button:disabled{opacity:.65;cursor:default}
 .bug-report-dialog [hidden]{display:none}

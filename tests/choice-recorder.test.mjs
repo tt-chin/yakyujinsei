@@ -3,7 +3,7 @@
 // and never touches S or the RNG (it receives neither). Career-length replay of the record is qa-replay-e2e (audit).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {ChoiceRecorder, CHOICE_STEP, CHOICE_SEQUENCE_FORMAT, CHOICE_SEQUENCE_SCHEMA, encodeChoiceSequence, decodeChoiceSequence} from '../docs/src/engine/choice-recorder.js';
+import {ChoiceRecorder, CHOICE_STEP, CHOICE_SEQUENCE_FORMAT, CHOICE_SEQUENCE_SCHEMA, encodeChoiceSequence, decodeChoiceSequence, reportChoiceSequence, REPORT_CHOICES_LIMIT} from '../docs/src/engine/choice-recorder.js';
 
 const source = readFileSync(new URL('../docs/src/engine/choice-recorder.js', import.meta.url), 'utf8');
 assert.ok(!/\bimport\b|\bS\b|\bR\(|careerRng|document|window|localStorage|indexedDB/.test(source.replace(/^\/\/.*$/gm, '')), 'pure data module');
@@ -131,6 +131,23 @@ assert.equal(recorder.snapshot().invalid, undefined);
     assert.deepEqual(failing.snapshot().steps, ['c0', 'c1']);
     assert.deepEqual(warnings, ['CHOICE_RECORD_LISTENER listener', 'CHOICE_RECORD_LISTENER listener']);
   } finally { console.warn = warn; }
+}
+
+// Phase 2c (§12): the bug report attachment holds the whole sequence from the career start and never the player name.
+{
+  const base = {format: CHOICE_SEQUENCE_FORMAT, schemaVersion: 2, gameVersion: '9.9.9', start: {seed: '種', pos: 'IF', name: '秘密太郎'}, from: {kind: 'START'}, steps: ['c0', 'r:pow', 'j-']};
+  const copy = structuredClone(base), made = reportChoiceSequence(base);
+  assert.deepEqual(base, copy, 'the snapshot is not changed');
+  assert.equal(made.steps, 3);
+  assert.equal(made.text, '{"format":"yakyujinsei-choice-sequence","schemaVersion":2,"gameVersion":"9.9.9","start":{"seed":"種","pos":"IF"},"from":{"kind":"START"},"steps":"c0 r:pow j-"}');
+  assert.ok(!reportChoiceSequence({...base, extra: '秘密太郎', start: {...base.start, extra: '秘密太郎'}}).text.includes('秘密太郎'), 'unknown fields are never copied');
+  assert.equal(reportChoiceSequence(null), null, 'no career');
+  assert.equal(reportChoiceSequence({...base, steps: []}), null, 'no step yet');
+  assert.deepEqual(reportChoiceSequence({...base, from: {kind: 'SAVE', year: 2030}}), {reason: 'SAVE'});
+  assert.deepEqual(reportChoiceSequence({...base, invalid: true}), {reason: 'INVALID'});
+  const room = REPORT_CHOICES_LIMIT - reportChoiceSequence({...base, steps: ['a']}).text.length, fill = n => 'c' + '1'.repeat(n);
+  assert.equal(reportChoiceSequence({...base, steps: [fill(room)]}).text.length, REPORT_CHOICES_LIMIT, 'exactly the limit is accepted');
+  assert.deepEqual(reportChoiceSequence({...base, steps: [fill(room + 1)]}), {reason: 'SIZE'});
 }
 
 console.log('choice-recorder.test PASS');

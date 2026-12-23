@@ -1,6 +1,9 @@
 // Pages Functions advanced mode: ships through the existing docs/ publication sync.
 // No game imports, public report lookup, request-body logging or client secrets.
 export const MAX_REQUEST_BYTES=64*1024;
+// QA-REPLAY-01 phase 2c: the optional choice record. Same step grammar and size as docs/src/engine/choice-recorder.js
+// (tests/bug-report-api.test.mjs compares them); requires ops/bug-reports/002-choice-sequence.sql.
+export const CHOICE_STEP=/^(c\d+|r:[a-z]+|u|x|a|j(\d+|-)|n\d+)$/,MAX_CHOICES=16*1024;
 const encoder=new TextEncoder(),LEASE_MS=120_000;
 const receipt=id=>'BUG-'+String(id).padStart(4,'0');
 const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
@@ -43,35 +46,45 @@ export function validEmail(email){
   const parts=email.split('@');if(parts.length!==2||parts[0].length>64||!parts[0]||/^\.|\.$|\.\./.test(parts[0]))return false;
   return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(parts[0])&&parts[1].includes('.')&&parts[1].split('.').every(p=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(p));
 }
+// The rebuilt text must equal the input, so another key (such as the player name), order or spelling is rejected.
+function parseChoices(value,seed){
+  let v;try{v=JSON.parse(value);}catch{invalid();}
+  const steps=v?.steps,start=v?.start;
+  if(v?.format!=='yakyujinsei-choice-sequence'||v.schemaVersion!==2||typeof v.gameVersion!=='string'||!/^\d+\.\d+\.\d+$/.test(v.gameVersion)||!seed||start?.seed!==seed||!['P','C','IF','OF'].includes(start.pos)||typeof steps!=='string'||!steps.split(' ').every(step=>CHOICE_STEP.test(step)))invalid();
+  const text=JSON.stringify({format:v.format,schemaVersion:2,gameVersion:v.gameVersion,start:{seed,pos:start.pos},from:{kind:'START'},steps});
+  if(text!==value)invalid();return text;
+}
 async function parseReport(request,env,origin){
   if(!/^multipart\/form-data\s*;/i.test(request.headers.get('Content-Type')||''))invalid();
   const bytes=await boundedBody(request,MAX_REQUEST_BYTES);let form;try{form=await new Response(bytes,{headers:{'Content-Type':request.headers.get('Content-Type')}}).formData();}catch{invalid();}
-  const names=new Set(['description','reproduction','email','version','seed','website','challenge']);
+  const names=new Set(['description','reproduction','email','version','seed','website','challenge','choices']);
   for(const [key,value]of form){if(!names.has(key)||form.getAll(key).length!==1||typeof value!=='string')invalid();}
   const text=(key,max)=>{const value=(form.get(key)||'').replace(/\r\n?/g,'\n');if(value.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))invalid('文字数や入力内容を確認してください。');return value;};
   const description=text('description',4000).trim(),reproduction=text('reproduction',4000).trim(),email=text('email',254).trim(),version=text('version',32),seed=text('seed',2048);
   if(!description)invalid('不具合の内容を入力してください。');if(!validEmail(email))invalid('メールアドレスの形式を確認してください。');
   if(!/^\d+\.\d+\.\d+$/.test(version)||/[\r\n]/.test(seed)||text('website',200)!=='')invalid();
   if(!await verifyChallenge(text('challenge',1024),env,origin))throw new ReportError('CHALLENGE','送信の有効期限が切れました。もう一度「送信する」を押してください。',400,false);
-  const payloadHash=await sha(encoder.encode(JSON.stringify([description,reproduction,email,version,seed,[]])));
-  return {description,reproduction,email:email||null,version,seed:seed||null,payloadHash};
+  const choices=form.has('choices')?parseChoices(text('choices',MAX_CHOICES),seed):null;
+  const payloadHash=await sha(encoder.encode(JSON.stringify([description,reproduction,email,version,seed,choices===null?[]:[choices]])));
+  return {description,reproduction,email:email||null,version,seed:seed||null,choices,payloadHash};
 }
 async function reserve(db,requestKey,p,ipHash){
   let row=await first(db,'SELECT * FROM bug_reports WHERE request_key=?',requestKey);if(row)return row;
   const now=Date.now(),token=crypto.randomUUID(),short='short:'+Math.floor(now/600_000)+':'+ipHash,day='day:'+Math.floor(now/86_400_000)+':'+ipHash;
   await db.batch([
-    db.prepare(`INSERT INTO bug_reports(request_key,payload_hash,creation_token,created_at,updated_at,description,reproduction,contact_email,game_version,seed)
-      SELECT ?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT count FROM bug_report_limits WHERE key=?),0)<5 AND COALESCE((SELECT count FROM bug_report_limits WHERE key=?),0)<20
-      ON CONFLICT(request_key) DO NOTHING`).bind(requestKey,p.payloadHash,token,now,now,p.description,p.reproduction,p.email,p.version,p.seed,short,day),
+    db.prepare(`INSERT INTO bug_reports(request_key,payload_hash,creation_token,created_at,updated_at,description,reproduction,contact_email,game_version,seed,choice_sequence)
+      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT count FROM bug_report_limits WHERE key=?),0)<5 AND COALESCE((SELECT count FROM bug_report_limits WHERE key=?),0)<20
+      ON CONFLICT(request_key) DO NOTHING`).bind(requestKey,p.payloadHash,token,now,now,p.description,p.reproduction,p.email,p.version,p.seed,p.choices,short,day),
     ...[short,day].map(key=>db.prepare(`INSERT INTO bug_report_limits(key,count,expires_at) SELECT ?,1,? WHERE EXISTS(SELECT 1 FROM bug_reports WHERE request_key=? AND creation_token=?) ON CONFLICT(key) DO UPDATE SET count=count+1`).bind(key,now+2*86_400_000,requestKey,token))
   ]);
   row=await first(db,'SELECT * FROM bug_reports WHERE request_key=?',requestKey);if(!row)throw new ReportError('RATE_LIMIT','報告が続いています。しばらく待ってから再度お試しください。',429);return row;
 }
 export function notificationMessage(row,env){
   if(!validEmail(env.BUG_REPORT_EMAIL_FROM)||!env.BUG_REPORT_EMAIL_FROM||!validEmail(env.BUG_REPORT_EMAIL_TO)||!env.BUG_REPORT_EMAIL_TO)throw Error('MAIL_CONFIG');
+  const choices=row.choice_sequence?JSON.parse(row.choice_sequence):null;
   const id=receipt(row.id),message={from:env.BUG_REPORT_EMAIL_FROM,to:env.BUG_REPORT_EMAIL_TO,
     subject:`【野球人生・不具合報告】${id}${env.BUG_REPORT_ENV==='preview'?' [Preview]':''}`,
-    text:[`受付番号：${id}`,`受付日時：${new Date(row.created_at).toISOString()}`,`不具合の内容：\n${row.description}`,`再現手順：\n${row.reproduction||'記入なし'}`,`ゲームバージョン：${row.game_version}`,`シード：${row.seed||'なし'}`].join('\n\n'),headers:{'X-Case-ID':id}};
+    text:[`受付番号：${id}`,`受付日時：${new Date(row.created_at).toISOString()}`,`不具合の内容：\n${row.description}`,`再現手順：\n${row.reproduction||'記入なし'}`,`ゲームバージョン：${row.game_version}`,`シード：${row.seed||'なし'}`,`操作記録：${choices?`あり（${choices.steps.split(' ').length}手・記録開始時 ${choices.gameVersion}）`:'なし'}`].join('\n\n'),headers:{'X-Case-ID':id}};
   if(row.contact_email){if(!validEmail(row.contact_email))throw Error('MAIL_ADDRESS');message.reply_to=row.contact_email;}return message;
 }
 export async function notifyReport(db,env,id,fetcher=fetch){

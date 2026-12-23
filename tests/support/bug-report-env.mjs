@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 // Real SQLite executes the production SQL; only the Cloudflare transport/ACKs
 // is simulated. No cloud credentials or actual mail.
 export class LocalD1 {
-  constructor(){this.sqlite=new DatabaseSync(':memory:');this.sqlite.exec(readFileSync(new URL('../../ops/bug-reports/001-init.sql',import.meta.url),'utf8'));this.fail=null;}
+  constructor(){this.sqlite=new DatabaseSync(':memory:');for(const file of ['001-init.sql','002-choice-sequence.sql'])this.sqlite.exec(readFileSync(new URL('../../ops/bug-reports/'+file,import.meta.url),'utf8'));this.fail=null;}
   withSession(){return this;}
   prepare(sql){return new LocalStatement(this,sql);}
   async batch(statements){

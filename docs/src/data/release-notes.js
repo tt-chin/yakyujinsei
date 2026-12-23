@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.19.0｜2026/12/23",
+    "lines": [
+      "- 不具合報告に、そのキャリアで選んだ内容の記録を添付できるようになりました。添付するかどうかは自分で選べ、送信前に内容を確認できます。選手名は含まれません。"
+    ]
+  },
+  {
     "title": "2.18.0｜2026/12/20",
     "lines": [
       "- 選択するたびに自動でセーブされるようになりました。ページを閉じたり再読み込みしたりしても、「続きから」で中断した場面から再開できます。"

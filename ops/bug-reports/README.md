@@ -14,7 +14,7 @@ Cloudflare Dashboard の対象 Pages → Settings → Bindings / Variables and S
 
 必要なリソースと値：
 
-- `BUG_REPORT_DB`：非公開 D1 binding。例として Preview `yakyujinsei-bugs-preview`、本番 `yakyujinsei-bugs-production` を別々に作成する（名称例、未作成）。各 DB に [001-init.sql](001-init.sql) を一度適用する。既存ゲームの保存先・セーブ schema は変更しない。
+- `BUG_REPORT_DB`：非公開 D1 binding。例として Preview `yakyujinsei-bugs-preview`、本番 `yakyujinsei-bugs-production` を別々に作成する（名称例、未作成）。各 DB に [001-init.sql](001-init.sql)、[002-choice-sequence.sql](002-choice-sequence.sql) の順に一度ずつ適用する。既存ゲームの保存先・セーブ schema は変更しない。
 - `BUG_REPORT_ENABLED`：設定・Preview テストが整った環境で文字列 `true`。
 - `BUG_REPORT_ENV`：`preview` または `production`。
 - `BUG_REPORT_ORIGINS`：JSON 配列。Preview は `["https://dev.yakyujinsei.pages.dev"]`。本番は実際に運用する origin のみを明示する。ワイルドカード、ローカルテスト origin を本番に追加しない。
@@ -41,13 +41,23 @@ Cloudflare Email Sending の REST API を Pages Worker から呼ぶ。Pages の�
 
 同一 origin、2 時間有効 HMAC challenge、honeypot、IP の HMAC 別に新規送信 10 分間 5 件／日 20 件を使用する。同じキーの再試行は加算しない。大量攻撃に対する万能な防御ではない。必要なら運用上の追加制限を別途検討する。本文・Emailは console/public logs に出さず、保存・API のアクセス権を管理者に限定する。
 
+## 操作記録の列の追加（2.19.0）
+
+2.19.0 以降は報告の保存時に `choice_sequence` 列へ書き込む。**列がない DB では、操作記録の有無にかかわらずすべての報告が保存できない。** 001 だけを適用した DB には、2.19.0 を配信する前に 002 を一度だけ適用する（Preview は dev へのマージ前、本番は main へのマージ前）。
+
+1. `PRAGMA table_info(bug_reports);` を実行し、`choice_sequence` がないことを確認する。既にあれば適用しない（再実行は列の重複エラーになる）。
+2. [002-choice-sequence.sql](002-choice-sequence.sql) を適用し、もう一度 `PRAGMA table_info(bug_reports);` で列を確認する。
+3. 2.18.x 以前の版は列を指定して保存するため、先に列を追加しても影響しない。版を戻す場合も列は残してよい。
+
+操作記録から再現するには、`SELECT choice_sequence FROM bug_reports WHERE id=42;` の値だけをリポジトリ外のファイルに保存し、`node tests/qa-replay-e2e.mjs --sequence=<ファイル>` を実行する（Playwright とブラウザの指定は [TESTING](../../scripts/TESTING.md) と同じ）。選手名は固定の仮名で、キャリア開始から記録の最後まで進めて到達した年を表示する。途中で画面のエラーが起きても止めず、手順の番号・年・内容を`pageErrors`に並べる。同じバージョンでの再現だけを対象とし、記録開始時と異なる場合は注意を表示する。画面サイズや通信による不具合は再現しない。
+
 ## 報告の参照
 
 D1 Dashboard のコンソールで、たとえば BUG-0042 は id 42 として照会する。結果を公開ログ／Issue に無断コピーしない。
 
 ```sql
 SELECT id,status,datetime(created_at/1000,'unixepoch') AS submitted_utc,
-       description,reproduction,contact_email,game_version,seed,
+       description,reproduction,contact_email,game_version,seed,choice_sequence,
        notification_state,notification_error,
        notification_provider_id
 FROM bug_reports WHERE id=42;
