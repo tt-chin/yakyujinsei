@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import worker,{MAX_REQUEST_BYTES,validEmail,} from '../docs/_worker.js';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import worker,{MAX_REQUEST_BYTES,MAX_CHOICES,CHOICE_STEP as WORKER_STEP,validEmail,} from '../docs/_worker.js';
+import {CHOICE_STEP,REPORT_CHOICES_LIMIT,reportChoiceSequence} from '../docs/src/engine/choice-recorder.js';
 import {reportEnv} from './support/bug-report-env.mjs';
 
 const origin='https://report.test';let passed=0;
@@ -45,6 +49,49 @@ try{
 
 
 
+
+  // QA-REPLAY-01 phase 2c (tasks/QA_REPLAY_PLAN.md §12).
+  const snapshot=(over={})=>({format:'yakyujinsei-choice-sequence',schemaVersion:2,gameVersion:'2.19.0',start:{seed:'実際のシード',pos:'P',name:'秘密太郎'},from:{kind:'START'},steps:['c0','r:pow','u','x','a','j-','j18','n0'],...over});
+  const record=over=>reportChoiceSequence(snapshot(over)).text;
+  await test('choice record: optional, stored exactly, counted but not quoted in the mail',async()=>{
+    assert.equal(String(WORKER_STEP),String(CHOICE_STEP));assert.equal(MAX_CHOICES,REPORT_CHOICES_LIMIT);
+    const env=reportEnv(),choices=record();assert.equal((await request(env,{extra:{choices}})).status,200);
+    let mail=deliveries.at(-1);assert.equal(sql(env).rows('SELECT choice_sequence FROM bug_reports')[0].choice_sequence,choices);
+    assert.ok(mail.text.includes('操作記録：あり（8手・記録開始時 2.19.0）'));assert.ok(!mail.text.includes('r:pow'));
+    assert.equal((await request(env)).status,200);mail=deliveries.at(-1);const plain=sql(env).rows('SELECT * FROM bug_reports ORDER BY id DESC')[0];
+    assert.equal(plain.choice_sequence,null);assert.ok(mail.text.includes('操作記録：なし'));
+    assert.equal(plain.payload_hash,createHash('sha256').update(JSON.stringify(['画面の表示がおかしい','1. メニューを開く','','2.4.0','実際のシード',[]])).digest('hex'),'a report without the record keeps its former hash');
+    sql(env).close();
+  });
+  await test('choice record: anything but the exact client form is refused and nothing is stored',async()=>{
+    const env=reportEnv(),good=JSON.parse(record()),text=v=>JSON.stringify(v);
+    const bad={
+      empty:'',notJson:'c0 a',nullJson:'null',array:'[]',name:text({...good,start:{...good.start,name:'秘密太郎'}}),extra:text({...good,extra:1}),
+      format:text({...good,format:'x'}),schema:text({...good,schemaVersion:3}),version:text({...good,gameVersion:'2.19'}),seed:text({...good,start:{...good.start,seed:'別のシード'}}),
+      pos:text({...good,start:{...good.start,pos:'X'}}),fromSave:text({...good,from:{kind:'SAVE',year:2030}}),noSteps:text({...good,steps:''}),step:text({...good,steps:'c0 bogus'}),
+      spacing:text({...good,steps:'c0  a'}),array_steps:text({...good,steps:['c0']}),order:text({steps:good.steps,...good}),pretty:JSON.stringify(good,null,1),
+    };
+    for(const [label,choices]of Object.entries(bad)){const r=await request(env,{extra:{choices}});assert.equal(r.status,400,label);assert.equal((await r.json()).code,'INVALID',label);}
+    assert.equal((await request(env,{seed:'',extra:{choices:record()}})).status,400,'a record needs the report seed');
+    const twice=new FormData();for(const [k,v]of Object.entries({description:'x',reproduction:'',email:'',version:'2.4.0',seed:'実際のシード',website:'',challenge:await challenge(env)}))twice.append(k,v);twice.append('choices',record());twice.append('choices',record());
+    assert.equal((await worker.fetch(new Request(origin+'/api/bug-reports',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.10','X-Report-Key':key()},body:twice}),env)).status,400,'one record only');
+    assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,0);sql(env).close();
+  });
+  await test('choice record: size limit, full form under the request cap and retry identity',async()=>{
+    const env=reportEnv(),room=MAX_CHOICES-record({steps:['a']}).length,full=record({steps:['c'+'1'.repeat(room)]});assert.equal(full.length,MAX_CHOICES);
+    assert.equal((await request(env,{description:'あ'.repeat(4000),extra:{choices:full,reproduction:'い'.repeat(4000)}})).status,200,'every field full still fits');
+    assert.equal((await request(env,{extra:{choices:full.replace('"c1','"c11')}})).status,400);
+    const id=key(),choices=record();assert.equal((await (await request(env,{id,extra:{choices}})).json()).receipt,'BUG-0002');
+    assert.equal((await (await request(env,{id,extra:{choices}})).json()).receipt,'BUG-0002');
+    assert.equal((await request(env,{id})).status,409,'dropping the record is another report');assert.equal((await request(env,{id,extra:{choices:record({steps:['c1']})}})).status,409);
+    assert.equal(sql(env).rows('SELECT * FROM bug_reports').length,2);sql(env).close();
+  });
+  await test('002 adds one nullable column and keeps the stored reports',()=>{
+    const read=file=>readFileSync(new URL('../ops/bug-reports/'+file,import.meta.url),'utf8'),db=new DatabaseSync(':memory:');db.exec(read('001-init.sql'));
+    db.exec("INSERT INTO bug_reports(request_key,payload_hash,creation_token,created_at,updated_at,description,reproduction,game_version) VALUES('k','h','t',1,1,'d','r','2.18.1')");
+    const before=db.prepare('SELECT * FROM bug_reports').get();db.exec(read('002-choice-sequence.sql'));
+    assert.deepEqual({...db.prepare('SELECT * FROM bug_reports').get()},{...before,choice_sequence:null});db.close();
+  });
 
   await test('mail rejection/unknown/ACK failure never loses report or duplicates acknowledged mail',async()=>{
     for(const mode of ['rejected','timeout','ackLost']){

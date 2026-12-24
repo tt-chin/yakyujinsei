@@ -12,7 +12,7 @@ import {VERSION} from '../docs/src/config.js';
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
 const root=path.resolve(fileURLToPath(new URL('../docs/',import.meta.url))),output=path.resolve('test-results/bug-report');
-const env=reportEnv(),mails=[],errors=[];let posts=0,mailFailure=false,noSeed=false;
+const env=reportEnv(),mails=[],errors=[];let posts=0,mailFailure=false,noSeed=false,lastBody='',choicesOverride=null;
 const nativeFetch=globalThis.fetch;
 globalThis.fetch=async(url,options)=>{
   if(!String(url).startsWith('https://api.cloudflare.com/'))return nativeFetch(url,options);
@@ -25,13 +25,14 @@ const server=createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/bug-reports')){
       const chunks=[];for await(const chunk of req)chunks.push(chunk);
       const headers=new Headers(req.headers);headers.set('CF-Connecting-IP','192.0.2.1');
-      if(req.method==='POST'&&url.pathname==='/api/bug-reports')posts++;
+      if(req.method==='POST'&&url.pathname==='/api/bug-reports'){posts++;lastBody=Buffer.concat(chunks).toString();}
       const response=await worker.fetch(new Request(url,{method:req.method,headers,body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
       res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));return;
     }
     const file=path.resolve(root,'.'+url.pathname+(url.pathname==='/'?'index.html':''));if(!file.startsWith(root+path.sep))throw Error('path');
     let body=await readFile(file);
     if(url.pathname==='/src/engine/game.js')body=instrumentRng(body.toString())+'\nwindow.__bugState=()=>JSON.stringify({state:S,calls:window.__rngCalls||0});';
+    if(choicesOverride&&url.pathname==='/src/main.js')body=body.toString().replace('getContext:game.bugReportContext','getContext:()=>({...game.bugReportContext(),choices:'+JSON.stringify(choicesOverride)+'})');
     if(noSeed&&url.pathname==='/src/main.js')body=body.toString().replace('getContext:game.bugReportContext','getContext:()=>({version:game.bugReportContext().version,seed:null})');
     res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.webp')?'image/webp':'text/html');res.end(body);
   }catch(error){res.statusCode=500;res.end('Local test server failure');errors.push(String(error));}
@@ -60,6 +61,7 @@ try{
     await p.waitForTimeout(300);const before=await p.evaluate(()=>window.__bugState()),saved=await storage(p);
     await p.evaluate(()=>history.replaceState(null,'','/?seed=WRONG-URL-SEED'));await open(p);
     const report=p.locator('#bug-report');
+    check(await report.locator('#bug-report-choices').isHidden(),'no step yet: no choice record is offered');
     check(await report.locator('output, #bug-report-version, #bug-report-seed').count()===0,'no version or seed output rows');
     check(await report.locator('input[name="website"]').getAttribute('type')==='hidden','honeypot is not an editable autofill target');
     check(!(await report.innerText()).includes(VERSION)&&!(await report.innerText()).includes('bug-report-fixed'),'metadata values are absent from visible text');
@@ -128,9 +130,9 @@ try{
     await p.close();
   }
   {
-    const p=await errorPage();await open(p);await p.locator('#bug-report-description').fill('自分で書いた内容');await p.keyboard.press('Escape');
+    const p=await errorPage();await p.locator('#act button:not([disabled])').first().click();await open(p);await p.locator('#bug-report-attach').check();await p.locator('#bug-report-description').fill('自分で書いた内容');await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await acceptErrorPrompt(p);
-    check(await p.locator('#bug-report-description').inputValue()==='自分で書いた内容','prefill never overwrites a written body');await p.close();
+    check(await p.locator('#bug-report-description').inputValue()==='自分で書いた内容','prefill never overwrites a written body');check(await p.locator('#bug-report-attach').isVisible()&&!(await p.locator('#bug-report-attach').isChecked()),'an editable draft opened from an error requires fresh consent');await p.close();
   }
   // Same guard as the case above (a sent body is never empty): the receipt and the sent body stay.
   {
@@ -138,6 +140,55 @@ try{
     await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await acceptErrorPrompt(p);
     check(await p.locator('#bug-report-description').inputValue()==='送信済みの内容'&&(await p.locator('#bug-report-status').innerText()).includes('受付番号'),'a sent report keeps its receipt and body');await p.close();
   }
+  // QA-REPLAY-01 phase 2c (tasks/QA_REPLAY_PLAN.md §12): the choice record is off by default, the preview is what is sent, and
+  // the player name never leaves the page.
+  for(const [width,height,scale]of [[1280,900,'1'],[390,844,'1'],[320,700,'1.3']]){
+    env.BUG_REPORT_DB.sqlite.exec('DELETE FROM bug_report_limits');console.log('Checking choice record at '+width+'px');
+    const p=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500});p.on('pageerror',e=>errors.push(e.message));
+    await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await p.goto(base+'/?seed=bug-report-fixed');await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#in-name').fill('秘密太郎');await p.locator('#btn-start').click();
+    await p.locator('#act button:not([disabled])').first().click();await p.locator('#act .abrow').first().click();
+    await p.waitForTimeout(300);await p.evaluate(scale=>document.documentElement.style.setProperty('--font-scale',scale),scale);
+    const before=await p.evaluate(()=>window.__bugState()),saved=await storage(p);
+    const last=()=>env.BUG_REPORT_DB.rows("SELECT * FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0];
+    await open(p);const attach=p.locator('#bug-report-attach');check(await attach.isVisible()&&!(await attach.isChecked()),'offered but off by default');
+    check(!(await p.locator('#bug-report').innerText()).includes('bug-report-fixed'),'the record stays folded');
+    await p.locator('#bug-report-description').fill('添付なし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');
+    check(last().choice_sequence===null&&!lastBody.includes('name="choices"')&&mails.at(-1).text.includes('操作記録：なし'),'unticked: nothing is sent');
+    check(await attach.isDisabled(),'locked after sending');await p.locator('#bug-report-new').click();
+    await p.locator('.bug-report-attach').click();check(await attach.isChecked(),'the whole label toggles');check((await p.locator('.bug-report-attach').boundingBox()).height>=44,'44px target');
+    const summary=p.locator('#bug-report-choices summary');check(/^送信する記録を確認（2手）$/.test(await summary.innerText()),'step count');await summary.click();
+    const focused=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.localName);
+    await p.locator('#bug-report-choices-text').focus();await p.keyboard.press('Shift+Tab');check(await focused()==='summary','Shift+Tab goes from the preview to its summary');
+    await p.keyboard.press('Shift+Tab');check(await focused()==='bug-report-attach','and from the summary back to the checkbox, not to the send button');
+    const shown=await p.locator('#bug-report-choices-text').innerText();check(shown.includes('"seed":"bug-report-fixed"')&&/"steps":"c0 r:[a-z]+"/.test(shown)&&!shown.includes('秘密太郎'),'readable preview without the name');
+    check(await p.locator('#bug-report').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'no horizontal overflow with the preview open');
+    await p.locator('#bug-report-choices').scrollIntoViewIfNeeded();await p.screenshot({path:path.join(output,`choices-${width}.png`)});
+    await p.locator('#bug-report-description').fill('添付あり');
+    // A refused report stays editable; changing only the record makes it another report (another idempotency key).
+    const keys=[];await p.route('**/api/bug-reports',async route=>{keys.push(route.request().headers()['x-report-key']);await route.fulfill({status:429,contentType:'application/json',body:JSON.stringify({error:'混雑',code:'RATE_LIMIT',editable:true})});});
+    for(const action of ['same','untick','tick']){if(action!=='same')await p.locator('.bug-report-attach').click();await p.locator('#bug-report-send').click();await p.waitForFunction(()=>document.querySelector('#bug-report-status').textContent==='混雑'&&!document.querySelector('#bug-report-send').disabled);if(action==='same'){await p.locator('#bug-report-send').click();await p.waitForTimeout(200);}}
+    check(keys.length===4&&keys[0]===keys[1]&&keys[2]!==keys[1]&&keys[3]!==keys[2],'the record is part of the retry identity');await p.unroute('**/api/bug-reports');
+    let lost=true;await p.route('**/api/bug-reports',async route=>{if(lost){lost=false;await route.fetch();await route.abort('failed');}else await route.continue();});
+    const rows=env.BUG_REPORT_DB.rows('SELECT id FROM bug_reports').length;await p.locator('#bug-report-send').click();await waitStatus(p,'送信結果を確認できません');
+    check(await attach.isDisabled()&&await attach.isChecked(),'an uncertain result freezes the choice too');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');
+    check(env.BUG_REPORT_DB.rows('SELECT id FROM bug_reports').length===rows+1,'the retry is the same report');
+    check(last().choice_sequence===shown&&lastBody.includes(shown),'sent and stored exactly as shown');check(!lastBody.includes('秘密太郎')&&!mails.at(-1).text.includes('秘密太郎')&&!mails.at(-1).text.includes('r:'),'no player name, no steps in the mail');
+    check(mails.at(-1).text.includes('操作記録：あり（2手・記録開始時 '+VERSION+'）'),'mail notes the record');
+    await p.locator('#bug-report-new').click();check(!(await attach.isChecked()),'a new report starts unticked');await p.locator('#bug-report-attach').check();await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>document.activeElement.id==='board-menu-toggle');check(await p.evaluate(()=>window.__bugState())===before&&await storage(p)===saved,'S, RNG and storage unchanged');
+    await open(p);check(await attach.isChecked(),'unchanged record retains consent in the same editable draft');await summary.click();await p.keyboard.press('Escape');await p.waitForFunction(()=>document.activeElement.id==='board-menu-toggle');
+    await p.locator('#act .abrow').first().click();await open(p);
+    check(/（3手）/.test(await summary.innerText())&&!(await attach.isChecked()),'changed record requires fresh consent');
+    check(!(await summary.locator('..').evaluate(n=>n.open)),'changed record collapses the preview');
+    await p.locator('#bug-report-description').fill('更新後・再同意なし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');
+    check(last().choice_sequence===null&&!lastBody.includes('name="choices"'),'changed record is not sent without renewed consent');await p.close();
+  }
+  for(const [reason,message]of Object.entries({SAVE:'途中からの記録しかないため、操作記録は添付できません。',INVALID:'操作記録に不備があるため、添付できません。',SIZE:'操作記録が長すぎるため、添付できません。'})){
+    choicesOverride={reason};const p=await errorPage();await open(p);
+    check(await p.locator('#bug-report-choices-reason').innerText()===message&&await p.locator('#bug-report-attach').isHidden(),'unavailable: '+reason);await p.close();
+  }
+  choicesOverride=null;
   env.BUG_REPORT_DB.sqlite.exec('DELETE FROM bug_report_limits');
   // Explicit no-active-seed fixture: same UI, injected null context, no S mutation.
   noSeed=true;const p=await browser.newPage();await p.goto(base+'/?seed=seed-not-attached');await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#btn-start').click();await open(p);await p.locator('#bug-report-description').fill('シードなし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');check(env.BUG_REPORT_DB.rows("SELECT seed FROM bug_reports WHERE status='ready' ORDER BY id DESC")[0].seed===null,'null seed stored');check(mails.at(-1).text.includes('シード：なし'),'missing seed keeps the original notification wording');await p.close();

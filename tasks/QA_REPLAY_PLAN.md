@@ -366,3 +366,94 @@
 - **PR 與 Full**：分支已 push，[PR #201](https://github.com/tt-chin/yakyujinsei/pull/201)（draft，base 為 `feat/ux-telegraph-01`，使用者已加入 stack #202）。Full [#434](https://github.com/tt-chin/yakyujinsei/actions/runs/50474038719)（`086b5a5`，使用者指示由開發端觸發）：**PASS**，`{"status":"PASS","expected":184,"acceptedPass":184,"issues":[]}`。其後只追加本記錄（文件，不影響測試），未重跑 Full。
 - **併入 dev（2026-12-19，code owner）**：PR #200（`209ddd0`）後 #201（`e9fa039`）。#200 併入時 GitHub stack 自動把 #201 的 base 改為 dev 並 rebase（commit SHA 改變），併入後的 dev 內容與最後 push 的 `1f78c87` 一致；Full #434 的 `086b5a5` 與它只差文件。
 - **未完成**：dev Preview 確認；I-2 另提計畫（範圍已決定，見 BACKLOG UX-MOBILE-01）。
+
+## 12. 第二階段 2c 細部計畫：不具合報告附帶選擇序列（2026-12-23，已核准）
+
+**使用者已核准本節、12-2 的日文文案與 12-7 的 Q1～Q7（2026-12-23，對話中，皆採建議）；已實作，見 12-8。** 範圍依 §8-4 的 2c：玩家在不具合報告表單勾選後，把從開局到目前的選擇序列一併送出，讓開發端能重播。不改存檔、狀態、RNG 與遊戲規則。位置以 dev `da00da1b6f3bd75f5a3a60614e9193ba2f406101`（2.18.0）讀碼為準。
+
+**12-1. 讀碼事實**
+
+- 前端 `ui/bug-report.js`：開啟表單時以 `getContext()` 取得 `{version,seed}` 並固定（`snapshot()`）；送出中、已送出、結果不明時不重取。去重簽章為 `[本文,重現步驟,Email,context]`。頁尾固定顯示「ゲームのバージョンとシードは、報告に自動で添付されます。」
+- 接線：`main.js:17` 傳入 `game.bugReportContext`；`engine/game.js:365` 只回傳版本與 seed。`bug-report-wiring.test` 固定這個函式的全文，也固定 `main.js` 的接線與 `game.js` 的核准置換鏈。
+- Worker `docs/_worker.js`：欄位白名單 7 個，其他欄位一律拒絕；請求上限 64 KiB；`payloadHash` 的第 6 個元素固定為 `[]`；`reserve()` 以明列欄位的 `INSERT` 寫入。檔頭規定不 import 遊戲模組。
+- D1：`ops/bug-reports/001-init.sql` 以 `CREATE TABLE IF NOT EXISTS` 建表，已建好的資料庫重跑也不會增加欄位。
+- 記錄器 `engine/choice-recorder.js`：`snapshot()` 含 `start.name`；`from` 為 `START`（從開局）或 `SAVE`（從某年存檔起）；`invalid` 表示不可用；`gameVersion` 是開始記錄時的版本。一般選項在執行前記錄（§9 H1），所以選擇處理中發生的錯誤，序列已包含該步。
+- 規模：生涯 448～532 步，估計 2～3 KB（§11-1）。實際位元組數於實作時量測。
+- 現行規格須改寫：`CURRENT_SPEC.md:31`、`:74`（「不具合報告・共有URLには含めない」）、「2.4.0 ゲーム内不具合報告」節（自動附帶的內容）。
+
+**12-2. 設計**
+
+- **可附帶的條件**：有進行中或已引退的生涯、`from.kind==='START'`、沒有 `invalid`、至少 1 步、編碼後 16 KiB 以下。
+- **編碼**：`choice-recorder.js` 新增純函式 `reportChoiceSequence(snapshot)`，回傳 `{text,steps}` 或 `{reason}`。`text` 是 JSON：`{format,schemaVersion,gameVersion,start:{seed,pos},from:{kind:'START'},steps:'c0 r:pow a …'}`。逐欄建立新物件，不從 snapshot 刪欄位，因此姓名不會因日後新增欄位而外洩。
+- **接線**：`bugReportContext()` 多回傳 `choices`（上述結果；沒有生涯時為 `null`）。與版本、seed 同時固定。
+- **畫面**（Email 欄之後）：
+  - 核取方塊「操作記録を添付する（任意）」，預設不勾選。
+  - 說明「このキャリアで選んだ内容の記録です。不具合の再現に使います。選手名は含まれません。」
+  - 折疊區「送信する記録を確認（N手）」，內容就是實際送出的 `text`，唯讀。
+  - 不能附帶時不顯示核取方塊，只顯示原因：
+    - `SAVE`：「途中からの記録しかないため、操作記録は添付できません。」
+    - `invalid`：「操作記録に不備があるため、添付できません。」
+    - 超過上限：「操作記録が長すぎるため、添付できません。」
+  - 沒有生涯或 0 步時整區不顯示。
+  - 「新しい報告を書く」與重新開啟時依新的 context 更新；新報告、附帶文字變更或從錯誤提示（2b）開啟可編輯表單時，取消勾選並收合確認區。同一內容的可編輯草稿由選單重開時可保留勾選；送出中／已送出／結果不明時仍凍結原內容。
+- **送出**：勾選時才加入表單欄位 `choices`；去重簽章也加入該值。送出中與結果不明時，核取方塊與其他欄位一起鎖定。
+- **Worker 驗證**：白名單加 `choices`（可省略）。長度 16 KiB 以下、可解析為 JSON、鍵完全一致（含 `start.name` 就拒絕）、`from.kind` 為 `START`、`start.seed` 等於表單的 `seed`、版本格式、每一步符合步驟規則。通過後重新組成固定鍵序的字串再保存。步驟規則在 Worker 內重寫一份，以單元測試確認與 `CHOICE_STEP` 相同。
+- **去重**：`payloadHash` 第 6 個元素沒有附帶時仍為 `[]`，有附帶時為 `[choices]`；沒有附帶的報告雜湊值與現行相同。
+- **保存與通知**：D1 `bug_reports.choice_sequence TEXT`（可為 NULL）。通知信只加一行「操作記録：あり（N手・記録開始時 x.y.z）」或「操作記録：なし」，不含序列本身。
+- **開發端重播**：`qa-replay-e2e` 增加手動參數 `--sequence=<檔案>`，讀取 D1 匯出的 `choice_sequence`，補上固定測試姓名後從開局重播，並回報走到的步數與年份。只在手動使用，不進 Quick／Full。
+
+**12-3. 部署順序（重要）**
+
+新的 `INSERT` 會寫 `choice_sequence`。**資料庫沒有這個欄位時，所有報告（含沒有附帶的）都會送出失敗。**
+
+1. 新增 `ops/bug-reports/002-choice-sequence.sql`：`ALTER TABLE bug_reports ADD COLUMN choice_sequence TEXT;`。`001` 不改；新資料庫依序套用 `001`、`002`。`002` 只能套用一次，重跑會回報欄位重複。
+2. 使用者先在 **Preview** D1 套用，以 `PRAGMA table_info(bug_reports);` 確認欄位後，才併入 dev。
+3. 正式環境同樣先套用並確認，才併入 main。
+4. 現行 Worker 的 `INSERT` 明列欄位，所以先加欄位不影響現行版本；需要退版時也不必移除欄位。
+
+2026-12-24 使用者回報 Preview 與 Production D1 均已新增欄位。2.19.0 的實際保存與通知待 Preview 驗證。正式環境使用 GitHub Pages＋獨立 Worker，發布時須另部署 Worker（見 [運用手順](../ops/bug-reports/README.md)）。
+
+**12-4. 限制**
+
+- 2.17.0 以前開始並從舊存檔繼續的生涯只有 `SAVE` 序列，不能附帶。
+- 生涯中途換過版本時，序列只記開始時的版本（§11 Q5）。報告同時有送出時版本，可看出是否跨版本；跨版本的重播不保證一致。
+- 序列能重現遊戲狀態，不能重現畫面大小、瀏覽器或通訊造成的問題。
+- 姓名不附帶。讀碼上姓名只用於顯示與引退文字置換（§9），是否除姓名文字外完全一致，由 12-6 實測。
+
+**12-5. 分類與版本**：R2＋伺服器變更，MINOR，版本依合併順序採番。不改年初存檔、`progress` 項目、`S`、RNG。若實作中發現需要改這些，重新分類為 R3。
+
+**12-6. 驗證**
+
+- **單元**：`reportChoiceSequence`（正常、`SAVE`、`invalid`、0 步、上限邊界、姓名不出現在輸出）；Worker（省略、正常、多餘鍵、含姓名、seed 不符、不正步驟、超過上限、重複欄位、總量 64 KiB、去重與改動後 409、沒有附帶時雜湊值與現行相同）；`002` 套用後的資料庫；通知信不含序列。
+- **接線**：`bug-report-wiring.test` 的函式全文與核准置換鏈依本計畫更新。
+- **E2E**（`bug-report-e2e`，1280／390／320px、特大字級）：預設不勾選且請求沒有 `choices`；勾選後送出值等於折疊區顯示值與 D1 保存值；姓名不在請求中；三種不能附帶的原因；結果不明時鎖定並以相同內容重送；S、RNG、存檔不變。`error-capture-e2e` 確認從錯誤提示開啟時不預先勾選。
+- **重播**（`qa-replay-e2e`，audit）：以附帶的內容加上不同姓名重播投手、野手各一條，最終 `S` 除姓名與含姓名的文字外一致，`rngState` 與抽籤次數一致。
+- **負向控制**：保留姓名、忽略勾選狀態、Worker 不檢查鍵、簽章漏掉 `choices`，各自必須 FAIL。
+- 本機 Quick；reviewer；GitHub 手動 Full 由使用者決定。Preview 由使用者以測試報告確認實際保存與通知信。
+
+**12-7. 待決事項**（Q1～Q5 的 (a) 為 2026-12-23 對話中同意寫入計畫的建議；核准本節時一併確認）
+
+- Q1 預設：(a) 不勾選（建議）；(b) 預先勾選。
+- Q2 姓名：(a) 完全不送，Worker 也拒絕（建議）；(b) 另設選項讓玩家附上。
+- Q3 `SAVE` 序列：(a) 不能附帶並顯示原因（建議）；(b) 仍可附帶，供人工閱讀。
+- Q4 上限：(a) 16 KiB（建議，約為估計值的 5 倍）；(b) 32 KiB（各欄位都填滿時可能超過 64 KiB 總上限）。
+- Q5 保存：(a) `bug_reports` 新增欄位（建議，與報告同一次寫入）；(b) 另建資料表（漏套用時只有附帶的報告失敗，但要處理兩表一致）。
+- Q6 開發端重播：(a) `qa-replay-e2e --sequence=<檔案>`（建議，否則收到序列也沒有現成的重播方法）；(b) 本次不做，只保存。
+- Q7 文案：12-2 的日文是否採用。
+
+**12-8. 實作記錄（2026-12-23，`feat/qa-replay-2c`，2.19.0）**
+
+- 基準 dev `da00da1`（2.18.0）。依 12-2 實作；R2＋伺服器，MINOR。`S`、RNG、存檔、共有 URL 未改。
+- 與計畫的差異或補充：
+  - `--sequence` 遇到頁面錯誤時不停止：關閉產品的錯誤提示（2b）後繼續，並把步數、年份、訊息列在 `pageErrors`。原本第一個錯誤就會中止，無法重播「先出錯、之後又繼續玩」的報告。
+  - 報告視窗的焦點循環（Tab）加入 `summary` 與預覽欄，否則 Shift+Tab 會從折疊區跳到「送信する」。
+  - `scripts/test-manifest.mjs` 的 `qa-replay-e2e` 由 60 秒改為 120 秒（換姓名重播使每個案例多一次完整重播）。
+- 實測大小：整個生涯 448～532 步為 1,890～2,170 字元，約為上限的 13%。
+- 換姓名重播（`probe33-3` 投手、`probe33-1` 野手、背番号案例）：除姓名文字外，最終 `S`、引退前 `S`、各年檢查點、`rngState`、抽籤次數與數值全部一致。
+- 負向控制皆 FAIL（`ERR_ASSERTION`）：保留姓名、忽略勾選狀態、Worker 不比對完整字串、簽章漏掉 `choices`、焦點循環漏掉折疊區。
+- 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；`bug-report-e2e` 173 項（含 1280／390／320px、320px 特大字級）、`error-capture-e2e` 47 項、`qa-replay-e2e`（audit）4 案例 PASS。
+- reviewer：無 critical／high；medium 1（焦點循環）、low 3（重播中止、秒數預算、文件狀態）皆已修正。
+- GitHub 手動 Full [#448](https://github.com/tt-chin/yakyujinsei/actions/runs/51347506972)（`1803a67`）：186／187，`dialog-back-e2e` FAIL（`Execution context was destroyed`）。原因是測試的競態：`evaluate` 內呼叫 `history.back()` 離開頁面，跳轉可能早於回覆；測試檔與 dev 相同，在不含 2c 的程式上延後回覆可重現。已改為回覆後才返回，須以新 commit 重跑 Full。
+- GitHub 手動 Full [#449](https://github.com/tt-chin/yakyujinsei/actions/runs/51354539159)（`a03b8839453fd98b00a5c49a00a8dec048f76ed3`）：186／187，`display-preferences-e2e` 等待字級選項逾時，原因未查明。同一 commit 的 [#450](https://github.com/tt-chin/yakyujinsei/actions/runs/51381447506)：187／187 PASS，本機設定畫面重跑20次未重現（依 PR #209 原驗證紀錄）。
+- 2026-12-24 審查修正：整合 dev `f0b1907`（#208、#210 已合併，2.18.2），保留兩版歷史與現行規格；版本 2.19.0。附帶文字變更或錯誤提示重開可編輯表單時取消勾選、收合確認區，保留相同文字由選單重開的草稿狀態與結果不明的重送。相關 E2E 新增覆蓋；修正後以實際表單模組與模擬 DOM（背景鎖定與 HTTP 回應為替身）確認初始不勾選、同內容保留、變更／錯誤提示取消、未知結果原鍵原內容重送、新草稿及不再同意時不附帶，均 PASS。JS 語法及版本歷史生成確認通過。本機 Chromium 執行檔不存在，完整瀏覽器 E2E 與 Quick 尚未執行。不改遊戲狀態／RNG。兩套 D1 已套用 002（使用者回報）。
+- **未完成**：整合後相關 E2E、Quick 與 GitHub 手動 Full（#450 不是最終 SHA）；PR 審查、dev Preview 實際保存與通知信；正式發布時更新獨立 Worker。

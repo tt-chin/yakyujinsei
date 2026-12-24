@@ -81,6 +81,7 @@ try{
       const box=await p.locator('#confirmation-dialog').boundingBox();check(box.x>=-1&&box.x+box.width<=width+1&&box.y>=-1&&box.y+box.height<=height+1,'prompt fits '+width);
       await p.locator('#confirmation-ok').click();await p.locator('#bug-report[open]').waitFor();
       check(await p.locator('#bug-report-description').inputValue()==='エラー：Error: E2E_CAPTURE\n\n','report body prefilled with the first line');
+      check(!(await p.locator('#bug-report-attach').isChecked()),'the choice record is never ticked for the player');
       check(await active(p)==='bug-report-title','report opens like the menu item');
       await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.querySelector('dialog[open]'));
       // The native close() refocuses the previous element first; the report's close handler then moves focus to the menu button.

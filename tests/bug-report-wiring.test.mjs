@@ -35,7 +35,13 @@ const UX_MOBILE_I2=[
   [" const choiceReplay=new ChoiceReplay({getState:()=>S,choiceViews,readSequence:()=>choiceRecorder.snapshot()});\n",''],
   ['new BrowserSaveController({gameVersion:VERSION,replay:steps=>choiceReplay.play(steps),notify:show,','new BrowserSaveController({notify:show,'],
 ];
-const game=[...UX_MOBILE_I2,...QA_REPLAY_2A,...QA_REPLAY_2D].reduce((text,[from,to])=>{assert.equal(text.split(from).length,2,'approved QA-REPLAY/I-2 edit once: '+from.slice(0,40));return text.replace(from,()=>to);},read('docs/src/engine/game.js'));assert.equal(game.split(getter).length,2);assert.equal(game.replace(getter,''),old('docs/src/engine/game.js'),'only pure context getter (and the approved QA-REPLAY 2a/2d and I-2 wiring) added to game');
+// QA-REPLAY-01 phase 2c (tasks/QA_REPLAY_PLAN.md §12, user approval 2026-12-23): the report context also offers the choice
+// record. Reverted first, so the phase 2a import and the original getter are compared in their own form.
+const QA_REPLAY_2C=[
+  ["import { ChoiceRecorder, reportChoiceSequence } from './choice-recorder.js';","import { ChoiceRecorder } from './choice-recorder.js';"],
+  ['S.seed:null,choices:S?reportChoiceSequence(choiceRecorder.snapshot()):null};}','S.seed:null};}'],
+];
+const game=[...QA_REPLAY_2C,...UX_MOBILE_I2,...QA_REPLAY_2A,...QA_REPLAY_2D].reduce((text,[from,to])=>{assert.equal(text.split(from).length,2,'approved QA-REPLAY/I-2 edit once: '+from.slice(0,40));return text.replace(from,()=>to);},read('docs/src/engine/game.js'));assert.equal(game.split(getter).length,2);assert.equal(game.replace(getter,''),old('docs/src/engine/game.js'),'only pure context getter (and the approved QA-REPLAY 2a/2c/2d and I-2 wiring) added to game');
 for(const file of ['.github/workflows/publish-site.yml','docs/src/engine/initial-state.js'])assert.equal(read(file),old(file),'existing publishing and game state unchanged');
 const routes=JSON.parse(read('docs/_routes.json'));assert.deepEqual(routes,{version:1,include:['/api/bug-reports','/api/bug-reports/*'],exclude:[]});
 const client=read('docs/src/ui/bug-report.js');assert.doesNotMatch(client,/localStorage|sessionStorage|location\.|Math\.random|\.screenName/);assert.match(client,/reply|receipt/);

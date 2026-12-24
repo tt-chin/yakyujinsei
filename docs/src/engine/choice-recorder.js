@@ -37,6 +37,18 @@ export class ChoiceRecorder {
   #create(start,from){return {format:CHOICE_SEQUENCE_FORMAT,schemaVersion:CHOICE_SEQUENCE_SCHEMA,gameVersion:this.#gameVersion,start:{seed:start.seed,pos:start.pos,name:start.name},from,steps:[]};}
 }
 
+// Phase 2c (§12): what a bug report may attach, for a snapshot() of this career. Built field by field so the player name can
+// never be included. Only a complete sequence from the career start can be replayed; otherwise the reason is returned.
+export const REPORT_CHOICES_LIMIT=16*1024;
+export function reportChoiceSequence(sequence){
+  if(!sequence?.steps.length)return null;
+  if(sequence.from.kind!=='START')return {reason:'SAVE'};
+  if(sequence.invalid)return {reason:'INVALID'};
+  const {format,schemaVersion,gameVersion,start,steps}=sequence;
+  const text=JSON.stringify({format,schemaVersion,gameVersion,start:{seed:start.seed,pos:start.pos},from:{kind:'START'},steps:steps.join(' ')});
+  return text.length>REPORT_CHOICES_LIMIT?{reason:'SIZE'}:{text,steps:steps.length};
+}
+
 // Phase 2d: the save keeps the steps joined by single spaces in one string, so a long career never meets the save's
 // 1024-entry array limit.
 export function encodeChoiceSequence(sequence){

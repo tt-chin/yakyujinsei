@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.19.0｜2026/12/23",
+    "lines": [
+      "- 不具合報告に、そのキャリアで選んだ内容の記録を添付できるようになりました。添付するかどうかは自分で選べ、送信前に内容を確認できます。選手名は含まれません。"
+    ]
+  },
+  {
     "title": "2.18.2｜2026/12/23",
     "lines": [
       "- 引退時のプロフィール、野球人生の振り返り、特性カードの説明を、より自然でわかりやすい日本語に見直しました。"
