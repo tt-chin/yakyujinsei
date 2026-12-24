@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-decision'));await mkdir(out,{recursive:true});
@@ -52,7 +53,7 @@ try{
   await p.evaluate(()=>{const filler=document.createElement('div');filler.id='reading-scroll-fixture';filler.style.minHeight='1000px';document.getElementById('log').append(filler);});
   for(const [width,height] of [[320,568],[375,667],[390,844],[844,390],[1024,600],[768,1024],[1280,720],[1440,900]]){
    await p.setViewportSize({width,height});
-   for(const theme of ['standard','night','classic','scoreboard'])for(const font of ['medium','large']){
+   for(const theme of THEME_IDS)for(const font of ['medium','large']){
     await p.evaluate(({theme,font})=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.fontSize=font;},{theme,font});await frames(p);
     const g=await p.evaluate(()=>{const r=id=>{const e=document.getElementById(id),b=e.getBoundingClientRect();return{height:b.height,width:b.width,scroll:e.scrollHeight,client:e.clientHeight,position:getComputedStyle(e).position};};return{overflow:document.documentElement.scrollWidth>innerWidth,buttonOverflow:[...document.querySelectorAll('#act > button')].some(b=>b.scrollHeight>b.clientHeight+1),log:r('log'),act:r('act'),app:r('app')};});
     assert.equal(g.overflow,false,JSON.stringify({width,height,theme,font,g}));assert.equal(g.buttonOverflow,false,'option text exceeds its button: '+JSON.stringify({width,height,theme,font,g}));if(width>=1100&&height>=700){assert.ok(g.log.height>=100);assert.ok(g.app.height<=height+1);}else assert.equal(g.act.position,'static');cases.push({pos,width,height,theme,font,g});

@@ -33,6 +33,15 @@
   --gold:#b8962e;--primary:#665010;--shadow-base:#000;--focus-ring:#f0c75e;--potential-marker:#f0c75e;
   --band-bg:#081a10;--band-text:#f6f1e6;--band-accent:#f0c75e;--board-separator-width:2px;
 }
+:root[data-theme="whiteboard"] {
+  color-scheme:light;
+  --bg:#f7f8fa;--panel:#fff;--panel2:#f1f2f6;--edge:#e0e2e8;
+  --chalk:#1c1c1e;--dim:#555a6a;--amber:#2a41b6;--clay:#ff9999;
+  --good:#187574;--bad:#c62828;--blue:#3451e6;--control-edge:#80838f;
+  --gold:#e0b000;--primary:#1c1c1e;--shadow-base:#1c1c1e80;--focus-ring:#4262ff;--potential-marker:#ffd02f99;
+  --band-bg:#1b2559;--band-text:#f6f1e6;--band-accent:#ffd02f;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:20px;
+}
 
 /* Component colours are derived from each theme's base colours above (UI-DESIGN-TOKENS-05, DESIGN_SYSTEM_PLAN §13). */
 :root {

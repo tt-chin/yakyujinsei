@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.20.0｜2026/12/24",
+    "lines": [
+      "- 表示設定に、白と濃紺を基調にした新しいテーマ「ホワイトボード」を追加しました。共有画像にも反映されます。"
+    ]
+  },
+  {
     "title": "2.19.0｜2026/12/23",
     "lines": [
       "- 不具合報告に、そのキャリアで選んだ内容の記録を添付できるようになりました。添付するかどうかは自分で選べ、送信前に内容を確認できます。選手名は含まれません。"

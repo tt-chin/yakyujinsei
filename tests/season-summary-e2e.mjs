@@ -11,6 +11,7 @@ import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs
 import {currentUiBaselineVersion} from './support/ui-version-comparison.mjs';
 import {projectCopy02Batch1,projectCopy02Batch2,projectCopy02Batch4E1,projectCopy02Batch4E2,projectCopy02Batch4E3} from './support/copy-02-comparison.mjs';
 import {projectRetirementStatTables} from './support/stat-layout-comparison.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='cf88d1a9d621c354d64a2de5c427cd437a8094bf',output=path.resolve(arg('output')||path.join(os.tmpdir(),'season-summary'));await mkdir(output,{recursive:true});
 const hook=`
@@ -144,7 +145,7 @@ try{
   await summary.locator('[data-season-disclosure="income"]>summary').click();assert.match(await summary.innerText(),/今季支給年俸：1,000万円/);assert.match(await summary.innerText(),/出来高：20万円/);assert.match(await summary.innerText(),/スポンサー収入：8万円/);
   await summary.locator('[data-season-disclosure="review"]>summary').click();assert.match(await summary.innerText(),pos==='P'?/投球回 120\.0/:/本塁打 20/);assert.match(await summary.innerText(),/今季の受賞/);
   const preserved=await summary.textContent();
-  if(kind==='promotion')for(const [width,height] of [[320,568],[390,844],[844,390],[1280,900]])for(const theme of ['standard','classic','night','scoreboard'])for(const font of ['medium','large']){
+  if(kind==='promotion')for(const [width,height] of [[320,568],[390,844],[844,390],[1280,900]])for(const theme of THEME_IDS)for(const font of ['medium','large']){
    await p.setViewportSize({width,height});await p.evaluate(v=>{document.documentElement.dataset.theme=v.theme;document.documentElement.dataset.fontSize=v.font;},{theme,font});await frames(p);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.equal(await summary.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await summary.locator('button').evaluate(n=>n.scrollIntoView({block:'start'}));assert.equal(await summary.locator('button').evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'detail button remains uncovered');layouts.push({pos,width,height,theme,font});
   }
   if(kind==='promotion'){await p.setViewportSize({width:390,height:844});await summary.scrollIntoViewIfNeeded();await p.screenshot({path:path.join(output,pos+'-promotion-mobile.png')});await p.setViewportSize({width:1280,height:900});await summary.scrollIntoViewIfNeeded();await p.screenshot({path:path.join(output,pos+'-promotion-desktop.png')});}

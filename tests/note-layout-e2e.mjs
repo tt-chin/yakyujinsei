@@ -19,6 +19,7 @@ import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
@@ -82,7 +83,7 @@ try{
     cases+=4;await ctx.close();}
 
   // 2. Layout matrix with fixture cards in the real #log.
-  const matrix=[...['standard','night','classic','scoreboard'].flatMap(theme=>[[390,844],[375,667],[320,568]].flatMap(([width,height])=>['medium','large'].map(fontSize=>({theme,width,height,fontSize})))),{theme:'standard',width:1280,height:800,fontSize:'medium'},{theme:'night',width:1280,height:800,fontSize:'large'},{theme:'classic',width:320,height:568,fontSize:'large',density:'compact'},{theme:'scoreboard',width:375,height:667,fontSize:'medium',density:'compact'}];
+  const matrix=[...THEME_IDS.flatMap(theme=>[[390,844],[375,667],[320,568]].flatMap(([width,height])=>['medium','large'].map(fontSize=>({theme,width,height,fontSize})))),{theme:'standard',width:1280,height:800,fontSize:'medium'},{theme:'night',width:1280,height:800,fontSize:'large'},{theme:'classic',width:320,height:568,fontSize:'large',density:'compact'},{theme:'scoreboard',width:375,height:667,fontSize:'medium',density:'compact'}];
   for(const {theme,width,height,fontSize,density='standard'} of matrix){
     const label=`${theme} ${width}x${height} ${fontSize} ${density}`,{ctx,p}=await open({width,height,theme,fontSize,density});await start(p);
     const s=await p.evaluate(async()=>{
@@ -129,11 +130,11 @@ try{
         goldBorder:parseFloat(getComputedStyle(gold).borderTopWidth),plainBorder:parseFloat(getComputedStyle(table).borderTopWidth),starHidden:tag.querySelector('[aria-hidden="true"]').textContent,labelWidth:rect(gold.querySelector('.event-important-label')).width,btnCheck};
     });
     assert.equal(s.overflow,false,label+' horizontal overflow');
-    assert.equal(s.btnCheck.radius,'10px',label+' primary button 10px radius');
+    const wantRadius=theme==='whiteboard'?'16px':'10px';/* UI-THEME-STYLE-01: whiteboard overrides --radius-lg */assert.equal(s.btnCheck.radius,wantRadius,label+' primary button '+wantRadius+' radius');
     assert.equal(s.btnCheck.border,1,label+' primary button 1px border');
     assert.ok(s.btnCheck.shadow!=='none'&&/12px/.test(s.btnCheck.shadow),label+' primary button soft floating shadow: '+s.btnCheck.shadow);
     assert.equal(s.btnCheck.disabledShadow,'none',label+' disabled primary button has no shadow');
-    assert.equal(s.btnCheck.evRadius,'10px',label+' event choice main button radius');
+    assert.equal(s.btnCheck.evRadius,wantRadius,label+' event choice main button radius');
     assert.equal(s.btnCheck.evShadow,'none',label+' event choice main button has no shadow');
     assert.equal(s.btnCheck.smallMatch,true,label+' event choice main <small> matches sibling <small> colour');
     assert.ok(s.btnCheck.evSmallContrast>=4.5,label+' event choice main <small> contrast >= 4.5: '+s.btnCheck.evSmallContrast);

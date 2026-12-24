@@ -13,6 +13,7 @@ import os from 'node:os';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
 import {revertCopy02Batch1Source,projectCopy02Batch1,revertCopy02Batch2Source,projectCopy02Batch2,revertCopy02Batch4E1Source,projectCopy02Batch4E1,revertCopy02Batch4E2Source,projectCopy02Batch4E2,revertCopy02Batch4E3Source,projectCopy02Batch4E3} from './support/copy-02-comparison.mjs';
 import {revertStatLayoutBatch2Source,projectRetirementStatTables} from './support/stat-layout-comparison.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(v=>v.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='ce5f73257fd4b0be6d3770fa943bb633baaad8c5',npb234=baselinePredatesNpbRegistration(baseline),out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-review'));await mkdir(out,{recursive:true});
 const hook=`\nwindow.__reviewDraws=[];careerRng.onDraw=value=>window.__reviewDraws.push({state:S.rngState,value});window.__phase3Pending=()=>choiceViews.get(S);window.__reviewTest={get:()=>({state:JSON.parse(JSON.stringify(S)),rng:window.__reviewDraws.slice()}),set:v=>Object.assign(S,v),season:()=>{board(2);},refresh:()=>gameView.careerReview?.render(S.done),retire:()=>endGame('規定の年齢に達し、現役生活を終えた。'),postResult:()=>card('info','季末後の結果','結果を読めます。'),results:()=>['シーズン成績','シーズン成績（シーズン途中の移籍）','シーズン終了','独立リーグ年間報酬','社会人給与'].forEach((title,i)=>{card('info',title,'既存結果の検証');[...document.querySelectorAll('#log .card')].at(-1).dataset.disclosureFixture=i;}),nextChoice:()=>choose('次の選択',[{t:'次のゲーム選択',f:()=>card('info','次の結果','結果')}]),farewell:()=>card('gold','引退の日','本拠地最終戦。最後の打席を前に観客は3分間の総立ち拍手。打席後に交代すると、全員がダッグアウトから出た。'),settle:()=>browserSave.settled()};window.__projectReview=${projectDecisionPresentation.toString()};`;
@@ -90,7 +91,7 @@ try{
   assert.ok(totalLines.every(line=>line.includes(pos==='P'?'0勝':'打率 .000')),'zero-valued results with recorded appearances remain visible');assert.doesNotMatch(totalLines.join('\n'),/マイナー／二軍/);
   assert.ok(await p.locator('.yr-block').last().locator('.card > details[open]').count()>0,'retirement leaves new result cards open');
   const unchanged=await snapshot(p);const sizes=[[320,568],[375,667],[390,844],[844,390],[1024,600],[768,1024],[1280,720],[1440,900]];
-  for(const [width,height] of sizes)for(const theme of ['standard','classic','night','scoreboard'])for(const font of ['medium','large']){
+  for(const [width,height] of sizes)for(const theme of THEME_IDS)for(const font of ['medium','large']){
    await p.setViewportSize({width,height});await p.evaluate(({theme,font})=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.fontSize=font;},{theme,font});await frames(p);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflow '+JSON.stringify({pos,width,height,theme,font}));assert.equal(await review.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true,'summary overflow');cases.push({pos,width,height,theme,font});
   }

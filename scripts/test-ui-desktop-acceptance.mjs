@@ -21,9 +21,9 @@ try{
   await p.goto('http://127.0.0.1:'+server.address().port+'/?seed=ui-acceptance-desktop');
   await p.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await p.locator('#btn-start').click();
   // Reuse the existing native long-contract / large-money matrix: five desktop
-  // widths, four themes, three font sizes; no game-state mutation or careers.
+  // widths, every theme, three font sizes; no game-state mutation or careers.
   await verifyBoardMenu(p,{width:1280,screenshot:path.join(output,'menu-1280.png')});
-  results.push({case:'existing long contract / large money / theme / font matrix',status:'PASS',combinations:60});
+  results.push({case:'existing long contract / large money / theme / font matrix',status:'PASS',combinations:5*THEME_IDS.length*3});
   for(const width of [320,390,1179,1180,1280,1876]){
     await p.setViewportSize({width,height:900});
     // matchMedia change schedules rendering on the next animation frame.

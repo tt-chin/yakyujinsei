@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import {instrumentRng} from './support/rng-instrument.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.slice(n.length+3);
 const updatesOnly=process.argv.includes('--updates-only');
 const root=fileURLToPath(new URL('../',import.meta.url)),output=arg('output')||path.join(os.tmpdir(),'yakyujinsei-information-dialog');
@@ -112,7 +113,7 @@ try{
         for(const testWidth of [320,390,768,1280]){
           await p.setViewportSize({width:testWidth,height});
           await p.evaluate(()=>document.documentElement.style.setProperty('--font-scale','2'));
-          for(const theme of ['standard','night','classic','scoreboard']){
+          for(const theme of THEME_IDS){
             await p.locator('html').evaluate((root,value)=>{root.dataset.theme=value;},theme);
             assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' at 200% text and '+testWidth+'px');
           }
