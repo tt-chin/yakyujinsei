@@ -226,10 +226,135 @@ export function projectCopy02Batch4E1(text,file){
 }
 export const revertCopy02Batch4E1Source=(file,text)=>projectCopy02Batch4E1(text,file);
 
-// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 4 E1
-// first, then batch 4, batch 2 and batch 1), for E2Es that inject it into the page; null when the baseline has all.
-export function copy02ProjectionSource(batch1,batch2,batch4=false,batch4E1=false){
-  if(!batch1&&!batch2&&!batch4&&!batch4E1)return null;
+// COPY-02 batch 4 group E2 (retirement fan board, career-retirement.js only): approved wording
+// (tasks/COPY_02_BATCH4_PROPOSAL.md §14, §15). Same contract as batch 1. Source mode maps the 14 approved rows; rendered
+// mode maps fragments without the player name or tool role, and the failed-move sentence including the country name
+// only inside that sentence (CTY is used nowhere else).
+export const COPY_02_BATCH4_E2_MARKER='ストイックすぎて怖い。朝4時から球場におるような男';
+
+export function baselineNeedsCopy02Batch4E2(ref,root){
+  try{execFileSync('git',['grep','-q','-F',COPY_02_BATCH4_E2_MARKER,ref,'--','docs/src'],{cwd:root,stdio:'ignore'});return false;}
+  catch(error){if(error.status===1)return true;throw error;}
+}
+
+export function projectCopy02Batch4E2(text,file){
+  if(typeof text!=='string')throw Error('COPY_02_STRING_REQUIRED');
+  if(file===undefined){
+    text=text.replace(/の顔だったのに、アメリカの([^<「」。]*?)ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、/g,'の顔だったのに、アメリカ合衆国の$1ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、');
+    const pairs=[
+      ["いつか子どもを球場に連れていって、「父ちゃんは","いつか子どもを球場へ連れてきて、「父ちゃんは"],
+      ["海外メディア、もう殿堂入りの得票率を予想してて草。どう見ても当確やろ。","海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。"],
+      ["野球ってこんなに面白いんだって教えてくれてありがとう","日本野球を世界へ連れていってくれてありがとう"],
+      ["プロの舞台に立っただけで、画面の前の俺らより何倍もすごいんだよ","少なくとも本当にプロの舞台に立った。画面の前の俺らより何倍もすごい"],
+      ["泥くさく食らいついてた姿、忘れないぞ","泥くさいプレーと大事な一本、忘れないぞ"],
+      ["ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、完全に高値づかみで草。","ではまるで通用せず――「誰やこいつ？」地元ファンも困惑。獲得した球団、完全に高値づかみで草。"],
+      ["優勝をもたらしたチームの顔。永久欠番待ったなし。残ってくれてありがとう","一球団一筋。永久欠番待ったなし。残ってくれてありがとう"],
+      ["代表ユニを着たら別人。永遠の国民的英雄や","代表ユニを着たこの男、永遠の国民的英雄や"],
+      ["胸の日の丸を指さしたあの場面、今でもスマホの壁紙や","胸を指したあの場面、今でもスマホの壁紙や"],
+      ["ストイックすぎて怖い。朝4時から球場におるような男","自律しすぎて怖い。朝4時の球場がホームみたいな男"],
+      ["同じ球団で15年、すべてをささげた。","15年間、一筋の球団にすべてをささげた。"],
+      ["縦縞を10年背負ってくれてありがとう。虎党はずっと忘れへんで","阪神ストライプス愛してる。ずっとついていくで"],
+      ["だけはマジで無双やった。ここ一番で出てくると盛り上がったわ","だけはマジで無双。勝負どころで出せばええねん。"],
+    ];
+    for(const [current,old] of pairs)text=text.split(current).join(old);
+    return text;
+  }
+  if(String(file).split('/').pop()!=='career-retirement.js')return text;
+  const source=[
+    ["'いつか子どもを球場に連れていって、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。'","'いつか子どもを球場へ連れてきて、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。'"],
+    ["'海外メディア、もう殿堂入りの得票率を予想してて草。どう見ても当確やろ。'","'海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。'"],
+    ["'野球ってこんなに面白いんだって教えてくれてありがとう'","'日本野球を世界へ連れていってくれてありがとう'"],
+    ["'プロの舞台に立っただけで、画面の前の俺らより何倍もすごいんだよ'","'少なくとも本当にプロの舞台に立った。画面の前の俺らより何倍もすごい'"],
+    ["'泥くさく食らいついてた姿、忘れないぞ'","'泥くさいプレーと大事な一本、忘れないぞ'"],
+    ["MLB:'アメリカ'}","MLB:'アメリカ合衆国'}"],
+    ["ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、完全に高値づかみで草。`","ではまるで通用せず――「誰やこいつ？」地元ファンも困惑。獲得した球団、完全に高値づかみで草。`"],
+    ["'優勝をもたらしたチームの顔。永久欠番待ったなし。残ってくれてありがとう'","'一球団一筋。永久欠番待ったなし。残ってくれてありがとう'"],
+    ["'代表ユニを着たら別人。永遠の国民的英雄や'","'代表ユニを着たこの男、永遠の国民的英雄や'"],
+    ["胸の日の丸を指さしたあの場面、今でもスマホの壁紙や'","胸を指したあの場面、今でもスマホの壁紙や'"],
+    ["'ストイックすぎて怖い。朝4時から球場におるような男'","'自律しすぎて怖い。朝4時の球場がホームみたいな男'"],
+    ["'同じ球団で15年、すべてをささげた。'","'15年間、一筋の球団にすべてをささげた。'"],
+    ["'縦縞を10年背負ってくれてありがとう。虎党はずっと忘れへんで'","'阪神ストライプス愛してる。ずっとついていくで'"],
+    ["`${S.toolRole}だけはマジで無双やった。ここ一番で出てくると盛り上がったわ`","`${S.toolRole}だけはマジで無双。勝負どころで出せばええねん。`"],
+  ];
+  for(const [current,old] of source){
+    if(text.split(current).length!==2)throw Error('COPY_02_SOURCE_PAIR_NOT_ONCE '+file+': '+current.slice(0,20));
+    text=text.replace(current,()=>old);
+  }
+  return text;
+}
+export const revertCopy02Batch4E2Source=(file,text)=>projectCopy02Batch4E2(text,file);
+
+// COPY-02 batch 4 group E3 (retirement tables, career review, share image, trait cards): approved wording
+// (tasks/COPY_02_BATCH4_PROPOSAL.md §17, §18). Same contract as batch 1. Rendered mode maps the counted labels by pattern
+// and only inside the profile or share-title text around them (the wife's children count keeps its wording).
+export const COPY_02_BATCH4_E3_MARKER='海外での最初の記録';
+
+export function baselineNeedsCopy02Batch4E3(ref,root){
+  try{execFileSync('git',['grep','-q','-F',COPY_02_BATCH4_E3_MARKER,ref,'--','docs/src'],{cwd:root,stdio:'ignore'});return false;}
+  catch(error){if(error.status===1)return true;throw error;}
+}
+
+export function projectCopy02Batch4E3(text,file){
+  if(typeof text!=='string')throw Error('COPY_02_STRING_REQUIRED');
+  if(file===undefined){
+    text=text.replace(/｜前妻 [^<｜]*/g,part=>part.replace(/（子ども(\d+)人）/g,'（$1）'))
+      .replace(/｜子ども：計(\d+)人/g,'｜子ども合計 $1 人')
+      .replace(/｜浮気・不倫 (\d+)回（発覚(\d+)回）/g,'｜不倫 $1($2)')
+      .replace(/大会｜重傷：(\d+)回/g,'大会｜キャリア通算の大故障：$1回')
+      .replace(/通算タイトル（(\d+)件）/g,'通算タイトル（$1 件）');
+    const pairs=[
+      ["（プロでの出場記録なし）","（プロレベルの試合実績なし）"],
+      ["（受賞歴なし）","（彼のキャリアでは賞を受賞していません）"],
+      ["重傷（通算）","大きな故障（通算）"],
+      ["海外での最初の記録","海外での記録"],
+      ["各リーグの評価、年度別成績、引退時の出来事は、下の「内容と結果」を開くと確認できます。共有と新しい野球人生の開始は、記録の最後から行えます。","各リーグの評価・年度別成績・物語は下の「内容と結果」を開いて確認できます。共有と新しい人生の操作は記録の後にあります。"],
+      ["25歳未満で安全選択に累計15回成功。浮気・不倫の発覚がなく、夜食などの誘惑に負けた回数も5回未満。","25歳未満で安全選択に累計15回成功し、私生活の条件を達成。"],
+      ["「自律の鬼」を取得しておらず、浮気・不倫とその発覚が合わせて1回以上。夜食などの誘惑に負けた回数も含めて合計4回以上。","私生活と間食の累計が取得条件に到達。"],
+      ["トレーニング以外のイベントで勝負選択に累計11回失敗、または「クズ男」を取得済み。","対人イベントの失敗または私生活の悪評により取得。"],
+      ["記念称号のため、能力への追加効果はありません。","能力への追加効果はない記念称号です。"],
+      ["「非売品」として扱われ、球団はトレードに応じません。","球団がトレードを拒否する、非売品の扱いになります。"],
+      ["得意分野での出場機会が増えます。","得意分野での出場機会を追加する起用補正があります。"],
+    ];
+    for(const [current,old] of pairs)text=text.split(current).join(old);
+    return text;
+  }
+  const source={
+    'career-retirement.js':[
+      ["（プロでの出場記録なし）","（プロレベルの試合実績なし）"],
+      ["（受賞歴なし）","（彼のキャリアでは賞を受賞していません）"],
+      ["（子ども${Number(e?.kids)||0}人）","（${Number(e?.kids)||0}）"],
+      ["子ども：計${totKids}人","子ども合計 ${totKids} 人"],
+      ["｜浮気・不倫 ${lv.affairs}回（発覚${lv.caught}回）","｜不倫 ${lv.affairs}(${lv.caught})"],
+      ["重傷：","キャリア通算の大故障："],
+    ],
+    'career-review.js':[
+      ["海外での最初の記録","海外での記録"],
+      ["各リーグの評価、年度別成績、引退時の出来事は、下の「内容と結果」を開くと確認できます。共有と新しい野球人生の開始は、記録の最後から行えます。","各リーグの評価・年度別成績・物語は下の「内容と結果」を開いて確認できます。共有と新しい人生の操作は記録の後にあります。"],
+    ],
+    'trait-result-card.js':[
+      ["25歳未満で安全選択に累計15回成功。浮気・不倫の発覚がなく、夜食などの誘惑に負けた回数も5回未満。","25歳未満で安全選択に累計15回成功し、私生活の条件を達成。"],
+      ["「自律の鬼」を取得しておらず、浮気・不倫とその発覚が合わせて1回以上。夜食などの誘惑に負けた回数も含めて合計4回以上。","私生活と間食の累計が取得条件に到達。"],
+      ["トレーニング以外のイベントで勝負選択に累計11回失敗、または「クズ男」を取得済み。","対人イベントの失敗または私生活の悪評により取得。"],
+      ["記念称号のため、能力への追加効果はありません。","能力への追加効果はない記念称号です。"],
+      ["「非売品」として扱われ、球団はトレードに応じません。","球団がトレードを拒否する、非売品の扱いになります。"],
+      ["得意分野での出場機会が増えます。","得意分野での出場機会を追加する起用補正があります。"],
+    ],
+    'share-image.js':[
+      ["'件）'","' 件）'"],
+    ],
+  }[String(file).split('/').pop()];
+  for(const [current,old] of source||[]){
+    if(text.split(current).length!==2)throw Error('COPY_02_SOURCE_PAIR_NOT_ONCE '+file+': '+current.slice(0,20));
+    text=text.replace(current,()=>old);
+  }
+  return text;
+}
+export const revertCopy02Batch4E3Source=(file,text)=>projectCopy02Batch4E3(text,file);
+
+// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 4 E3
+// first, then batch 4 E2, batch 4 E1, batch 4, batch 2 and batch 1), for E2Es that inject it into the page; null when the baseline has all.
+export function copy02ProjectionSource(batch1,batch2,batch4=false,batch4E1=false,batch4E2=false,batch4E3=false){
+  if(!batch1&&!batch2&&!batch4&&!batch4E1&&!batch4E2&&!batch4E3)return null;
   const fn=(on,f)=>on?f.toString():'t=>t';
-  return '(text=>('+fn(batch1,projectCopy02Batch1)+')(('+fn(batch2,projectCopy02Batch2)+')(('+fn(batch4,projectCopy02Batch4)+')(('+fn(batch4E1,projectCopy02Batch4E1)+')(text)))))';
+  return '(text=>('+fn(batch1,projectCopy02Batch1)+')(('+fn(batch2,projectCopy02Batch2)+')(('+fn(batch4,projectCopy02Batch4)+')(('+fn(batch4E1,projectCopy02Batch4E1)+')(('+fn(batch4E2,projectCopy02Batch4E2)+')(('+fn(batch4E3,projectCopy02Batch4E3)+')(text)))))))';
 }

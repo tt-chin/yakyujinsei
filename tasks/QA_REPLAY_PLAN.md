@@ -395,7 +395,7 @@
     - `invalid`：「操作記録に不備があるため、添付できません。」
     - 超過上限：「操作記録が長すぎるため、添付できません。」
   - 沒有生涯或 0 步時整區不顯示。
-  - 「新しい報告を書く」與重新開啟時依新的 context 更新；「新しい報告を書く」回到不勾選。從錯誤提示（2b）開啟時也一樣不預先勾選。
+  - 「新しい報告を書く」與重新開啟時依新的 context 更新；新報告、附帶文字變更或從錯誤提示（2b）開啟可編輯表單時，取消勾選並收合確認區。同一內容的可編輯草稿由選單重開時可保留勾選；送出中／已送出／結果不明時仍凍結原內容。
 - **送出**：勾選時才加入表單欄位 `choices`；去重簽章也加入該值。送出中與結果不明時，核取方塊與其他欄位一起鎖定。
 - **Worker 驗證**：白名單加 `choices`（可省略）。長度 16 KiB 以下、可解析為 JSON、鍵完全一致（含 `start.name` 就拒絕）、`from.kind` 為 `START`、`start.seed` 等於表單的 `seed`、版本格式、每一步符合步驟規則。通過後重新組成固定鍵序的字串再保存。步驟規則在 Worker 內重寫一份，以單元測試確認與 `CHOICE_STEP` 相同。
 - **去重**：`payloadHash` 第 6 個元素沒有附帶時仍為 `[]`，有附帶時為 `[choices]`；沒有附帶的報告雜湊值與現行相同。
@@ -411,7 +411,7 @@
 3. 正式環境同樣先套用並確認，才併入 main。
 4. 現行 Worker 的 `INSERT` 明列欄位，所以先加欄位不影響現行版本；需要退版時也不必移除欄位。
 
-前提：Preview D1 的設定、實際保存與通知仍是 BACKLOG 未確認項目，須先完成，否則 2c 只能做本機驗證。
+2026-12-24 使用者回報 Preview 與 Production D1 均已新增欄位。2.19.0 的實際保存與通知待 Preview 驗證。正式環境使用 GitHub Pages＋獨立 Worker，發布時須另部署 Worker（見 [運用手順](../ops/bug-reports/README.md)）。
 
 **12-4. 限制**
 
@@ -454,4 +454,6 @@
 - 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；`bug-report-e2e` 173 項（含 1280／390／320px、320px 特大字級）、`error-capture-e2e` 47 項、`qa-replay-e2e`（audit）4 案例 PASS。
 - reviewer：無 critical／high；medium 1（焦點循環）、low 3（重播中止、秒數預算、文件狀態）皆已修正。
 - GitHub 手動 Full [#448](https://github.com/tt-chin/yakyujinsei/actions/runs/51347506972)（`1803a67`）：186／187，`dialog-back-e2e` FAIL（`Execution context was destroyed`）。原因是測試的競態：`evaluate` 內呼叫 `history.back()` 離開頁面，跳轉可能早於回覆；測試檔與 dev 相同，在不含 2c 的程式上延後回覆可重現。已改為回覆後才返回，須以新 commit 重跑 Full。
-- **未完成**：Preview／正式 D1 套用 `002`（併入 dev／main 之前，12-3）；PR 審查；GitHub 手動 Full 由使用者決定；dev Preview 以測試報告確認實際保存與通知信。
+- GitHub 手動 Full [#449](https://github.com/tt-chin/yakyujinsei/actions/runs/51354539159)（`a03b8839453fd98b00a5c49a00a8dec048f76ed3`）：186／187，`display-preferences-e2e` 等待字級選項逾時，原因未查明。同一 commit 的 [#450](https://github.com/tt-chin/yakyujinsei/actions/runs/51381447506)：187／187 PASS，本機設定畫面重跑20次未重現（依 PR #209 原驗證紀錄）。
+- 2026-12-24 審查修正：整合 dev `f0b1907`（#208、#210 已合併，2.18.2），保留兩版歷史與現行規格；版本 2.19.0。附帶文字變更或錯誤提示重開可編輯表單時取消勾選、收合確認區，保留相同文字由選單重開的草稿狀態與結果不明的重送。相關 E2E 新增覆蓋；修正後以實際表單模組與模擬 DOM（背景鎖定與 HTTP 回應為替身）確認初始不勾選、同內容保留、變更／錯誤提示取消、未知結果原鍵原內容重送、新草稿及不再同意時不附帶，均 PASS。JS 語法及版本歷史生成確認通過。本機 Chromium 執行檔不存在，完整瀏覽器 E2E 與 Quick 尚未執行。不改遊戲狀態／RNG。兩套 D1 已套用 002（使用者回報）。
+- **未完成**：整合後相關 E2E、Quick 與 GitHub 手動 Full（#450 不是最終 SHA）；PR 審查、dev Preview 實際保存與通知信；正式發布時更新獨立 Worker。

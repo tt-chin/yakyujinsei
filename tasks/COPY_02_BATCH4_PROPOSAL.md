@@ -421,7 +421,7 @@ E1 的範圍是 §10.2 的 68 筆，加上依 §10.7-2 列入的 `:87`、`:100`�
 E2 的範圍是 §10.2 的 45 筆：`career-retirement.js:67`～`:70` 的 FAN[0]～[3]，以及 `:255`～`:284` 的條件句與卡片標題。`:71`（FAN[4]）與 `:274`（「残当」）依 §10.3 不列入。14 筆改寫、31 筆維持，全 45 筆見 §15。
 
 - 基準：dev `c131de42ecb4ce054988460ec4d0134153b27047`（2.17.1，E1 併入後）。E1 只改同檔的行內字串，E2 範圍的行號與 §10 相同。以 `tools/copy-inventory/scan.mjs` 在乾淨 checkout 重掃，全體 3,479 筆；E2 範圍內 DISPLAY 50 筆，扣除 §10.3 的 5 筆為 45 筆，與 §10.2 一致。`:265`（WBC優勝）另有 2 筆 JUDGMENT：`includes('WBC優勝')` 比對的是 `S.honors`，掃描因留言本文含同一子字串而標為 JUDGMENT，留言本文本身沒有被比對。本文維持，不列入。
-- 方針：ファン掲示板是匿名討論串，依 AGENTS §4 使用日本網路用語（草、ガチ、TL、お通夜等維持）。每句視為不同網友的發言，關西腔（やろ、ええねん、なんよ）與標準語混用維持（待決 2）。只改以下幾類：直譯腔、句意不通、與觸發條件不符、引退後仍用現在式的起用建議。
+- 方針：ファン掲示板是匿名討論串，依 AGENTS §4 使用日本網路用語（草、ガチ、TL、お通夜等維持）。每句視為不同網友的發言，關西腔（やろ、ええねん、なんよ）與標準語混用維持（§14.2 第 2 項已核准）。只改以下幾類：直譯腔、句意不通、與觸發條件不符、引退後仍用現在式的起用建議。
 - 截圖：在 dev `c131de4` 的實際遊戲頁面開始一局，以正式 CSS 在 `#log` 插入 `card info` 卡片（便條紙樣式），寬度 320px 與 390px，標準字級；停用動畫、隱藏浮動「↓」。卡片內容是為了一次呈現多筆改寫而組合的範例，不是經實際流程到達的畫面。實際的一張卡是從同一評價階級抽 3 句，再加上符合條件的句子；A 卡（FAN[0]＋海外失敗、`franchise`、`mrteam`、`goldcloth`）與 B 卡（FAN[3]＋`onetool`、`disc`、`intlace`、`taiwan`）的組合不一定能在同一生涯出現。選手名「山田」、`toolRole`「代打」為範例值。8 張逐張檢視，無截斷或重疊；卡片的 `scrollWidth` 等於 `clientWidth`，文件寬度等於視窗寬度（無橫向溢出），console 錯誤 0。
 - 大字級在實作時以實際觸發的卡片驗收（同 E1 §10.7-6）。
 
@@ -441,7 +441,7 @@ E2 的範圍是 §10.2 的 45 筆：`career-retirement.js:67`～`:70` 的 FAN[0]
 | `:258` 海外移籍失敗 | …まるで通用せず――「誰やこいつ？」地元ファンも困惑。獲得した球団、… | …まるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、… | 破折號加敘述腔，與留言口吻不合；「地元」指出身地，此處應為「現地」 |
 | `:268` `franchise` | 一球団一筋。永久欠番待ったなし。… | 優勝をもたらしたチームの顔。永久欠番待ったなし。… | 條件是同一球團 7 年以上且在該球團優勝（`career-movement.js:352`），不保證「一球団一筋」 |
 | `:270` `intlace` | 代表ユニを着たこの男、… | 代表ユニを着たら別人。… | 直譯腔；改為點出「国際大会の鬼」的句子 |
-| `:271` `taiwan` | 胸を指したあの場面 | 胸の日の丸を指さしたあの場面 | 「胸を指した」語意不明；特性名為「侍ジャパンの魂」。現行版本未證明可自然取得（[特性顯示統一受入](../docs/reviews/TRAIT_DISPLAY_UNIFICATION_ACCEPTANCE.md)），本句可能無法到達（待決 3） |
+| `:271` `taiwan` | 胸を指したあの場面 | 胸の日の丸を指さしたあの場面 | 「胸を指した」語意不明；特性名為「侍ジャパンの魂」。現行版本未證明可自然取得（[特性顯示統一受入](../docs/reviews/TRAIT_DISPLAY_UNIFICATION_ACCEPTANCE.md)），本句可能無法到達（§14.2 第 3 項已核准） |
 | `:272` `disc` | 自律しすぎて怖い。朝4時の球場がホームみたいな男 | ストイックすぎて怖い。朝4時から球場におるような男 | 日文「自律」意為自主，不是「嚴以律己」；「ホーム」易與主場混淆。核准特性名「自律の鬼」不改 |
 | `:275` `mrteam` | 15年間、一筋の球団にすべてをささげた。 | 同じ球団で15年、すべてをささげた。 | 「一筋の球団」不成詞（條件為同一球團 15 年，`career-movement.js:356`） |
 | `:279` `goldcloth` | 阪神ストライプス愛してる。ずっとついていくで | 縦縞を10年背負ってくれてありがとう。虎党はずっと忘れへんで | 對引退選手說「ずっとついていくで」不合。條件為阪神ストライプス一軍 10 年；「縦縞」「虎党」與同特性的解放卡片（`career-traits.js:29`）一致 |
@@ -456,10 +456,14 @@ E2 的範圍是 §10.2 的 45 筆：`career-retirement.js:67`～`:70` 的 FAN[0]
 
 ### 14.2 待決事項
 
-1. §14 的 14 筆改寫是否採用（可逐筆指定維持或另改）。
-2. 關西腔與標準語混用是否維持。建議維持，視為不同網友的發言。
-3. `:271`（`taiwan`）目前可能無法到達，是否仍改寫。建議改寫：只改字串，日後恢復取得路徑時可直接使用。
-4. 實作：比照 E1 另開分支，屬 R2／PATCH，版本依合併順序採番。驗證為相關單元測試、歷史比對入口與 Quick；畫面以實際觸發的引退卡片驗收 320／390px 與大字級。
+**已全部核准**（code owner，[PR #205 留言](https://github.com/tt-chin/yakyujinsei/pull/205#issuecomment-7890217009)，2026-12-21 JST）：
+
+1. §14 的 14 筆改寫全部採用；其餘 31 筆維持，FAN[0]～[3] 句數與順序不變。
+2. 關西腔與標準語混用維持，視為不同網友的發言。
+3. `:271`（`taiwan`）目前可能無法到達，仍一併改寫為「胸の日の丸を指さしたあの場面」；只改字串，不改取得條件或其他邏輯。
+4. 實作：同意比照 E1 另開分支，屬 R2／PATCH，版本依合併順序採番。驗證為相關單元測試、歷史比對入口與 Quick；畫面以實際觸發的引退卡片驗收 320／390px 與大字級。
+
+PR #205 已併入 dev（`8a46331`），E2 待實作。
 
 ## 15. E2 全 45 筆
 
@@ -512,3 +516,178 @@ E2 的範圍是 §10.2 的 45 筆：`career-retirement.js:67`～`:70` 的 FAN[0]
 | 43 | `:282` | `clutch` | 大舞台の鬼。勝負どころほど任せたくなる男 | （維持） |  |
 | 44 | `:283` | `結婚・子ども2人以上` | 引退後は家族孝行してくれ。子どもたちもずっと待ってたぞ | （維持） |  |
 | 45 | `:284` | カード標題 | ファン掲示板・引退スレ | （維持） |  |
+
+## 16. E2 實作記錄（2026-12-21，`fix/copy-02-batch4-e2`，2.18.1）
+
+- **決定**：code owner 已核准 §14.2 全部四項（2026-12-21 JST，[PR #205 留言](https://github.com/tt-chin/yakyujinsei/pull/205#issuecomment-7890217009)）：14 筆改寫全數採用、關西腔與標準語混用維持、`:271`（`taiwan`）一併改寫，依 R2／PATCH 另開分支實作並完成 320／390px 與大字級驗收。
+- **實作**：基準 dev `da00da1`（2.18.0）。`career-retirement.js` 依 §15 改寫 14 筆（逐筆 exactly-once 套用）。FAN[0]～[3] 仍為 6／5／4／4 句、順序不變；條件、`push` 順序與 `R()` 抽選不變。升 2.18.1（PATCH）：`config.js`、CHANGELOG、RELEASE_NOTES、`release-notes.js`（產生）、CURRENT_SPEC（標頭、2.18.1 節）。
+- **歷史比對**：`tests/support/copy-02-comparison.mjs` 新增 E2（標記「ストイックすぎて怖い。朝4時から球場におるような男」、`baselineNeedsCopy02Batch4E2`、`projectCopy02Batch4E2`、`revertCopy02Batch4E2Source`；`copy02ProjectionSource` 第 5 參數，最先套用）。原始碼模式為 §15 的 14 列；畫面模式為不含選手名與 `toolRole` 的片段，國名「アメリカ」只在海外移籍失敗句內還原。接入的測試（都在未接入時 FAIL）：`ui-redesign-review-e2e`（原始碼凍結與 DOM）、`game-view-dom-e2e`（`jp3-outfielder-01` 的自然生涯在 2058 年引退時抽到 `franchise`、`intlace` 句）。`season-summary-e2e`、`display-preferences-e2e` 等其他接過 COPY-02 對照的測試未到達改寫句，未接入。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `tests/*.test.mjs` 115 支 PASS；Quick（升 2.18.1 後）152 PASS／0 FAIL／0 SKIP／0 BLOCKED。
+  - 會畫出引退卡片或比對文案的 Full 專用入口 19 個個別執行 PASS（`contract-salary-e2e` 以 `--compare=origin/main`、`display-preferences-e2e` 以 `--baseline=origin/main`）；其中只有 `game-view-dom-e2e` 在接入前 FAIL。
+  - 畫面：在實際遊戲頁面以正式 `endGame` 觸發ファン掲示板卡片，320px＋特大字級與 390px＋標準字級。特性句 7 筆（`franchise`、`intlace`、`taiwan`、`disc`、`mrteam`、`goldcloth`、`onetool`）由設定特性旗標後的實際卡片呈現；FAN[0]、FAN[3] 與海外移籍失敗句需要生涯成績，改以驗收用伺服器在送出的 `career-retirement.js` 上強制評價階級、列出該階級全部句子並觸發海外句（repo 檔案不變）。8 張卡片無截斷、橫向溢出（卡片 `scrollWidth` 等於 `clientWidth`，文件寬度等於視窗寬度），console 錯誤 0；底部被既有浮動「↓」按鈕部分覆蓋。
+  - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式 `disc` 列（`ui-redesign-review-e2e`「core unchanged」）、刪除畫面模式 `franchise` 片段（`game-view-dom-e2e`）。
+- **reviewer**：無 critical／high／medium；low 2 項：`ui-redesign-review-e2e` 失敗訊息補上 E2（已修正）、BACKLOG 與本記錄（本次一併更新）。
+- **PR**：[PR #208](https://github.com/tt-chin/yakyujinsei/pull/208)（→dev）。GitHub 手動 Full [Tests #446](https://github.com/tt-chin/yakyujinsei/actions/runs/51333680621)（2026-12-23，受測 SHA `56c575b37b65703908ba1131b7cca1df587b8fcb`）：**PASS 187/187**，8 個 batch 與 aggregate 均成功，`issues: []`。其後合入 dev 的 PR #207 文件更新並記錄本結果，差異僅 Markdown，產品與測試內容不變，依 R0 不重跑 Full。
+- **合併**：PR #208 已於 2026-12-24 併入 dev（`78ed25f`）；待 dev Preview 確認。
+
+## 17. E3（表・回顧・共有画像・特性卡）改寫前後對照（2026-12-23）
+
+**狀態：使用者已核准 13 筆改寫與 JUDGMENT 1 筆（2026-12-23，對話中）；已實作，見 §19。** E3 的範圍是 §10.2 的小群，現為 99 筆：13 筆改寫、86 筆維持，全部見 §18。
+
+- 基準：`fix/copy-02-batch4-e2` `56c575b37b65703908ba1131b7cca1df587b8fcb`（2.18.1，PR #208，未併入 dev）。以 `tools/copy-inventory/scan.mjs` 重掃，全體 3,485 筆；扣除 §10.3 的不列入項目後為 99 筆。§10.2 為 98 筆，多出的 1 筆是 `share-image.js:257` 的「歳」：2.10.0 把副標題拆成多段字串，內容沒有新增。
+- 另列 1 筆 JUDGMENT：`trait-result-card.js:30`（§10.4 已指出）。
+- 方針：標題、欄名、聯盟稱呼、`HOF_CFG` 維持。只改直譯腔、看不出意義的標示，以及與實際規則不符的說明。
+- 截圖：以基準版本的實際頁面，由測試 hook 設定狀態後呼叫正式的 `endGame()` 與 `traitCard()` 產生卡片，再把卡片複製到同一容器拍攝；320／390px、標準字級、停用動畫。修改後的版本由本機伺服器在送出檔案時置換文字，repo 的程式未改。狀態為範例值，組合不一定會在同一生涯出現；`mrteam`、`onetool`、頑張り屋的卡片本文是縮短的範例，只有其後的補充說明是正式文字。16 張逐張檢視，無截斷或重疊，卡片與文件皆無橫向溢出，console 錯誤 0。共有画像（`share-image.js:339`）未拍。
+
+| 卡 | 390px 修改前 | 390px 修改後 | 320px 修改前 | 320px 修改後 |
+|---|---|---|---|---|
+| 特性卡 A（自律の鬼・ミスター・一芸特化・頑張り屋） | [前](copy-02-batch4-e3/trait-a-before-390.png) | [後](copy-02-batch4-e3/trait-a-after-390.png) | [前](copy-02-batch4-e3/trait-a-before-320.png) | [後](copy-02-batch4-e3/trait-a-after-320.png) |
+| 特性卡 B（私生活多忙・チームの癌） | [前](copy-02-batch4-e3/trait-b-before-390.png) | [後](copy-02-batch4-e3/trait-b-after-390.png) | [前](copy-02-batch4-e3/trait-b-before-320.png) | [後](copy-02-batch4-e3/trait-b-after-320.png) |
+| 引退の表・プロフィール | [前](copy-02-batch4-e3/profile-before-390.png) | [後](copy-02-batch4-e3/profile-after-390.png) | [前](copy-02-batch4-e3/profile-before-320.png) | [後](copy-02-batch4-e3/profile-after-320.png) |
+| 野球人生の振り返り | [前](copy-02-batch4-e3/review-before-390.png) | [後](copy-02-batch4-e3/review-after-390.png) | [前](copy-02-batch4-e3/review-before-320.png) | [後](copy-02-batch4-e3/review-after-320.png) |
+
+JUDGMENT 1 筆：
+
+| 位置 | 修改前 | 修改後 | 理由 |
+|---|---|---|---|
+| `trait-result-card.js:30` | 能力への追加効果はない記念称号です。 | 記念称号のため、能力への追加効果はありません。 | 語序。同行的 regex `/(追加効果\|記念称号)/` 比對的是加上本句之前的本文，且兩個關鍵字都保留 |
+
+### 17.1 實作時須同步的耦合（讀碼，實作前再確認）
+
+- **規則依據**：`event-policy.js:50`～`:67`。「夜食などの誘惑に負けた回数」是帶 `snackRisk` 標記的 3 個事件（#25、#36、#75）以勝負或通常選擇失敗的次數；安全選擇失敗不計。「浮気・不倫」次數 `affairs` 在交往中與結婚後都會增加（`player-romance.js:50`、`:93`），發覺次數 `caught` 只在其後增加。
+- **RNG・狀態**：只改字串。條件、順序、`R()` 抽選與 `S` 不變。`trait-result-card.js` 的卡片出現在整個遊戲中，年度履歷（年初存檔）會保存當時顯示的文字；舊存檔的過去年度仍顯示舊文（同 A 群）。
+- **測試**：改寫前的字串在 `tests/`、`scripts/`、`CURRENT_SPEC.md` 沒有逐字比對（2026-12-23 逐筆 grep；只有「件）」命中，都不是這個標題）。固定 seed 的歷史比對會到達プロフィール與特性卡，須在 `tests/support/copy-02-comparison.mjs` 加入 E3 的新舊對照；`share-image-intl-e2e` 以「通算タイトル（」定位，本提案不改該片段。共有画像的 PNG／文字比對入口是否到達「件）」，實作時實測。
+- **維持的理由**：「今季の転機」（`career-review.js:54`）在 `season-summary.js:107`（E 群範圍外）有相同標題，只改一處會不一致。
+
+### 17.2 待決事項
+
+1. §18 的 13 筆與 JUDGMENT 1 筆是否採用（可逐筆指定維持或另改）。
+2. 特性卡（`:24`）是否寫出確切次數。建議寫出：同一張表的其他特性已寫「累計10回」等次數，且只在解放後顯示。
+3. 「重傷」是否取代「キャリア通算の大故障」。建議採用：計數來源就是「重傷」卡片（`player-injury.js:93`）。
+4. 實作：PR #208 併入 dev 後另開分支，屬 R2／PATCH，版本依合併順序採番。驗證比照 E1／E2，並加驗共有画像與特大字級。
+
+## 18. E3 全 99 筆
+
+依基準 `56c575b` 的盤點列序，HTML 標籤省略、`<br>` 以「 / 」表示。「（維持）」表示不改。
+
+| # | 位置 | 修改前 | 修改後 | 理由 |
+|---|---|---|---|---|
+| 1 | `career-retirement.js:185` | 年年齢チーム成績${amaRows} | （維持） |  |
+| 2 | `career-retirement.js:192` | （プロレベルの試合実績なし） | （プロでの出場記録なし） | 「試合実績」為直譯 |
+| 3 | `career-retirement.js:196` | （彼のキャリアでは賞を受賞していません） | （受賞歴なし） | 「彼の」為直譯腔；與同畫面其他空值的寫法一致 |
+| 4 | `career-retirement.js:229` | タイトル・国際大会成績 | （維持） |  |
+| 5 | `career-retirement.js:247` | 妻 ${lv.partner}（子ども${lv.kids}人） | （維持） |  |
+| 6 | `career-retirement.js:247` | 交際中 ${lv.partner}（${lv.dyrs\|\|0}年） | （維持） |  |
+| 7 | `career-retirement.js:247` | 離婚 | （維持） |  |
+| 8 | `career-retirement.js:247` | 独身 | （維持） |  |
+| 9 | `career-retirement.js:248` | ｜前妻 ${exes.map(e=>`${e?.name\|\|''}（${Number(e?.kids)\|\|0}）`).join('、')} | ｜前妻 ${exes.map(e=>`${e?.name\|\|''}（子ども${Number(e?.kids)\|\|0}人）`).join('、')} | 括號內只有數字，看不出是子女數；與「妻」的寫法一致 |
+| 10 | `career-retirement.js:250` | キャリアプロフィール | （維持） |  |
+| 11 | `career-retirement.js:250` | 特性：${tr.join(' ')\|\|'（なし）'} / 家族：${cur}${exStr}｜子ども合計 ${totKids} 人${lv.affairs?`｜不倫 ${lv.affairs}(${lv.caught})`:''} / 日本代表出場：${S.intlCount}大会｜キャリア通算の大故障：${S.bigInj}回${S.pos==='P'?`｜トミー・ジョン手術：${S.tjCount}回`:''}${incomeSummary(S).map(row=>`${row.label}${fmtMoney(row.amount)}`).join('')} | 特性：${tr.join(' ')\|\|'（なし）'} / 家族：${cur}${exStr}｜子ども：計${totKids}人${lv.affairs?`｜浮気・不倫 ${lv.affairs}回（発覚${lv.caught}回）`:''} / 日本代表出場：${S.intlCount}大会｜重傷：${S.bigInj}回${S.pos==='P'?`｜トミー・ジョン手術：${S.tjCount}回`:''}${incomeSummary(S).map(row=>`${row.label}${fmtMoney(row.amount)}`).join('')} | 「不倫 3(1)」看不出意義，且次數含交往中的劈腿；「大故障」改用卡片名「重傷」；空格與「合計」整理 |
+| 12 | `career-retirement.js:250` | （なし） | （維持） |  |
+| 13 | `career-retirement.js:250` | ｜不倫 ${lv.affairs}(${lv.caught}) | ｜浮気・不倫 ${lv.affairs}回（発覚${lv.caught}回） | 「不倫 3(1)」看不出意義，且次數含交往中的劈腿；「大故障」改用卡片名「重傷」；空格與「合計」整理 |
+| 14 | `career-retirement.js:250` | ｜トミー・ジョン手術：${S.tjCount}回 | （維持） |  |
+| 15 | `career-retirement.js:287` | この野球人生を共有 📸 キャリア画像を作成 🔗 リプレイURLを共有 | （維持） |  |
+| 16 | `career-retirement.js:297` | ⏳ キャリア画像を作成中… | （維持） |  |
+| 17 | `career-retirement.js:298` | ✅ キャリア画像を作成しました | （維持） |  |
+| 18 | `career-retirement.js:299` | ⚠️ もう一度作成する | （維持） |  |
+| 19 | `career-retirement.js:314` | ⚾ 新しい野球人生を始める（新規シード） | （維持） |  |
+| 20 | `career-retirement.js:315` | 同じシードでやり直す | （維持） |  |
+| 21 | `career-review.js:11` | 未定 | （維持） |  |
+| 22 | `career-review.js:13` | 所属の変化：${previous.tm} → ${current.tm} | （維持） |  |
+| 23 | `career-review.js:13` | 故障・休養の記録あり | （維持） |  |
+| 24 | `career-review.js:13` | キャリアハイ | （維持） |  |
+| 25 | `career-review.js:13` | 故障・休養後のシーズン | （維持） |  |
+| 26 | `career-review.js:14` | 成績記録なし | （維持） |  |
+| 27 | `career-review.js:15` | 野球人生の始まり | （維持） |  |
+| 28 | `career-review.js:15` | プロでの最初の記録 | （維持） |  |
+| 29 | `career-review.js:16` | 海外での記録 | 海外での最初の記録 | 程式以`find`取第一筆，不是全部海外紀錄 |
+| 30 | `career-review.js:17` | キャリアハイ | （維持） |  |
+| 31 | `career-review.js:17` | 故障・休養後のシーズン | （維持） |  |
+| 32 | `career-review.js:17` | 最後の記録 | （維持） |  |
+| 33 | `career-review.js:20` | リーグ記録なし | （維持） |  |
+| 34 | `career-review.js:20` | アマチュア | （維持） |  |
+| 35 | `career-review.js:21` | 選手 | （維持） |  |
+| 36 | `career-review.js:21` | 所属記録なし | （維持） |  |
+| 37 | `career-review.js:21` | 今季の成績記録なし | （維持） |  |
+| 38 | `career-review.js:36` | 野球人生の振り返り | （維持） |  |
+| 39 | `career-review.js:36` | シーズンの振り返り | （維持） |  |
+| 40 | `career-review.js:37` | ${model.year}年｜${retired?'引退':'シーズン終了'} | （維持） |  |
+| 41 | `career-review.js:37` | 引退 | （維持） |  |
+| 42 | `career-review.js:37` | の野球人生 | （維持） |  |
+| 43 | `career-review.js:37` | 今季の振り返り | （維持） |  |
+| 44 | `career-review.js:39` | 最長在籍球団： | （維持） |  |
+| 45 | `career-review.js:44` | 主な通算成績 | （維持） |  |
+| 46 | `career-review.js:44` | 通算成績の記録なし | （維持） |  |
+| 47 | `career-review.js:45` | 代表的な受賞記録 | （維持） |  |
+| 48 | `career-review.js:45` | 受賞記録なし | （維持） |  |
+| 49 | `career-review.js:46` | 生涯の主な記録 | （維持） |  |
+| 50 | `career-review.js:47` | ${item.year}年｜${item.label}｜${item.team}｜${item.line} | （維持） |  |
+| 51 | `career-review.js:48` | 各リーグの評価・年度別成績・物語は下の「内容と結果」を開いて確認できます。共有と新しい人生の操作は記録の後にあります。 | 各リーグの評価、年度別成績、引退時の出来事は、下の「内容と結果」を開くと確認できます。共有と新しい野球人生の開始は、記録の最後から行えます。 | 「物語」「人生の操作」為直譯 |
+| 52 | `career-review.js:52` | 当年年俸 | （維持） |  |
+| 53 | `career-review.js:52` | 翌年年俸 | （維持） |  |
+| 54 | `career-review.js:53` | 今季の受賞 | （維持） |  |
+| 55 | `career-review.js:53` | 受賞記録なし | （維持） |  |
+| 56 | `career-review.js:54` | 今季の転機 | （維持） |  |
+| 57 | `career-review.js:55` | 各カードの「内容と結果」を開くと、成績・出来事・収入の詳細を確認できます。 | （維持） |  |
+| 58 | `career-review.js:60` | 9回裏、最後の登板を終えると | （維持） |  |
+| 59 | `career-review.js:60` | 最後の登板を前に観客は3分間の総立ち拍手。 | （維持） |  |
+| 60 | `career-review.js:60` | マウンドを降りると、全員が | （維持） |  |
+| 61 | `share-image.js:250` | 投手 | （維持） |  |
+| 62 | `share-image.js:250` | 捕手 | （維持） |  |
+| 63 | `share-image.js:250` | 内野手 | （維持） |  |
+| 64 | `share-image.js:250` | 外野手 | （維持） |  |
+| 65 | `share-image.js:257` | ｜引退時 | （維持） |  |
+| 66 | `share-image.js:257` | 歳 | （維持） |  |
+| 67 | `share-image.js:329` | 大会） | （維持） |  |
+| 68 | `share-image.js:339` | 通算タイトル（ | （維持） |  |
+| 69 | `share-image.js:339` | 「 件）」（開頭有半形空格） | 「件）」 | 數字與「件」之間的多餘空格；同圖「N大会」無空格 |
+| 70 | `share-image.js:403` | 野球人生リザルト_ | （維持） |  |
+| 71 | `share-image.js:404` | 💾 保存／画像を共有 端末へダウンロード ボタンが使えない場合は、画像を長押しして保存してください。 | （維持） |  |
+| 72 | `share-image.js:419` | 野球人生リザルト | （維持） |  |
+| 73 | `trait-result-card.js:24` | 25歳未満で通常選択に累計10回成功。 | （維持） |  |
+| 74 | `trait-result-card.js:24` | スポンサーイベントの勝負選択に累計5回成功。 | （維持） |  |
+| 75 | `trait-result-card.js:24` | 25歳未満で勝負選択に累計7回成功。 | （維持） |  |
+| 76 | `trait-result-card.js:24` | 25歳未満で安全選択に累計15回成功し、私生活の条件を達成。 | 25歳未満で安全選択に累計15回成功。浮気・不倫の発覚がなく、夜食などの誘惑に負けた回数も5回未満。 | 未說明是什麼條件；依`event-policy.js:65` |
+| 77 | `trait-result-card.js:24` | 私生活と間食の累計が取得条件に到達。 | 「自律の鬼」を取得しておらず、浮気・不倫とその発覚が合わせて1回以上。夜食などの誘惑に負けた回数も含めて合計4回以上。 | 未說明條件；依`event-policy.js:67`（含未取得「自律の鬼」、浮気・不倫與發覚合計至少1回） |
+| 78 | `trait-result-card.js:24` | 対人イベントの失敗または私生活の悪評により取得。 | トレーニング以外のイベントで勝負選択に累計11回失敗、または「クズ男」を取得済み。 | 與規則不符：計入的是訓練以外（含贊助）的勝負選擇失敗，且要超過10次（`event-policy.js:55,66`） |
+| 79 | `trait-result-card.js:31` | / 球団がトレードを拒否する、非売品の扱いになります。 | / 「非売品」として扱われ、球団はトレードに応じません。 | 連體修飾不自然；與「非売品」卡片（`career-movement.js:63`起）的規則一致 |
+| 80 | `trait-result-card.js:32` | / 得意分野での出場機会を追加する起用補正があります。 | / 得意分野での出場機会が増えます。 | 「起用補正」為內部用語；規則是出場數×1.25（`professional-season.js:58`起） |
+| 81 | `trait-result-card.js:33` | 成功率の補正は次のイベント選択から適用されます。 | （維持） |  |
+| 82 | `trait-result-card.js:33` | 成功率・分類別効果の補正は次のイベント選択から適用されます。 | （維持） |  |
+| 83 | `trait-result-card.js:33` | 成功率の補正は次のイベント選択から適用されます。 | （維持） |  |
+| 84 | `trait-result-card.js:33` | 収入の補正は次のスポンサーイベントから適用されます。 | （維持） |  |
+| 85 | `trait-result-card.js:33` | シーズン前の衰え判定に適用されます。 | （維持） |  |
+| 86 | `trait-result-card.js:33` | サイコロの減少は次のシーズン前トレーニングから適用されます。 | （維持） |  |
+| 87 | `career-record.js:5` | 登板 ${st.G\|\|0}｜投球回 ${formatIP(st.IP\|\|0)}｜${st.W\|\|0}勝${st.L\|\|0}敗｜奪三振 ${st.SO\|\|0} | （維持） |  |
+| 88 | `career-record.js:6` | 出場 ${st.G\|\|0}｜打席 ${st.PA\|\|0}｜打率 ${(st.AB?(st.H\|\|0)/st.AB:0).toFixed(3).replace(/^0/,'')}｜本塁打 ${st.HR\|\|0}｜打点 ${st.RBI\|\|0} | （維持） |  |
+| 89 | `career-record.js:11` | NPB一軍 | （維持） |  |
+| 90 | `career-record.js:11` | NPB二軍 | （維持） |  |
+| 91 | `career-record.js:11` | NPB育成 | （維持） |  |
+| 92 | `career-record.js:11` | KBO一軍 | （維持） |  |
+| 93 | `career-record.js:11` | KBOフューチャーズ | （維持） |  |
+| 94 | `career-record.js:11` | 台湾プロ野球一軍 | （維持） |  |
+| 95 | `career-record.js:11` | 台湾プロ野球二軍 | （維持） |  |
+| 96 | `career-record.js:11` | ルーキーリーグ | （維持） |  |
+| 97 | `retirement-stats-view.js:32` | ${LG_N[bucket]}${asN?` · オールスター ${asN}回選出`:''} | （維持） |  |
+| 98 | `retirement-stats-view.js:32` | · オールスター ${asN}回選出 | （維持） |  |
+| 99 | `retirement-stats-view.js:39` | 国際大会通算（日本代表・${S.intlCount}大会）${cols.map(({key,label})=>`${label}`).join('')}${cols.map(({key})=>`${formatStat(key,IS)}`).join('')} | （維持） |  |
+
+## 19. E3 實作記錄（2026-12-23，`fix/copy-02-batch4-e3`，2.18.2）
+
+- **決定**：使用者同意 §17 的 13 筆改寫與 `trait-result-card.js:30`（2026-12-23，對話中），並同意疊在 `fix/copy-02-batch4-e2`（PR #208）上。
+- **實作**：基準 `56c575b`（2.18.1）。改 `career-retirement.js`、`career-review.js`、`share-image.js`、`trait-result-card.js` 共 14 筆字串；條件、順序、`S`、RNG 不變（以 E3 對照還原後，4 個檔案與基準逐位元組相同）。升 2.18.2（PATCH）。
+- **歷史比對**：`copy-02-comparison.mjs` 新增 E3（標記「海外での最初の記録」、`projectCopy02Batch4E3`、`revertCopy02Batch4E3Source`、`copy02ProjectionSource` 第 6 參數）。接入 `ui-redesign-review-e2e`、`game-view-dom-e2e`、`display-preferences-e2e`、`season-summary-e2e`（後兩支一併補上 E2）、`trait-result-card.test`。共有画像的標題：`share-image-intl-e2e` 只還原該標題並確認恰好出現一次；`replay-share-theme-e2e`、`design-tokens-03-e2e` 逐像素比對，由測試伺服器送出只還原這一筆的 `share-image.js`。
+- **驗證（本機 macOS＋Brave，非 CI）**：
+  - `tests/*.test.mjs` 115 支 PASS；Quick（升 2.18.2 後）152 PASS／0 FAIL／0 SKIP／0 BLOCKED。
+  - 相關的 Full 專用入口個別執行 30 支 PASS（升版前的程式，其後只改版本號與履歷）。首輪的 FAIL：`share-image-intl`、`replay-share-theme` 為未接對照；另有 4 次為同時執行過多造成的 30 秒載入逾時，降低並行後重跑 PASS。
+  - 畫面：320px 特大字級的特性卡、引退の表・プロフィール、振り返り，以及共有画像的標題，無截斷或橫向溢出，console 錯誤 0（狀態為範例值）。
+  - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式「子ども」列（`ui-redesign-review-e2e`）、刪除畫面模式「重傷」列（`season-summary-e2e`）、刪除「件）」列（`replay-share-theme-e2e`）。
+- **reviewer**：high 1：`season-summary-e2e` 未接對照（已修正）。low 1：「私生活多忙」的說明省略了「至少 1 次浮気・不倫或発覚」的條件（`event-policy.js:67`），已於 2026-12-24 依使用者指示補全（見下方）。
+- **用詞統一（2026-12-24，使用者核准）**：選手畫面狀態欄的「大きな故障（通算）」改為「重傷（通算）」（`career-presenter.js:42`），與プロフィール的「重傷：N回」及計次來源的「重傷」卡片（`player-injury.js:93`）一致。E3 合計 15 筆，版本維持 2.18.2。`salary-detail.js:23` 的「大きな故障」是狀態分類，不是次數，維持原文。
+  - 比對：`copy-02-comparison.mjs` 的 E3 畫面模式加一列；`career-presenter.test` 在舊端套用一次並確認恰好出現一次；`record-condition-fix.test` 更新期待值。E3 標記在 `4fdef4e` 已存在但該版仍是舊標籤，因此不要用 `4fdef4e` 當比較基準（會誤報這一列）。
+  - 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；相關的 Full 專用入口個別執行 14 支 PASS（含 `game-view-dom-e2e`）；390px 與 320px 特大字級的狀態欄無截斷或橫向溢出。reviewer 無中度以上問題。
+- **取得理由補正（2026-12-24，使用者指示）**：依 `event-policy.js:67`，在「私生活多忙」原說明補上未取得「自律の鬼」與浮気・不倫及發覚合計至少 1 次的必要條件，最終文案見 §18 #77。只修改 `trait-result-card.js` 這 1 筆字串；同步修正 `copy-02-comparison.mjs` 原始碼與畫面對照，版本仍為 2.18.2。相關測試 `trait-result-card.test`（57,506 案例、所有分支及狀態不變）PASS；另直接驗證實際判定的 5 個邊界情境與卡片文案 PASS。本次本機 Chromium 執行檔缺失，未能重拍最終文字；§17 的特性卡 B 截圖為補正前版本，最終畫面待 Preview 確認。
+- **Full**：GitHub 手動 Full [Tests #447](https://github.com/tt-chin/yakyujinsei/actions/runs/51347468629) PASS 187／187，對象為 `4fdef4e23f1a7de0361d30b18cabdabe84b25db1`（用詞統一與取得理由補正之前）。後續變更屬純顯示與對應測試，依 AGENTS §6.1 限定驗證，未重跑 Full。
+- **PR 狀態**：PR #208 已併入 dev（`78ed25f`，2026-12-24），[PR #210](https://github.com/tt-chin/yakyujinsei/pull/210) 已改指 dev；BACKLOG 已更新。
+- **未完成**：PR 審查與併入 dev、dev Preview 確認。

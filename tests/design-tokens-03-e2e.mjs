@@ -20,6 +20,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import {themeColors,legacyShareColors,SHARE_TOKEN_NAMES} from './support/theme-colors.mjs';
+import {revertCopy02Batch4E3Source} from './support/copy-02-comparison.mjs';
 import {normalizeShareTexts,sectionRanges,compareRowRanges} from './support/share-batch3.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
@@ -33,6 +34,9 @@ const server=createServer(async(req,res)=>{try{
   if(rel.includes('..'))throw Error('path');
   if(rel==='favicon.ico'){res.writeHead(204);return res.end();}
   let body=old?execFileSync('git',['show',`${baseline}:docs/${rel}`],{cwd:root,maxBuffer:20e6}):await readFile(path.join(root,'docs',rel));
+  // COPY-02 batch 4 E3 (2.18.2): the current share-image.js is served with its one approved wording change (「（N件）」) reverted, so
+  // texts and pixels stay strict against the older baseline; share-image-intl-e2e checks the new title on the unmodified file.
+  if(!old&&rel==='src/ui/share-image.js')body=revertCopy02Batch4E3Source(rel,body.toString());
   if(rel==='src/engine/game.js'){
     // Both historical/current factories capture playerType by value. Forward only this display
     // dependency through the test hook so the exact approved NAME-08 mapping reaches the PNG.

@@ -130,9 +130,9 @@ try{
     await p.close();
   }
   {
-    const p=await errorPage();await open(p);await p.locator('#bug-report-description').fill('自分で書いた内容');await p.keyboard.press('Escape');
+    const p=await errorPage();await p.locator('#act button:not([disabled])').first().click();await open(p);await p.locator('#bug-report-attach').check();await p.locator('#bug-report-description').fill('自分で書いた内容');await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await acceptErrorPrompt(p);
-    check(await p.locator('#bug-report-description').inputValue()==='自分で書いた内容','prefill never overwrites a written body');await p.close();
+    check(await p.locator('#bug-report-description').inputValue()==='自分で書いた内容','prefill never overwrites a written body');check(await p.locator('#bug-report-attach').isVisible()&&!(await p.locator('#bug-report-attach').isChecked()),'an editable draft opened from an error requires fresh consent');await p.close();
   }
   // Same guard as the case above (a sent body is never empty): the receipt and the sent body stay.
   {
@@ -177,7 +177,12 @@ try{
     check(mails.at(-1).text.includes('操作記録：あり（2手・記録開始時 '+VERSION+'）'),'mail notes the record');
     await p.locator('#bug-report-new').click();check(!(await attach.isChecked()),'a new report starts unticked');await p.locator('#bug-report-attach').check();await p.keyboard.press('Escape');
     await p.waitForFunction(()=>document.activeElement.id==='board-menu-toggle');check(await p.evaluate(()=>window.__bugState())===before&&await storage(p)===saved,'S, RNG and storage unchanged');
-    await p.locator('#act .abrow').first().click();await open(p);check(/（3手）/.test(await summary.innerText())&&await attach.isChecked(),'an open draft follows the career');await p.close();
+    await open(p);check(await attach.isChecked(),'unchanged record retains consent in the same editable draft');await summary.click();await p.keyboard.press('Escape');await p.waitForFunction(()=>document.activeElement.id==='board-menu-toggle');
+    await p.locator('#act .abrow').first().click();await open(p);
+    check(/（3手）/.test(await summary.innerText())&&!(await attach.isChecked()),'changed record requires fresh consent');
+    check(!(await summary.locator('..').evaluate(n=>n.open)),'changed record collapses the preview');
+    await p.locator('#bug-report-description').fill('更新後・再同意なし');await p.locator('#bug-report-send').click();await waitStatus(p,'受け付けました');
+    check(last().choice_sequence===null&&!lastBody.includes('name="choices"'),'changed record is not sent without renewed consent');await p.close();
   }
   for(const [reason,message]of Object.entries({SAVE:'途中からの記録しかないため、操作記録は添付できません。',INVALID:'操作記録に不備があるため、添付できません。',SIZE:'操作記録が長すぎるため、添付できません。'})){
     choicesOverride={reason};const p=await errorPage();await open(p);

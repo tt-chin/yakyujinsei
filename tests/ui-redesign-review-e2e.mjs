@@ -11,7 +11,7 @@ import {removeJerseyDisplay} from './support/dom-snapshot.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import {projectDecisionPresentation} from './support/decision-dom-comparison.mjs';
-import {revertCopy02Batch1Source,projectCopy02Batch1,revertCopy02Batch2Source,projectCopy02Batch2,revertCopy02Batch4E1Source,projectCopy02Batch4E1} from './support/copy-02-comparison.mjs';
+import {revertCopy02Batch1Source,projectCopy02Batch1,revertCopy02Batch2Source,projectCopy02Batch2,revertCopy02Batch4E1Source,projectCopy02Batch4E1,revertCopy02Batch4E2Source,projectCopy02Batch4E2,revertCopy02Batch4E3Source,projectCopy02Batch4E3} from './support/copy-02-comparison.mjs';
 import {revertStatLayoutBatch2Source,projectRetirementStatTables} from './support/stat-layout-comparison.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),arg=n=>process.argv.find(v=>v.startsWith('--'+n+'='))?.slice(n.length+3);
 const baseline='ce5f73257fd4b0be6d3770fa943bb633baaad8c5',npb234=baselinePredatesNpbRegistration(baseline),out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-review'));await mkdir(out,{recursive:true});
@@ -43,7 +43,7 @@ const withoutPly01=(file,text)=>{
   (QA_REPLAY_2A_CORE[file]||[]).reduce((t,[from,to])=>{assert.equal(t.split(from).length,2,file+' approved QA-REPLAY 2a insertion in its context once');return t.replace(from,()=>to);},text));};
 let failure;
 try{
- for(const file of ['src/engine/career-retirement.js','src/engine/season-settlement.js','src/engine/professional-season.js','src/engine/season-payment-policy.js','src/engine/player-ability.js'])assert.equal(withoutPly01(file,revertCopy02Batch1Source(file,revertCopy02Batch2Source(file,revertCopy02Batch4E1Source(file,revertStatLayoutBatch2Source(file,(await readFile(path.join(root,'docs',file),'utf8')).replace(/\r\n/g,'\n')))))),execFileSync('git',['show',baseline+':docs/'+file],{maxBuffer:30e6}).toString().replace(/\r\n/g,'\n'),file+' core unchanged');
+ for(const file of ['src/engine/career-retirement.js','src/engine/season-settlement.js','src/engine/professional-season.js','src/engine/season-payment-policy.js','src/engine/player-ability.js'])assert.equal(withoutPly01(file,revertCopy02Batch1Source(file,revertCopy02Batch2Source(file,revertCopy02Batch4E1Source(file,revertCopy02Batch4E2Source(file,revertCopy02Batch4E3Source(file,revertStatLayoutBatch2Source(file,(await readFile(path.join(root,'docs',file),'utf8')).replace(/\r\n/g,'\n')))))))),execFileSync('git',['show',baseline+':docs/'+file],{maxBuffer:30e6}).toString().replace(/\r\n/g,'\n'),file+' core unchanged');
  for(const stage of ['PRO','IND','CORP']){
   const p=await open('P');await p.evaluate(stage=>{window.__reviewTest.set({stage});window.__reviewTest.results();},stage);
   const cards=p.locator('[data-disclosure-fixture]'),details=cards.locator(':scope > details[data-reader-details]');
@@ -81,9 +81,9 @@ try{
     const birth=[...(firstYear?.children??[])].filter(node=>node.querySelector('h4')?.textContent==='選手誕生');
     if(birth.length!==1)throw Error('YEAR_HISTORY_BIRTH_CARD');
     log.prepend(birth[0]);
-    return log.outerHTML;},jersey?removeJerseyDisplay.toString():null);const current=projectRetirementStatTables(projectCopy02Batch1(projectCopy02Batch2(projectCopy02Batch4E1(await original(p,true)))),'current'),originalDom=projectRetirementStatTables(await original(old,false),'baseline');
+    return log.outerHTML;},jersey?removeJerseyDisplay.toString():null);const current=projectRetirementStatTables(projectCopy02Batch1(projectCopy02Batch2(projectCopy02Batch4E1(projectCopy02Batch4E2(projectCopy02Batch4E3(await original(p,true)))))),'current'),originalDom=projectRetirementStatTables(await original(old,false),'baseline');
   assert.deepEqual(current.counts,{yearly:1,totals:1,intl:0},'UI-STAT-LAYOUT-01 batch 2: approved retirement tables found');assert.deepEqual(originalDom.counts,current.counts,'one approved table per original retirement stat table');
-  assert.equal(current.html,originalDom.html,'every original retirement node/text preserved (COPY-02 batch 1/2/4 E1 wording mapped back, batch-2 retirement stat tables tokenized)');
+  assert.equal(current.html,originalDom.html,'every original retirement node/text preserved (COPY-02 batch 1/2/4 E1/E2 wording mapped back, batch-2 retirement stat tables tokenized)');
   const review=p.locator('[data-career-review="retirement"]');assert.equal(await review.count(),1);assert.match(await review.textContent(),/2026年｜野球人生の始まり/);assert.match(await review.textContent(),/2029年｜プロでの最初の記録/);assert.match(await review.textContent(),/2031年｜キャリアハイ/);assert.match(await review.textContent(),/2050年/);
   const totalLines=await review.locator('h3').filter({hasText:'主な通算成績'}).evaluate(h=>[...h.nextElementSibling.children].map(n=>n.textContent));
   assert.equal(totalLines.length,14);for(const label of ['NPB一軍','NPB二軍','NPB育成','KBO一軍','KBOフューチャーズ','台湾プロ野球一軍','台湾プロ野球二軍','MLB','MiLB｜3A','MiLB｜2A','MiLB｜1A','MiLB｜ルーキーリーグ','独立リーグ','社会人野球'])assert.equal(totalLines.filter(line=>line.startsWith(label+'｜')).length,1,label);

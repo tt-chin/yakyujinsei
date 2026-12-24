@@ -64,10 +64,10 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
   /* UI-STAT-LAYOUT-01 batch 2 (E3/E4/E5): per-level totals, read-only in ui/retirement-stats-view.js. */
   function statTable(bucket){ return leagueTotalsHTML(getState(),bucket,LG_N); }
   const FAN={
-   0:['{n}引退とか無理…俺の青春も終わった','いつか子どもを球場へ連れてきて、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。','海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。','日本野球を世界へ連れていってくれてありがとう','このクラスは一世代に一人出るかどうかだろ','引退試合のチケット即完売。転売価格5倍で草'],
+   0:['{n}引退とか無理…俺の青春も終わった','いつか子どもを球場に連れていって、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。','海外メディア、もう殿堂入りの得票率を予想してて草。どう見ても当確やろ。','野球ってこんなに面白いんだって教えてくれてありがとう','このクラスは一世代に一人出るかどうかだろ','引退試合のチケット即完売。転売価格5倍で草'],
    1:['{n}引退確定でTLがお通夜状態','オールスター常連がついに引退か…寂しくなるな','通算成績、改めて見るとガチで立派。最高の花道だわ','いつも全力プレーをありがとう。本当にお疲れさまでした','子どもの頃、部屋に貼ってたポスターが{n}だった。俺も年取ったな'],
    2:['スーパースターじゃなくても、中継をつければいつもいた。それで十分なんよ','長年黙々とチームを支えてくれてありがとう','こういういぶし銀がチームの屋台骨なんだよ','数字は嘘をつかない。安定感こそ最大の武器だった'],
-   3:['長年ベンチを温め続けた。それもまたプロ野球人生よ','少なくとも本当にプロの舞台に立った。画面の前の俺らより何倍もすごい','泥くさいプレーと大事な一本、忘れないぞ','二軍暮らしが長くても、覚えているファンはちゃんといる'],
+   3:['長年ベンチを温め続けた。それもまたプロ野球人生よ','プロの舞台に立っただけで、画面の前の俺らより何倍もすごいんだよ','泥くさく食らいついてた姿、忘れないぞ','二軍暮らしが長くても、覚えているファンはちゃんといる'],
    4:['誰これ？って思って調べたら、ちゃんとプロでやってた人だった','野球は本当に難しいですね、第二の人生も頑張ってください','また夢を追う者が現実に負けて悲しい','レスたった3件のスレに、本人が降臨して返信してた'],
   };
   function retireScene(tiers){
@@ -189,11 +189,11 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     }
     /* UI-STAT-LAYOUT-01 batch 2 (E6). */
     const intlTable=intlTotalsHTML(S);
-    card('','通算成績',jerseyTable(jerseyPeriods?.()||[])+(tables||'<p>（プロレベルの試合実績なし）</p>')+intlTable+(intlHistory?.()||''));
+    card('','通算成績',jerseyTable(jerseyPeriods?.()||[])+(tables||'<p>（プロでの出場記録なし）</p>')+intlTable+(intlHistory?.()||''));
     if(evals.length)card('gold','通算評価',evals.join('<br>'));
     /* タイトルと主要大会成績（グループ化）。 */
     /* タイトルと主要大会成績（グループ化）。 */
-    let honorsHTML = '（彼のキャリアでは賞を受賞していません）';
+    let honorsHTML = '（受賞歴なし）';
     if(S.honors.length) {
       const awardMap = {};
       S.honors.forEach(h => {
@@ -245,17 +245,17 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     const lv=S.love;
     const exes=Array.isArray(lv.exes)?lv.exes:[];
     const cur=lv.st==='married'?`妻 ${lv.partner}（子ども${lv.kids}人）`:lv.st==='dating'?`交際中 ${lv.partner}（${lv.dyrs||0}年）`:lv.st==='divorced'?'離婚':'独身';
-    const exStr=exes.length?`｜前妻 ${exes.map(e=>`${e?.name||''}（${Number(e?.kids)||0}）`).join('、')}`:'';
+    const exStr=exes.length?`｜前妻 ${exes.map(e=>`${e?.name||''}（子ども${Number(e?.kids)||0}人）`).join('、')}`:'';
     const totKids=(Number(lv.kids)||0)+exes.reduce((t,e)=>t+(Number(e?.kids)||0),0);
-    card('','キャリアプロフィール',`特性：${tr.join(' ')||'（なし）'}<br>家族：${cur}${exStr}｜子ども合計 ${totKids} 人${lv.affairs?`｜不倫 ${lv.affairs}(${lv.caught})`:''}<br>日本代表出場：${S.intlCount}大会｜キャリア通算の大故障：${S.bigInj}回${S.pos==='P'?`｜トミー・ジョン手術：${S.tjCount}回`:''}<dl class="income-summary">${incomeSummary(S).map(row=>`<dt>${row.label}</dt><dd${row.key==='total'?' class="hl"':''}>${fmtMoney(row.amount)}</dd>`).join('')}</dl>`);
+    card('','キャリアプロフィール',`特性：${tr.join(' ')||'（なし）'}<br>家族：${cur}${exStr}｜子ども：計${totKids}人${lv.affairs?`｜浮気・不倫 ${lv.affairs}回（発覚${lv.caught}回）`:''}<br>日本代表出場：${S.intlCount}大会｜重傷：${S.bigInj}回${S.pos==='P'?`｜トミー・ジョン手術：${S.tjCount}回`:''}<dl class="income-summary">${incomeSummary(S).map(row=>`<dt>${row.label}</dt><dd${row.key==='total'?' class="hl"':''}>${fmtMoney(row.amount)}</dd>`).join('')}</dl>`);
     /* ファンコメント。 */
     const pool=FAN[best].slice(); const picks=[];
     while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
     /* 盤子留言：低リーグスター以上、海外移籍到更高リーグ卻淪替補/邊緣。 */
-    { const LGR={CPBL:0,NPB:1,MLB:2}, CTY={CPBL:'台湾',NPB:'日本',MLB:'アメリカ合衆国'};
+    { const LGR={CPBL:0,NPB:1,MLB:2}, CTY={CPBL:'台湾',NPB:'日本',MLB:'アメリカ'};
       ['CPBL','NPB','MLB'].forEach(low=>{ ['CPBL','NPB','MLB'].forEach(high=>{
         if(LGR[high]>LGR[low] && tiersByLg[low] && tiersByLg[high] && tiersByLg[low].i<=1 && tiersByLg[high].i>=3){
-          picks.push(`${CTY[low]}では${LG_N[low]}の顔だったのに、${CTY[high]}の${LG_N[high]}ではまるで通用せず――「誰やこいつ？」地元ファンも困惑。獲得した球団、完全に高値づかみで草。`);
+          picks.push(`${CTY[low]}では${LG_N[low]}の顔だったのに、${CTY[high]}の${LG_N[high]}ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、完全に高値づかみで草。`);
         }
       }); });
     }
@@ -265,20 +265,20 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     if(S.honors.some(h=>h.includes('WBC優勝')))picks.push('WBC優勝の夜、日本中が眠れなかった。ありがとう、侍ジャパン。');
     if(S.love.caught)picks.push('プレーは文句なし。私生活は……まあ、うん');
     if(S.traits.scum)picks.push('引退スレでその話はやめろ、今日は野球だけ語れ。……いややっぱ腹立つわ');
-    if(S.traits.franchise)picks.push('一球団一筋。永久欠番待ったなし。残ってくれてありがとう');
+    if(S.traits.franchise)picks.push('優勝をもたらしたチームの顔。永久欠番待ったなし。残ってくれてありがとう');
     if(S.traits.legend)picks.push('同じ時代にプレーを見られたのは幸せや。文句なしのレジェンド');
-    if(S.traits.intlace)picks.push('代表ユニを着たこの男、永遠の国民的英雄や');
-    if(S.traits.taiwan)picks.push('代表招集6回、一度も辞退なし。胸を指したあの場面、今でもスマホの壁紙や');
-    if(S.traits.disc)picks.push('自律しすぎて怖い。朝4時の球場がホームみたいな男');
+    if(S.traits.intlace)picks.push('代表ユニを着たら別人。永遠の国民的英雄や');
+    if(S.traits.taiwan)picks.push('代表招集6回、一度も辞退なし。胸の日の丸を指さしたあの場面、今でもスマホの壁紙や');
+    if(S.traits.disc)picks.push('ストイックすぎて怖い。朝4時から球場におるような男');
     if(S.traits.cancer)picks.push('実力はガチ。でもあの態度はな……いなくなってロッカーが平和になったわ');
     if(S.traits.thief)picks.push('二軍落ち拒否して結果も出せず。給料泥棒呼ばわりも残当');
-    if(S.traits.mrteam)picks.push('15年間、一筋の球団にすべてをささげた。'+'『'+traitLabel('mrteam',S,teamNick)+'』の称号にふさわしい');
+    if(S.traits.mrteam)picks.push('同じ球団で15年、すべてをささげた。'+'『'+traitLabel('mrteam',S,teamNick)+'』の称号にふさわしい');
     if(S.traits.confidante)picks.push('グラウンドでは無双、恋愛ではあと一歩。悲しいなあ');
     if(S.traits.smallschool)picks.push('あの弱小校からプロまで来たんか。映画化決定やろ');
     if(S.traits.grinder)picks.push('才能に恵まれなくてもここまで来た。こういう選手が一番尊敬できる');
-    if(S.traits.goldcloth)picks.push('阪神ストライプス愛してる。ずっとついていくで');
+    if(S.traits.goldcloth)picks.push('縦縞を10年背負ってくれてありがとう。虎党はずっと忘れへんで');
     if(S.traits.phoenix)picks.push('手術台から復活してタイトルまで取るとか、心臓チタン製やろ');
-    if(S.traits.onetool&&S.toolRole)picks.push(`${S.toolRole}だけはマジで無双。勝負どころで出せばええねん。`);
+    if(S.traits.onetool&&S.toolRole)picks.push(`${S.toolRole}だけはマジで無双やった。ここ一番で出てくると盛り上がったわ`);
     if(S.traits.clutch)picks.push('大舞台の鬼。勝負どころほど任せたくなる男');
     if(S.love.st==='married'&&S.love.kids>=2)picks.push('引退後は家族孝行してくれ。子どもたちもずっと待ってたぞ');
     card('info','ファン掲示板・引退スレ',picks.map(p=>'「'+p.replace(/{n}/g,S.name)+'」').join('<br>'));

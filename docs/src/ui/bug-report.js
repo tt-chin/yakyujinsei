@@ -37,7 +37,13 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
     choicesSummary.textContent=available?`送信する記録を確認（${record.steps}手）`:'';choicesText.textContent=available?record.text:'';
     choicesReason.textContent=available?'':CHOICES_UNAVAILABLE[record?.reason]??'';if(!available){attach.checked=false;choicesDetails.open=false;}
   };
-  const snapshot=()=>{const value=getContext();context={version:typeof value?.version==='string'?value.version:VERSION,seed:typeof value?.seed==='string'?value.seed:'',choices:value?.choices??null};renderChoices();};
+  const resetAttachment=()=>{attach.checked=false;choicesDetails.open=false;};
+  const snapshot=({reset=false}={})=>{
+    const value=getContext(),next={version:typeof value?.version==='string'?value.version:VERSION,seed:typeof value?.seed==='string'?value.seed:'',choices:value?.choices??null};
+    // Consent applies to the exact displayed record, not to future steps or a different career.
+    if(reset||context?.choices?.text!==next.choices?.text)resetAttachment();
+    context=next;renderChoices();
+  };
   const getChallenge=async()=>{
     const result=await fetcher('./api/bug-reports/config',{method:'GET',cache:'no-store',credentials:'omit',mode:'same-origin',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(15_000)});
     const value=await result.json();if(!result.ok||typeof value.challenge!=='string')throw Error('CONFIG');challenge=value.challenge;return challenge;
@@ -55,13 +61,13 @@ export function initializeBugReportDialog({getContext=()=>({version:VERSION,seed
   const open=({description:text}={})=>{
     if(dialog.open||document.querySelector('dialog[open]'))return false;
     opener=document.getElementById('board-menu-toggle');
-    if(!busy&&!uncertain&&!completed){snapshot();if(typeof text==='string'&&!description.value)description.value=text.slice(0,description.maxLength);}
+    if(!busy&&!uncertain&&!completed){snapshot({reset:typeof text==='string'});if(typeof text==='string'&&!description.value)description.value=text.slice(0,description.maxLength);}
     unlock=lockBackground();try{dialog.showModal();viewport.scrollTop=0;unwatch=watchScrollPosition(dialog,viewport,form,track,thumb,header,footer);title.focus({preventScroll:true});}catch(error){restore();throw error;}
     if(!completed&&!challenge)getChallenge().catch(()=>{if(!busy&&!completed)status.textContent='送信の準備ができませんでした。内容を入力後、もう一度「送信する」を押してください。';});
     return true;
   };
   trigger.addEventListener('click',()=>{open();});
-  fresh.addEventListener('click',()=>{form.reset();completed=false;uncertain=false;attempt=null;status.textContent='';fresh.hidden=true;challenge=null;snapshot();controls();description.focus();});
+  fresh.addEventListener('click',()=>{form.reset();completed=false;uncertain=false;attempt=null;status.textContent='';fresh.hidden=true;challenge=null;snapshot({reset:true});controls();description.focus();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();if(busy||completed)return;
     if(!description.value.trim()){description.setCustomValidity('不具合の内容を入力してください。');description.reportValidity();description.focus();return;}description.setCustomValidity('');

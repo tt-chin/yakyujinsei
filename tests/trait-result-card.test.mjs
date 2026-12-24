@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {TraitResultCard} from '../docs/src/ui/trait-result-card.js';
 import {TRAIT_LABELS,TRAIT_TEXT} from '../docs/src/engine/trait-policy.js';
 import {EVENT_TRAIT_TEXT} from '../docs/src/engine/event-policy.js';
+import {projectCopy02Batch4E3} from './support/copy-02-comparison.mjs';
 
 // OOP plan §2gg: decorate() must behave exactly like game.js traitResultMarkup of 9e6129fbc659abba28478b6f45af1b486e7a8c6a.
 const old=execFileSync('git',['show','9e6129fbc659abba28478b6f45af1b486e7a8c6a:docs/src/engine/game.js'],{encoding:'utf8',maxBuffer:20e6}).replace(/\r\n/g,'\n');
@@ -50,15 +51,16 @@ const context=vm.createContext({TRAIT_LABELS,TRAIT_TEXT,EVENT_TRAIT_TEXT,display
 const oldCall=({S,node,traitPresentation,title,html})=>{Object.assign(context,{S,traitPresentation});return context.traitResultMarkup(node,title,html);};
 const newCall=({S,node,traitPresentation,title,html})=>new TraitResultCard({getState:()=>S,traitPresentation,displayTrait}).decorate(node,title,html);
 
-const branches=new Set();let compared=0;
+const branches=new Set();let compared=0,reworded=0;
 for(const c of cases){
   const expected=observe(oldCall,c),actual=observe(newCall,c);
-  assert.equal(actual,expected,c.id);compared++;
+  // COPY-02 batch 4 E3 (2.18.2): the approved explanations are mapped back to the old wording before the exact compare.
+  assert.equal(projectCopy02Batch4E3(actual),expected,c.id);compared++;if(actual!==expected)reworded++;
   const e=JSON.parse(expected);
   branches.add(e.dataset.traitResult?.startsWith('removed:')?'removed':e.dataset.traitResult?'unlocked':e.html===''&&e.title!==c.title?'silent':'unchanged');
 }
 assert.deepEqual([...branches].sort(),['removed','silent','unchanged','unlocked'],'every outcome is reached');
-assert.ok(compared>1000,'case count '+compared);
+assert.ok(compared>1000,'case count '+compared);assert.ok(reworded>0,'the E3 explanations are reached');
 console.log('PASS decorate equals 9e6129f traitResultMarkup: '+compared+' cases');
 
 let S={traits:{iron:true}};const traitPresentation=new WeakMap(),view=new TraitResultCard({getState:()=>S,traitPresentation,displayTrait});
