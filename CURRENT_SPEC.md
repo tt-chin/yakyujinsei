@@ -1,8 +1,12 @@
-# 現行規格（v2.19.0）
+# 現行規格（v2.20.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.20.0 テーマ「ホワイトボード」（UI-THEME-STYLE-01 第1弾）
+
+表示設定のテーマの5番目に「ホワイトボード」（`whiteboard`、明るいテーマ）を追加する。既定値は`standard`のまま。`styles/themes.css`のテーマ区画に基礎色20個と角丸4個（`--radius-sm`8／`--radius-md`12／`--radius-lg`16／`--radius-xl`20px）だけを定義し、部品色は既存の共通規則で導出する。上部ボードは濃紺（`--band-bg` `#1b2559`）、`--gold`は特性タグとイベント分類バッジの対比度を満たす`#e0b000`、`--shadow-base`は明るいテーマの規則どおり`--chalk`の50%透明とする。共有画像はこのテーマの色を使い、特性タグの文字色の対比保護（`ui/share-theme.js`）も対象にする。既存4テーマの配色、保存形式、S、RNG、共有URLは変更しない。
 
 ## 2.19.0 不具合報告への操作記録の添付（QA-REPLAY-01 第二階段 2c）
 
@@ -413,7 +417,7 @@ INT-01：「キャリア → 実績」の実績パネルの後と、引退「通
 
 ### 開発版1.16.11：イベント分類バッジ
 
-イベントの選択画面の見出し（#act）と結果カードの見出し（#log）の先頭に分類バッジを1つ表示する（EVT-01のE1・E2）。表示名はtraining＝トレーニング、encounter＝日常・交流、endorsement＝広報・スポンサー（ui/event-category-badge.jsの一表、選択肢説明文の分類名も同じ表）。選択画面は抽選時点のeffectiveCategory（HS／U／CORPのencounterはtraining）、結果カードはprocessedEventIDsの結果に保存されたcategoryを使い、現在の特性・段階で再計算しない。保存分類が不明ならバッジなしで見出しは従来どおり。配色は4テーマ共通トークン--event-{training,encounter,endorsement}-{bg,edge,text}で、文字対背景4.5:1以上。抽選候補・順序・成功率・効果・RNG・保存データは変更しない。年度別のイベント履歴は上記1.16.12節の規則を用いる。
+イベントの選択画面の見出し（#act）と結果カードの見出し（#log）の先頭に分類バッジを1つ表示する（EVT-01のE1・E2）。表示名はtraining＝トレーニング、encounter＝日常・交流、endorsement＝広報・スポンサー（ui/event-category-badge.jsの一表、選択肢説明文の分類名も同じ表）。選択画面は抽選時点のeffectiveCategory（HS／U／CORPのencounterはtraining）、結果カードはprocessedEventIDsの結果に保存されたcategoryを使い、現在の特性・段階で再計算しない。保存分類が不明ならバッジなしで見出しは従来どおり。配色は全テーマ共通トークン--event-{training,encounter,endorsement}-{bg,edge,text}で、文字対背景4.5:1以上。抽選候補・順序・成功率・効果・RNG・保存データは変更しない。年度別のイベント履歴は上記1.16.12節の規則を用いる。
 
 ### 開発版1.16.10：空欄の選手名
 
@@ -664,7 +668,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 
 ## 8. 表示設定（v1.7.0）
 
-- テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード。
+- テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード、whiteboard＝ホワイトボード（2.20.0）。
 - 文字サイズ：small＝小さめ（0.90）、medium＝標準（1.00）、large＝大きめ（1.15）、xlarge＝特大（1.30、2.12.0）。各テキストの基準サイズへ一度だけ倍率を掛ける。
 - 表示密度：standard＝標準、compact＝コンパクト。余白・間隔だけを縮め、イベント、成功率、リスク、年俸、条件、能力、警告、seedを省略しない。タップ領域は44px以上。狭い画面の操作領域は内部スクロールで本文を完全に隠さない。
 - 保存キーは`yakyujinsei.display.v1`。保存形式は`{schemaVersion:1,theme:'standard',fontSize:'medium',density:'standard'}`。既定値はstandard／medium／standard。
@@ -676,10 +680,10 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 - 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`（`--font-min`は通常0px、スマートフォン用レイアウトで12px、2.12.0）。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）は字面値（2.12.0以降、スマートフォン用レイアウトでは`.menu-external`の`.85em`と`<small>`に12pxの下限）。`#save-live`は2.12.0から`var(--fs-xs)`。姓名入力欄・共有画面の入力欄・背番号選択欄は16px以上（2.15.1、iOSのフォーカス時拡大を避ける）。
 - 間隔トークン（v1.16.8、UI-DESIGN-TOKENS-09、base.cssの`:root`）：`--space-4xs`2／`--space-3xs`4／`--space-2xs`6／`--space-xs`8／`--space-sm`10／`--space-md`12／`--space-lg`16／`--space-xl`20／`--space-2xl`24／`--space-3xl`32／`--space-4xl`40／`--space-5xl`60px。px値のmargin・padding・gapは`var(--space-*)`で書き、`--space-scale`は掛けない（コンパクト表示は従来どおり部品トークン`--log-padding`・`--card-*`・`--choice-gap`等で調整）。`0`は字面値。`calc()`・`var()`・`env()`・`auto`・負値を含む宣言は全体を対象外とし、記分板・ログ・年俸明細・開始画面外枠・メインナビ・選手／キャリア画面・能力ガイドの7宣言に14／20／16／18／24px等の字面値が残る。
 - インラインの固定値（UI-DESIGN-TOKENS-06）：index.html・career-retirement.js・share-image.jsの固定版面値はbase.cssの規則（id規則またはclass）に置く。style属性には実行時の値（球団色`--team-color`、負傷強調、`display:none`の表示切替）だけを書く。
-- 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は4テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は4テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。
-- テーマ区画は基礎色20個のほか、base.css／preferences.cssの`:root`にある非色トークン（角丸・影・文字・間隔）を上書きしてよい（UI-DESIGN-TOKENS-06）。現行ではナイター・スコアボードだけが`--board-separator-width`（既定0px）を2pxに上書きする。それ以外のトークンは書かない（display-preferences.testで検証）。
+- 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は各テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は全テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。
+- テーマ区画は基礎色20個のほか、base.css／preferences.cssの`:root`にある非色トークン（角丸・影・文字・間隔）を上書きしてよい（UI-DESIGN-TOKENS-06）。現行ではナイター・スコアボードだけが`--board-separator-width`（既定0px）を2pxに上書きし、ホワイトボードだけが角丸4個を上書きする（2.20.0）。それ以外のトークンは書かない（display-preferences.testで検証）。
 - 対応ブラウザの下限はBaseline 2023（Chrome／Edge 111+、Firefox 113+、Safari／iOS Safari 16.2+、`color-mix()`の対応起点）。下限未満では自訂属性に書いた`color-mix()`が計算値で無効となり、部品色が失効する（受容済み）。relative color（`oklch(from …)`）等は使わない。
-- 色トークンの用途（themes.css、4テーマ共通名。名称は球場・黒板の比喩を維持する）：
+- 色トークンの用途（themes.css、全テーマ共通名。名称は球場・黒板の比喩を維持する）：
 
 | トークン | 用途 |
 |---|---|

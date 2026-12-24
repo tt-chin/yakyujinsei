@@ -1,6 +1,6 @@
 // EVT-01 (1.16.11): in a real browser career, the first event prompt (#act title) and its result card (#log h4) carry
 // one category badge. The prompt badge equals effectiveCategory(card, stage) at draw time; the result badge equals the
-// category saved in S.processedEventIDs. Checked at 1280 and 390 px, then in all 4 themes (badge colors resolve to the
+// category saved in S.processedEventIDs. Checked at 1280 and 390 px, then in all themes (badge colors resolve to the
 // theme tokens, no horizontal overflow, badge stays on one line). Screenshots go to the OS temp dir for review.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -9,10 +9,11 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
-const THEMES=['standard','night','classic','scoreboard'];
+const THEMES=THEME_IDS;
 const LABELS={training:'トレーニング',encounter:'日常・交流',endorsement:'広報・スポンサー'};
 const hook=`\nwindow.__evtBadge={pending:()=>{const p=S.pendingEvent;if(!p)return null;const ev=EVENTS.find(e=>e.id===p.cardID);return {cardID:p.cardID,name:ev.n,intro:ev.intro,stage:S.stage,raw:ev.category,expected:effectiveCategory(ev,S.stage)};},saved:id=>S.processedEventIDs[id]?.category??null};`;
 const server=createServer(async(req,res)=>{

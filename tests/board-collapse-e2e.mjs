@@ -9,6 +9,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {closeTestBrowser} from './support/browser-cleanup.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
@@ -46,7 +47,7 @@ const tap=async p=>{const b=await p.locator('#board-collapse').boundingBox();awa
 const synced=s=>Math.abs(s.boardVar-s.height)<0.6&&Math.abs(s.navTop-s.height)<1.1;
 let cases=0,failure;
 try{
-  const matrix=[...['standard','night','classic','scoreboard'].flatMap(theme=>[[390,844],[375,667],[320,568]].flatMap(([width,height])=>['medium','large'].map(fontSize=>({theme,width,height,fontSize})))),{theme:'standard',width:320,height:568,fontSize:'large',name:'長谷川長谷川博光太郎'}];
+  const matrix=[...THEME_IDS.flatMap(theme=>[[390,844],[375,667],[320,568]].flatMap(([width,height])=>['medium','large'].map(fontSize=>({theme,width,height,fontSize})))),{theme:'standard',width:320,height:568,fontSize:'large',name:'長谷川長谷川博光太郎'}];
   for(const {theme,width,height,fontSize,name} of matrix){
     const label=`${theme} ${width}x${height} ${fontSize}${name?' long name':''}`,{ctx,p}=await open({width,height,theme,fontSize,name});
     let s=await look(p);

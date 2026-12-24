@@ -106,10 +106,12 @@
   - 完成條件：分兩批實作，每批屬R2、版本為MINOR（依合併順序採番）。第一批為桌機左欄、手機摘要、キャリア→年度別；第二批為引退畫面、共有画像，並含通算表補打数／四球及390px打者「通算成績」數字斷行的修正（決定8）。引退畫面的表格改由UI模組唯讀產生，`endGame`的RNG呼叫順序不變，以S／RNG前後比對證明。合併前完成日文欄名母語校對（G1(b)，使用者決定2026-12-05），網頁與共有画像共用欄名表。各批完成本機相關E2E與Quick；第二批須GitHub手動Full PASS；各批Preview確認。
   - 依據：[提案](tasks/STAT_LAYOUT_PROPOSAL.md) §2（現行資料限制）、§5（影響測試）、§8（決定）。
 
-- [ ] **UI-THEME-STYLE-01** — `DECIDED / NOT_IMPLEMENTED`（2026-12-05）。
+- [ ] **UI-THEME-STYLE-01** — `PARTIAL`（四套中的①`whiteboard`已實作，2.20.0，待PR併入與Preview確認；②～④未實作）。
   - 現況：參考外部設計風格的配色主題 POC（[提案](tasks/THEME_STYLE_POC.md)）。基準dev `9a10c64`（2.7.2），本機注入主題CSS截圖、未改程式；候選`neon`、`blackgold`、`whiteboard`、`magical`，以現行`standard`／`night`對照。37組對比度規則：`neon`有4組未達，其餘三者（`whiteboard`、`magical`調整色值後）全數通過。
   - code owner決定（2026-12-05，PR #172留言，提案§7）：四套全部採用，保留現有主題，預設維持`standard`，玩家於「表示設定」切換。正式名稱與實作順序：①ホワイトボード（`whiteboard`）→②マジカル（`magical`，同意§6 A1～A3：主要按鈕漸層、Zen Maru Gothic、星形背景）→③黒金（`blackgold`，同意§6 A1：主要按鈕黑字）→④ネオン（`neon`）。
   - 完成條件：每套各一支實作PR，屬R2／MINOR（依合併順序採番）。各套：表示設定可切換、對比度規則全數通過、共有画像輸出確認、本機相關測試與Quick、Preview確認。`magical`另記錄字型載入方式，確認iPhone Safari、大字級、停用按鈕的可讀性及分享圖片輸出，並更新`CURRENT_SPEC.md`的主題token與字體規定；`neon`先修正POC中4組未達標的對比色值再加入。
+  - ①`whiteboard`（2.20.0，R2／MINOR，分支`feat/theme-whiteboard`，2026-12-24使用者核准色值）：以現行規則重算POC色值，`--gold` `#ffd02f`使特性標籤2組、事件徽章文字1組與框線1組未達標，改為`#e0b000`；新增色帶`--band-bg` `#1b2559`／`--band-text` `#f6f1e6`／`--band-accent` `#ffd02f`；`--shadow-base`依淺色主題規則用`--chalk`的50%（POC原值12%會使對話框遮罩幾乎不可見）。本機（macOS＋Brave，非CI）：Quick 152 PASS／0 FAIL，相關E2E 25支個別PASS，1280／390／320px（特大字級）與共有画像畫面確認；reviewer無中度以上（low 4項已處理）。GitHub手動Full與Preview未執行。
+  - ②～④動工前須知：POC色值未含2.8.0的3個色帶基礎色；`magical`的`--gold` `#f2b705`使`--tag-legend`（4.46）與事件徽章框線（2.88）未達標，`#ecb005`起通過；`magical`的`--shadow-base`為25%，同樣不符淺色主題規則；`neon`除原4組外，兩套深色主題的徽章框線尚未計算。每加一套須更新`ui/share-theme.js`的主題清單與`award-identity-policy.test`的核准置換鏈、`display-preferences.test`的核准色值、`replay-share-theme-e2e`的背景色與`note-layout-e2e`的圓角期待值。
   - 順序：依PR #175決定6（[版面組合提案](tasks/LAYOUT_COMBO_POC.md) §7、§10.7），等UI-LAYOUT-COMBO-01版面定案後再接入四套配色並驗收。
   - 依據：[提案](tasks/THEME_STYLE_POC.md) §3（一覽）、§6（共通事項）、§7（決定）。
 

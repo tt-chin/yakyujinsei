@@ -5,7 +5,7 @@ import {THEMES,THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 import {themeColors,composite,contrastRatio} from './support/theme-colors.mjs';
 
 // The only place the theme list is written out; every other test iterates THEME_IDS (UI-DESIGN-TOKENS-04).
-assert.deepEqual(THEMES.map(({id,label})=>[id,label]),[['standard','スタンダード'],['night','ナイター'],['classic','クラシック'],['scoreboard','スコアボード']]);
+assert.deepEqual(THEMES.map(({id,label})=>[id,label]),[['standard','スタンダード'],['night','ナイター'],['classic','クラシック'],['scoreboard','スコアボード'],['whiteboard','ホワイトボード']]);
 assert.deepEqual(THEME_IDS,THEMES.map(theme=>theme.id));
 assert.ok(Object.isFrozen(THEMES)&&Object.isFrozen(THEME_IDS)&&THEMES.every(Object.isFrozen));
 assert.equal(DEFAULT_PREFERENCES.theme,THEME_IDS[0]);
@@ -93,8 +93,14 @@ const BAND={'--band-dim':'color-mix(in oklab,var(--band-text) 78%,var(--band-bg)
 assert.deepEqual(Object.fromEntries(Object.keys(BAND).map(n=>[n,themes.rules[n]])),BAND,'band derived rules');
 assert.deepEqual(rules.filter(n=>EVT01.includes(n)).sort(),[...EVT01].sort(),'all 9 EVT-01 tokens present');
 assert.deepEqual(Object.fromEntries(rules.filter(n=>!EVT01.includes(n)&&!(n in BAND)).map(n=>[n,themes.rules[n]])),Object.fromEntries(approved.tokens.map(t=>['--'+t.name,t.rule])),'rule strings equal the approved -05 rules');
+// The -05 golden covers the 4 themes that existed then; themes added later pin their whole block instead (UI-THEME-STYLE-01).
+const GOLDEN_THEMES=['standard','night','classic','scoreboard'];
+assert.deepEqual(Object.keys(approved.tokens[0].unified).sort(),[...GOLDEN_THEMES].sort(),'-05 golden themes');
+const ADDED={whiteboard:{'--bg':'#f7f8fa','--panel':'#fff','--panel2':'#f1f2f6','--edge':'#e0e2e8','--chalk':'#1c1c1e','--dim':'#555a6a','--amber':'#2a41b6','--clay':'#ff9999','--good':'#187574','--bad':'#c62828','--blue':'#3451e6','--control-edge':'#80838f','--gold':'#e0b000','--primary':'#1c1c1e','--shadow-base':'#1c1c1e80','--focus-ring':'#4262ff','--potential-marker':'#ffd02f99','--band-bg':'#1b2559','--band-text':'#f6f1e6','--band-accent':'#ffd02f','--radius-sm':'8px','--radius-md':'12px','--radius-lg':'16px','--radius-xl':'20px'}};
+assert.deepEqual([...GOLDEN_THEMES,...Object.keys(ADDED)],[...THEME_IDS],'every theme has approved values');
+for(const [theme,want] of Object.entries(ADDED))assert.deepEqual(themes.themes[theme],want,theme+' block equals the approved values');
 const hexBytes=h=>[1,3,5,7].map(i=>h.length>i?parseInt(h.slice(i,i+2),16):255);
-for(const theme of THEME_IDS)for(const t of approved.tokens){const got=hexBytes(themes.hex(theme,'--'+t.name)),want=hexBytes(t.unified[theme]);
+for(const theme of GOLDEN_THEMES)for(const t of approved.tokens){const got=hexBytes(themes.hex(theme,'--'+t.name)),want=hexBytes(t.unified[theme]);
   assert.ok(got.every((v,i)=>Math.abs(v-want[i])<=1),`${theme} --${t.name}: ${themes.hex(theme,'--'+t.name)} vs approved ${t.unified[theme]}`);}
 // Each font stack must start with a family that index.html actually loads from Google Fonts.
 const base=readFileSync(new URL('../docs/styles/base.css',import.meta.url),'utf8');

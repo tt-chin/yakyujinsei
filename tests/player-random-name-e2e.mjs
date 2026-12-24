@@ -10,6 +10,7 @@ import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {assertSameCareer} from './support/first-difference.mjs';
 import {PLAYER_FAMILY_NAMES,PLAYER_GIVEN_NAMES} from '../docs/src/data/player-names.js';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),baseline='f3bffeee49cd6a9cca3f56b9118bf164992bd8af';
 const arg=n=>process.argv.find(v=>v.startsWith('--'+n+'='))?.slice(n.length+3),output=path.resolve(arg('output')||path.join(os.tmpdir(),'player-random-name'));await mkdir(output,{recursive:true});
 const oldFiles=new Map(),errors=[],results=[];
@@ -37,7 +38,7 @@ const cases=[{id:'empty',raw:'',indices:[0,0],expected:'王貞治'},{id:'spaces'
 let failure;
 try{
  const replays=[];
- for(const width of [320,375,390,1280])for(const theme of ['standard','night','classic','scoreboard']){
+ for(const width of [320,375,390,1280])for(const theme of THEME_IDS){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
   await ctx.addInitScript(()=>{window.__buttonEntropy=0;const words=[0,0,0,0,1,1,2,2,3,3],native=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=array=>{if(array instanceof Uint32Array&&array.length===1){if(window.__buttonEntropy>=words.length)throw Error('EXTRA_NAME_DRAW');array[0]=words[window.__buttonEntropy++];return array;}return native(array);};});
   const page=await ctx.newPage();wire(page);await page.goto(base+'/?seed=button-fixed-seed');await page.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await page.locator('#seg-pos [data-v="IF"]').click();await page.locator('#in-name').fill('山田太郎');await page.locator('#in-name').blur();
@@ -55,7 +56,7 @@ try{
   results.push({id:'button-'+width+'-'+theme,status:'PASS'});await ctx.close();
  }
  {const ctx=await browser.newContext({viewport:{width:320,height:844}});await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));const page=await ctx.newPage();wire(page);await page.goto(base+'/?seed=button-fixed-seed');await page.waitForFunction(()=>!document.querySelector('#btn-start').disabled);await page.locator('#seg-pos [data-v="IF"]').click();await page.locator('#in-name').fill('山田太郎');await page.locator('#btn-start').click();const frames=[await snapshot(page)],actions=[];for(let i=0;i<3;i++){actions.push(await page.evaluate(()=>window.__nameTest.step()));frames.push(await snapshot(page));}assertSameCareer(replays[0],{frames,actions},'zero vs four name clicks: complete S/choices/RNG exact with same final manual input');await ctx.close();results.push({id:'button-RNG-zero-vs-four',status:'PASS'});}
- console.log('PASS button: 16 viewport/themes, touch/Enter/Space, focus, events, idempotence, exact state/RNG replay');
+ console.log('PASS button: '+4*THEME_IDS.length+' viewport/themes, touch/Enter/Space, focus, events, idempotence, exact state/RNG replay');
  if(!process.argv.includes('--button-only'))for(const pos of ['P','IF'])for(const spec of cases){
   const pair=[];
   for(const old of [true,false]){
