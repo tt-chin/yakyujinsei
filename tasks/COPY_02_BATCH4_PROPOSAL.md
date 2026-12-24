@@ -529,7 +529,7 @@ PR #205 已併入 dev（`8a46331`），E2 待實作。
   - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式 `disc` 列（`ui-redesign-review-e2e`「core unchanged」）、刪除畫面模式 `franchise` 片段（`game-view-dom-e2e`）。
 - **reviewer**：無 critical／high／medium；low 2 項：`ui-redesign-review-e2e` 失敗訊息補上 E2（已修正）、BACKLOG 與本記錄（本次一併更新）。
 - **PR**：[PR #208](https://github.com/tt-chin/yakyujinsei/pull/208)（→dev）。GitHub 手動 Full [Tests #446](https://github.com/tt-chin/yakyujinsei/actions/runs/51333680621)（2026-12-23，受測 SHA `56c575b37b65703908ba1131b7cca1df587b8fcb`）：**PASS 187/187**，8 個 batch 與 aggregate 均成功，`issues: []`。其後合入 dev 的 PR #207 文件更新並記錄本結果，差異僅 Markdown，產品與測試內容不變，依 R0 不重跑 Full。
-- **未完成**：PR 審查與併入 dev（code owner）、dev Preview 確認。
+- **合併**：PR #208 已於 2026-12-24 併入 dev（`78ed25f`）；待 dev Preview 確認。
 
 ## 17. E3（表・回顧・共有画像・特性卡）改寫前後對照（2026-12-23）
 
@@ -649,7 +649,7 @@ JUDGMENT 1 筆：
 | 74 | `trait-result-card.js:24` | スポンサーイベントの勝負選択に累計5回成功。 | （維持） |  |
 | 75 | `trait-result-card.js:24` | 25歳未満で勝負選択に累計7回成功。 | （維持） |  |
 | 76 | `trait-result-card.js:24` | 25歳未満で安全選択に累計15回成功し、私生活の条件を達成。 | 25歳未満で安全選択に累計15回成功。浮気・不倫の発覚がなく、夜食などの誘惑に負けた回数も5回未満。 | 未說明是什麼條件；依`event-policy.js:65` |
-| 77 | `trait-result-card.js:24` | 私生活と間食の累計が取得条件に到達。 | 浮気・不倫とその発覚、夜食などの誘惑に負けた回数が合計4回以上。 | 未說明條件；依`event-policy.js:67` |
+| 77 | `trait-result-card.js:24` | 私生活と間食の累計が取得条件に到達。 | 「自律の鬼」を取得しておらず、浮気・不倫とその発覚が合わせて1回以上。夜食などの誘惑に負けた回数も含めて合計4回以上。 | 未說明條件；依`event-policy.js:67`（含未取得「自律の鬼」、浮気・不倫與發覚合計至少1回） |
 | 78 | `trait-result-card.js:24` | 対人イベントの失敗または私生活の悪評により取得。 | トレーニング以外のイベントで勝負選択に累計11回失敗、または「クズ男」を取得済み。 | 與規則不符：計入的是訓練以外（含贊助）的勝負選擇失敗，且要超過10次（`event-policy.js:55,66`） |
 | 79 | `trait-result-card.js:31` | / 球団がトレードを拒否する、非売品の扱いになります。 | / 「非売品」として扱われ、球団はトレードに応じません。 | 連體修飾不自然；與「非売品」卡片（`career-movement.js:63`起）的規則一致 |
 | 80 | `trait-result-card.js:32` | / 得意分野での出場機会を追加する起用補正があります。 | / 得意分野での出場機会が増えます。 | 「起用補正」為內部用語；規則是出場數×1.25（`professional-season.js:58`起） |
@@ -683,9 +683,11 @@ JUDGMENT 1 筆：
   - 相關的 Full 專用入口個別執行 30 支 PASS（升版前的程式，其後只改版本號與履歷）。首輪的 FAIL：`share-image-intl`、`replay-share-theme` 為未接對照；另有 4 次為同時執行過多造成的 30 秒載入逾時，降低並行後重跑 PASS。
   - 畫面：320px 特大字級的特性卡、引退の表・プロフィール、振り返り，以及共有画像的標題，無截斷或橫向溢出，console 錯誤 0（狀態為範例值）。
   - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式「子ども」列（`ui-redesign-review-e2e`）、刪除畫面模式「重傷」列（`season-summary-e2e`）、刪除「件）」列（`replay-share-theme-e2e`）。
-- **reviewer**：文案與 §17、§18 一致。high 1：`season-summary-e2e` 未接對照（已修正）。low 1：「私生活多忙」的說明省略了「至少 1 次浮気・不倫或発覚」的條件（`event-policy.js:67`）；卡片只在取得後顯示，對看到的玩家不構成錯誤，維持核准文案。
+- **reviewer**：high 1：`season-summary-e2e` 未接對照（已修正）。low 1：「私生活多忙」的說明省略了「至少 1 次浮気・不倫或発覚」的條件（`event-policy.js:67`），已於 2026-12-24 依使用者指示補全（見下方）。
 - **用詞統一（2026-12-24，使用者核准）**：選手畫面狀態欄的「大きな故障（通算）」改為「重傷（通算）」（`career-presenter.js:42`），與プロフィール的「重傷：N回」及計次來源的「重傷」卡片（`player-injury.js:93`）一致。E3 合計 15 筆，版本維持 2.18.2。`salary-detail.js:23` 的「大きな故障」是狀態分類，不是次數，維持原文。
   - 比對：`copy-02-comparison.mjs` 的 E3 畫面模式加一列；`career-presenter.test` 在舊端套用一次並確認恰好出現一次；`record-condition-fix.test` 更新期待值。E3 標記在 `4fdef4e` 已存在但該版仍是舊標籤，因此不要用 `4fdef4e` 當比較基準（會誤報這一列）。
   - 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；相關的 Full 專用入口個別執行 14 支 PASS（含 `game-view-dom-e2e`）；390px 與 320px 特大字級的狀態欄無截斷或橫向溢出。reviewer 無中度以上問題。
-- **Full**：GitHub 手動 Full Tests #447 PASS 187／187，對象為 `4fdef4e23f1a7de0361d30b18cabdabe84b25db1`（用詞統一之前）。用詞統一屬純顯示變更，依 AGENTS §6.1 未重跑 Full。
-- **未完成**：PR 審查；PR #208 併入 dev 後把 base 改為 dev；dev Preview 確認；BACKLOG 的 COPY-02 項目待 #207、#208 的 `BACKLOG.md` 衝突處理後更新。
+- **取得理由補正（2026-12-24，使用者指示）**：依 `event-policy.js:67`，在「私生活多忙」原說明補上未取得「自律の鬼」與浮気・不倫及發覚合計至少 1 次的必要條件，最終文案見 §18 #77。只修改 `trait-result-card.js` 這 1 筆字串；同步修正 `copy-02-comparison.mjs` 原始碼與畫面對照，版本仍為 2.18.2。相關測試 `trait-result-card.test`（57,506 案例、所有分支及狀態不變）PASS；另直接驗證實際判定的 5 個邊界情境與卡片文案 PASS。本次本機 Chromium 執行檔缺失，未能重拍最終文字；§17 的特性卡 B 截圖為補正前版本，最終畫面待 Preview 確認。
+- **Full**：GitHub 手動 Full [Tests #447](https://github.com/tt-chin/yakyujinsei/actions/runs/51347468629) PASS 187／187，對象為 `4fdef4e23f1a7de0361d30b18cabdabe84b25db1`（用詞統一與取得理由補正之前）。後續變更屬純顯示與對應測試，依 AGENTS §6.1 限定驗證，未重跑 Full。
+- **PR 狀態**：PR #208 已併入 dev（`78ed25f`，2026-12-24），[PR #210](https://github.com/tt-chin/yakyujinsei/pull/210) 已改指 dev；BACKLOG 已更新。
+- **未完成**：PR 審查與併入 dev、dev Preview 確認。

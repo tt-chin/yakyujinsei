@@ -21,7 +21,7 @@ export class TraitResultCard {
     if(!S.traits?.[key]||shown.has(key))return {title:label,html:''};
     node.dataset.traitResult=key;node.dataset.traitName=label;
     const effect=EVENT_TRAIT_TEXT[key]||TRAIT_TEXT[key];
-    const reasons={favorite:'25歳未満で通常選択に累計10回成功。',adking:'スポンサーイベントの勝負選択に累計5回成功。',clutch:'25歳未満で勝負選択に累計7回成功。',disc:'25歳未満で安全選択に累計15回成功。浮気・不倫の発覚がなく、夜食などの誘惑に負けた回数も5回未満。',distract:'浮気・不倫とその発覚、夜食などの誘惑に負けた回数が合計4回以上。',cancer:'トレーニング以外のイベントで勝負選択に累計11回失敗、または「クズ男」を取得済み。'};
+    const reasons={favorite:'25歳未満で通常選択に累計10回成功。',adking:'スポンサーイベントの勝負選択に累計5回成功。',clutch:'25歳未満で勝負選択に累計7回成功。',disc:'25歳未満で安全選択に累計15回成功。浮気・不倫の発覚がなく、夜食などの誘惑に負けた回数も5回未満。',distract:'「自律の鬼」を取得しておらず、浮気・不倫とその発覚が合わせて1回以上。夜食などの誘惑に負けた回数も含めて合計4回以上。',cancer:'トレーニング以外のイベントで勝負選択に累計11回失敗、または「クズ男」を取得済み。'};
     if(reasons[key]&&html===effect)html=reasons[key]+'<br>'+html;
     const memorial=['confidante','goldcloth','miraclegen','strongpitch','stronghit','legend','smallschool','grinder','rainbow','taiwan'];
     const plain=String(html).replace(/<[^>]*>/g,'');
