@@ -411,7 +411,7 @@
 3. 正式環境同樣先套用並確認，才併入 main。
 4. 現行 Worker 的 `INSERT` 明列欄位，所以先加欄位不影響現行版本；需要退版時也不必移除欄位。
 
-2026-12-24 使用者回報 Preview 與 Production D1 均已新增欄位。2.19.0 的實際保存與通知待 Preview 驗證。正式環境使用 GitHub Pages＋獨立 Worker，發布時須另部署 Worker（見 [運用手順](../ops/bug-reports/README.md)）。
+2026-12-24 使用者回報 Preview 與 Production D1 均已新增欄位。2.19.0 的實際保存與通知已在 Preview 確認（使用者回報，2026-12-24）。正式環境使用 GitHub Pages＋獨立 Worker，發布時須另部署 Worker（見 [運用手順](../ops/bug-reports/README.md)）。
 
 **12-4. 限制**
 
@@ -456,4 +456,10 @@
 - GitHub 手動 Full [#448](https://github.com/tt-chin/yakyujinsei/actions/runs/51347506972)（`1803a67`）：186／187，`dialog-back-e2e` FAIL（`Execution context was destroyed`）。原因是測試的競態：`evaluate` 內呼叫 `history.back()` 離開頁面，跳轉可能早於回覆；測試檔與 dev 相同，在不含 2c 的程式上延後回覆可重現。已改為回覆後才返回，須以新 commit 重跑 Full。
 - GitHub 手動 Full [#449](https://github.com/tt-chin/yakyujinsei/actions/runs/51354539159)（`a03b8839453fd98b00a5c49a00a8dec048f76ed3`）：186／187，`display-preferences-e2e` 等待字級選項逾時，原因未查明。同一 commit 的 [#450](https://github.com/tt-chin/yakyujinsei/actions/runs/51381447506)：187／187 PASS，本機設定畫面重跑20次未重現（依 PR #209 原驗證紀錄）。
 - 2026-12-24 審查修正：整合 dev `f0b1907`（#208、#210 已合併，2.18.2），保留兩版歷史與現行規格；版本 2.19.0。附帶文字變更或錯誤提示重開可編輯表單時取消勾選、收合確認區，保留相同文字由選單重開的草稿狀態與結果不明的重送。相關 E2E 新增覆蓋；修正後以實際表單模組與模擬 DOM（背景鎖定與 HTTP 回應為替身）確認初始不勾選、同內容保留、變更／錯誤提示取消、未知結果原鍵原內容重送、新草稿及不再同意時不附帶，均 PASS。JS 語法及版本歷史生成確認通過。本機 Chromium 執行檔不存在，完整瀏覽器 E2E 與 Quick 尚未執行。不改遊戲狀態／RNG。兩套 D1 已套用 002（使用者回報）。
-- **未完成**：整合後相關 E2E、Quick 與 GitHub 手動 Full（#450 不是最終 SHA）；PR 審查、dev Preview 實際保存與通知信；正式發布時更新獨立 Worker。
+- **合併**：PR #209 已於 2026-12-24 併入 dev（`87d2bbd7be63e49e24575d8abe1642cd70c1154c`）。
+- 合併後驗證（2026-12-24）：
+  - CI Quick [#455](https://github.com/tt-chin/yakyujinsei/actions/runs/51523903377)（push，`87d2bbd`）PASS。
+  - GitHub 手動 Full [#456](https://github.com/tt-chin/yakyujinsei/actions/runs/51593367357)（`87d2bbd7be63e49e24575d8abe1642cd70c1154c`）：187／187 PASS，`issues: []`。合併前的 [#454](https://github.com/tt-chin/yakyujinsei/actions/runs/51518438625)（`b9cce3c552205ecb7254262dd0863abbb6d6c7f0`，git tree 與 `87d2bbd` 相同）亦成功。
+  - 本機（macOS＋Brave，非 CI）對 `87d2bbd` 個別執行相關 E2E 14 支，全部 PASS：`bug-report`（183 項）、`error-capture`（47 項）、`dialog-back`、`qa-replay`（audit）、`ui-redesign-review`、`game-view-dom`、`display-preferences`、`season-summary`、`share-image-intl`、`replay-share-theme`、`design-tokens-03`、`trait-display`、`trait-system`、`stat-layout-retirement`。#449 的 `display-preferences-e2e` 逾時未重現，原因仍未查明。
+- dev Preview：附帶／不附帶兩種報告的 D1 保存、管理者通知信、Reply-To、受理番號均已確認（使用者回報，2026-12-24）。
+- **未完成**：正式發布時更新獨立 Worker，並在正式環境確認保存與通知。

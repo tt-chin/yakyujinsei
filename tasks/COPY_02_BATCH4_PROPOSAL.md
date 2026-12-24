@@ -529,7 +529,7 @@ PR #205 已併入 dev（`8a46331`），E2 待實作。
   - 負向控制皆 FAIL（`ERR_ASSERTION`）：刪除原始碼模式 `disc` 列（`ui-redesign-review-e2e`「core unchanged」）、刪除畫面模式 `franchise` 片段（`game-view-dom-e2e`）。
 - **reviewer**：無 critical／high／medium；low 2 項：`ui-redesign-review-e2e` 失敗訊息補上 E2（已修正）、BACKLOG 與本記錄（本次一併更新）。
 - **PR**：[PR #208](https://github.com/tt-chin/yakyujinsei/pull/208)（→dev）。GitHub 手動 Full [Tests #446](https://github.com/tt-chin/yakyujinsei/actions/runs/51333680621)（2026-12-23，受測 SHA `56c575b37b65703908ba1131b7cca1df587b8fcb`）：**PASS 187/187**，8 個 batch 與 aggregate 均成功，`issues: []`。其後合入 dev 的 PR #207 文件更新並記錄本結果，差異僅 Markdown，產品與測試內容不變，依 R0 不重跑 Full。
-- **合併**：PR #208 已於 2026-12-24 併入 dev（`78ed25f`）；待 dev Preview 確認。
+- **合併**：PR #208 已於 2026-12-24 併入 dev（`78ed25f`）；dev Preview 已確認（使用者回報，2026-12-24）。
 
 ## 17. E3（表・回顧・共有画像・特性卡）改寫前後對照（2026-12-23）
 
@@ -688,6 +688,6 @@ JUDGMENT 1 筆：
   - 比對：`copy-02-comparison.mjs` 的 E3 畫面模式加一列；`career-presenter.test` 在舊端套用一次並確認恰好出現一次；`record-condition-fix.test` 更新期待值。E3 標記在 `4fdef4e` 已存在但該版仍是舊標籤，因此不要用 `4fdef4e` 當比較基準（會誤報這一列）。
   - 驗證（本機 macOS＋Brave，非 CI）：Quick 152 PASS／0 FAIL／0 SKIP／0 BLOCKED；相關的 Full 專用入口個別執行 14 支 PASS（含 `game-view-dom-e2e`）；390px 與 320px 特大字級的狀態欄無截斷或橫向溢出。reviewer 無中度以上問題。
 - **取得理由補正（2026-12-24，使用者指示）**：依 `event-policy.js:67`，在「私生活多忙」原說明補上未取得「自律の鬼」與浮気・不倫及發覚合計至少 1 次的必要條件，最終文案見 §18 #77。只修改 `trait-result-card.js` 這 1 筆字串；同步修正 `copy-02-comparison.mjs` 原始碼與畫面對照，版本仍為 2.18.2。相關測試 `trait-result-card.test`（57,506 案例、所有分支及狀態不變）PASS；另直接驗證實際判定的 5 個邊界情境與卡片文案 PASS。本次本機 Chromium 執行檔缺失，未能重拍最終文字；§17 的特性卡 B 截圖為補正前版本，最終畫面待 Preview 確認。
-- **Full**：GitHub 手動 Full [Tests #447](https://github.com/tt-chin/yakyujinsei/actions/runs/51347468629) PASS 187／187，對象為 `4fdef4e23f1a7de0361d30b18cabdabe84b25db1`（用詞統一與取得理由補正之前）。後續變更屬純顯示與對應測試，依 AGENTS §6.1 限定驗證，未重跑 Full。
-- **PR 狀態**：PR #208 已併入 dev（`78ed25f`，2026-12-24），[PR #210](https://github.com/tt-chin/yakyujinsei/pull/210) 已改指 dev；BACKLOG 已更新。
-- **未完成**：PR 審查與併入 dev、dev Preview 確認。
+- **Full**：GitHub 手動 Full [Tests #447](https://github.com/tt-chin/yakyujinsei/actions/runs/51347468629) PASS 187／187，對象為 `4fdef4e23f1a7de0361d30b18cabdabe84b25db1`（用詞統一與取得理由補正之前）。後續變更屬純顯示與對應測試，依 AGENTS §6.1 限定驗證，未重跑 Full。其後合併 #208～#210 的 dev `87d2bbd7be63e49e24575d8abe1642cd70c1154c`（2.19.0，含最終文案）經手動 Full [#456](https://github.com/tt-chin/yakyujinsei/actions/runs/51593367357) PASS 187／187。
+- **合併**：PR #208 已併入 dev（`78ed25f`，2026-12-24），[PR #210](https://github.com/tt-chin/yakyujinsei/pull/210) 已併入 dev（`f0b1907`，2026-12-24）。
+- **Preview**：dev Preview 已確認（使用者回報，2026-12-24），含「私生活多忙」的最終文案。
