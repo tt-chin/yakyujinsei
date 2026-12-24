@@ -226,10 +226,68 @@ export function projectCopy02Batch4E1(text,file){
 }
 export const revertCopy02Batch4E1Source=(file,text)=>projectCopy02Batch4E1(text,file);
 
-// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 4 E1
-// first, then batch 4, batch 2 and batch 1), for E2Es that inject it into the page; null when the baseline has all.
-export function copy02ProjectionSource(batch1,batch2,batch4=false,batch4E1=false){
-  if(!batch1&&!batch2&&!batch4&&!batch4E1)return null;
+// COPY-02 batch 4 group E2 (retirement fan board, career-retirement.js only): approved wording
+// (tasks/COPY_02_BATCH4_PROPOSAL.md §14, §15). Same contract as batch 1. Source mode maps the 14 approved rows; rendered
+// mode maps fragments without the player name or tool role, and the failed-move sentence including the country name
+// only inside that sentence (CTY is used nowhere else).
+export const COPY_02_BATCH4_E2_MARKER='ストイックすぎて怖い。朝4時から球場におるような男';
+
+export function baselineNeedsCopy02Batch4E2(ref,root){
+  try{execFileSync('git',['grep','-q','-F',COPY_02_BATCH4_E2_MARKER,ref,'--','docs/src'],{cwd:root,stdio:'ignore'});return false;}
+  catch(error){if(error.status===1)return true;throw error;}
+}
+
+export function projectCopy02Batch4E2(text,file){
+  if(typeof text!=='string')throw Error('COPY_02_STRING_REQUIRED');
+  if(file===undefined){
+    text=text.replace(/の顔だったのに、アメリカの([^<「」。]*?)ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、/g,'の顔だったのに、アメリカ合衆国の$1ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、');
+    const pairs=[
+      ["いつか子どもを球場に連れていって、「父ちゃんは","いつか子どもを球場へ連れてきて、「父ちゃんは"],
+      ["海外メディア、もう殿堂入りの得票率を予想してて草。どう見ても当確やろ。","海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。"],
+      ["野球ってこんなに面白いんだって教えてくれてありがとう","日本野球を世界へ連れていってくれてありがとう"],
+      ["プロの舞台に立っただけで、画面の前の俺らより何倍もすごいんだよ","少なくとも本当にプロの舞台に立った。画面の前の俺らより何倍もすごい"],
+      ["泥くさく食らいついてた姿、忘れないぞ","泥くさいプレーと大事な一本、忘れないぞ"],
+      ["ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、完全に高値づかみで草。","ではまるで通用せず――「誰やこいつ？」地元ファンも困惑。獲得した球団、完全に高値づかみで草。"],
+      ["優勝をもたらしたチームの顔。永久欠番待ったなし。残ってくれてありがとう","一球団一筋。永久欠番待ったなし。残ってくれてありがとう"],
+      ["代表ユニを着たら別人。永遠の国民的英雄や","代表ユニを着たこの男、永遠の国民的英雄や"],
+      ["胸の日の丸を指さしたあの場面、今でもスマホの壁紙や","胸を指したあの場面、今でもスマホの壁紙や"],
+      ["ストイックすぎて怖い。朝4時から球場におるような男","自律しすぎて怖い。朝4時の球場がホームみたいな男"],
+      ["同じ球団で15年、すべてをささげた。","15年間、一筋の球団にすべてをささげた。"],
+      ["縦縞を10年背負ってくれてありがとう。虎党はずっと忘れへんで","阪神ストライプス愛してる。ずっとついていくで"],
+      ["だけはマジで無双やった。ここ一番で出てくると盛り上がったわ","だけはマジで無双。勝負どころで出せばええねん。"],
+    ];
+    for(const [current,old] of pairs)text=text.split(current).join(old);
+    return text;
+  }
+  if(String(file).split('/').pop()!=='career-retirement.js')return text;
+  const source=[
+    ["'いつか子どもを球場に連れていって、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。'","'いつか子どもを球場へ連れてきて、「父ちゃんは{n}のプレーを生で見たんだぞ」って自慢するわ。'"],
+    ["'海外メディア、もう殿堂入りの得票率を予想してて草。どう見ても当確やろ。'","'海外メディア、もう殿堂入りの得票率を計算してて草。心配ゼロかよ。'"],
+    ["'野球ってこんなに面白いんだって教えてくれてありがとう'","'日本野球を世界へ連れていってくれてありがとう'"],
+    ["'プロの舞台に立っただけで、画面の前の俺らより何倍もすごいんだよ'","'少なくとも本当にプロの舞台に立った。画面の前の俺らより何倍もすごい'"],
+    ["'泥くさく食らいついてた姿、忘れないぞ'","'泥くさいプレーと大事な一本、忘れないぞ'"],
+    ["MLB:'アメリカ'}","MLB:'アメリカ合衆国'}"],
+    ["ではまるで通用せず。現地ファンも「誰やこいつ？」状態。獲った球団、完全に高値づかみで草。`","ではまるで通用せず――「誰やこいつ？」地元ファンも困惑。獲得した球団、完全に高値づかみで草。`"],
+    ["'優勝をもたらしたチームの顔。永久欠番待ったなし。残ってくれてありがとう'","'一球団一筋。永久欠番待ったなし。残ってくれてありがとう'"],
+    ["'代表ユニを着たら別人。永遠の国民的英雄や'","'代表ユニを着たこの男、永遠の国民的英雄や'"],
+    ["胸の日の丸を指さしたあの場面、今でもスマホの壁紙や'","胸を指したあの場面、今でもスマホの壁紙や'"],
+    ["'ストイックすぎて怖い。朝4時から球場におるような男'","'自律しすぎて怖い。朝4時の球場がホームみたいな男'"],
+    ["'同じ球団で15年、すべてをささげた。'","'15年間、一筋の球団にすべてをささげた。'"],
+    ["'縦縞を10年背負ってくれてありがとう。虎党はずっと忘れへんで'","'阪神ストライプス愛してる。ずっとついていくで'"],
+    ["`${S.toolRole}だけはマジで無双やった。ここ一番で出てくると盛り上がったわ`","`${S.toolRole}だけはマジで無双。勝負どころで出せばええねん。`"],
+  ];
+  for(const [current,old] of source){
+    if(text.split(current).length!==2)throw Error('COPY_02_SOURCE_PAIR_NOT_ONCE '+file+': '+current.slice(0,20));
+    text=text.replace(current,()=>old);
+  }
+  return text;
+}
+export const revertCopy02Batch4E2Source=(file,text)=>projectCopy02Batch4E2(text,file);
+
+// Self-contained source of the rendered-text projection for the batches the baseline lacks (batch 4 E2
+// first, then batch 4 E1, batch 4, batch 2 and batch 1), for E2Es that inject it into the page; null when the baseline has all.
+export function copy02ProjectionSource(batch1,batch2,batch4=false,batch4E1=false,batch4E2=false){
+  if(!batch1&&!batch2&&!batch4&&!batch4E1&&!batch4E2)return null;
   const fn=(on,f)=>on?f.toString():'t=>t';
-  return '(text=>('+fn(batch1,projectCopy02Batch1)+')(('+fn(batch2,projectCopy02Batch2)+')(('+fn(batch4,projectCopy02Batch4)+')(('+fn(batch4E1,projectCopy02Batch4E1)+')(text)))))';
+  return '(text=>('+fn(batch1,projectCopy02Batch1)+')(('+fn(batch2,projectCopy02Batch2)+')(('+fn(batch4,projectCopy02Batch4)+')(('+fn(batch4E1,projectCopy02Batch4E1)+')(('+fn(batch4E2,projectCopy02Batch4E2)+')(text))))))';
 }

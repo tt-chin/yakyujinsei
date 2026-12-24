@@ -1,8 +1,12 @@
-# 現行規格（v2.18.0）
+# 現行規格（v2.18.1）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.18.1 引退スレの日本語（COPY-02 第4批 E2）
+
+引退処理（`engine/career-retirement.js`）の「ファン掲示板・引退スレ」のうち、評価段階別の書き込み（FAN[0]～[3]）5件、海外移籍失敗の書き込みと国名（「アメリカ」）、特性別の書き込み（`franchise`、`intlace`、`taiwan`、`disc`、`mrteam`、`goldcloth`、`onetool`）の文言を修正する。匿名掲示板の口調（ネット用語、関西弁と標準語の混在）は維持する。カード見出し、表示条件、書き込みの順序、FAN[0]～[3]の件数（6／5／4／4）と抽選、状態、イベント順序、RNGは変更しない。
 
 ## 2.18.0 年の途中から再開（UX-MOBILE-01 I-2）
 
