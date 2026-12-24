@@ -336,7 +336,7 @@ function drawShareImage({getState,getSeed,LG_N,TEAM_COLOR,teamNick,roleN,playerT
   }
 
   // 栄誉(横2列,長文は自動改行)。
-  hr(); sectionTitle('通算タイトル（'+honors.length+' 件）');
+  hr(); sectionTitle('通算タイトル（'+honors.length+'件）');
   c.font='13px '+sans; c.fillStyle=imageColor.soft;
   let startY = y;
   let currY = startY;

@@ -189,11 +189,11 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     }
     /* UI-STAT-LAYOUT-01 batch 2 (E6). */
     const intlTable=intlTotalsHTML(S);
-    card('','通算成績',jerseyTable(jerseyPeriods?.()||[])+(tables||'<p>（プロレベルの試合実績なし）</p>')+intlTable+(intlHistory?.()||''));
+    card('','通算成績',jerseyTable(jerseyPeriods?.()||[])+(tables||'<p>（プロでの出場記録なし）</p>')+intlTable+(intlHistory?.()||''));
     if(evals.length)card('gold','通算評価',evals.join('<br>'));
     /* タイトルと主要大会成績（グループ化）。 */
     /* タイトルと主要大会成績（グループ化）。 */
-    let honorsHTML = '（彼のキャリアでは賞を受賞していません）';
+    let honorsHTML = '（受賞歴なし）';
     if(S.honors.length) {
       const awardMap = {};
       S.honors.forEach(h => {
@@ -245,9 +245,9 @@ function careerRetirementRules({getState,jerseyPeriods,jerseyRetired,intlHistory
     const lv=S.love;
     const exes=Array.isArray(lv.exes)?lv.exes:[];
     const cur=lv.st==='married'?`妻 ${lv.partner}（子ども${lv.kids}人）`:lv.st==='dating'?`交際中 ${lv.partner}（${lv.dyrs||0}年）`:lv.st==='divorced'?'離婚':'独身';
-    const exStr=exes.length?`｜前妻 ${exes.map(e=>`${e?.name||''}（${Number(e?.kids)||0}）`).join('、')}`:'';
+    const exStr=exes.length?`｜前妻 ${exes.map(e=>`${e?.name||''}（子ども${Number(e?.kids)||0}人）`).join('、')}`:'';
     const totKids=(Number(lv.kids)||0)+exes.reduce((t,e)=>t+(Number(e?.kids)||0),0);
-    card('','キャリアプロフィール',`特性：${tr.join(' ')||'（なし）'}<br>家族：${cur}${exStr}｜子ども合計 ${totKids} 人${lv.affairs?`｜不倫 ${lv.affairs}(${lv.caught})`:''}<br>日本代表出場：${S.intlCount}大会｜キャリア通算の大故障：${S.bigInj}回${S.pos==='P'?`｜トミー・ジョン手術：${S.tjCount}回`:''}<dl class="income-summary">${incomeSummary(S).map(row=>`<dt>${row.label}</dt><dd${row.key==='total'?' class="hl"':''}>${fmtMoney(row.amount)}</dd>`).join('')}</dl>`);
+    card('','キャリアプロフィール',`特性：${tr.join(' ')||'（なし）'}<br>家族：${cur}${exStr}｜子ども：計${totKids}人${lv.affairs?`｜浮気・不倫 ${lv.affairs}回（発覚${lv.caught}回）`:''}<br>日本代表出場：${S.intlCount}大会｜重傷：${S.bigInj}回${S.pos==='P'?`｜トミー・ジョン手術：${S.tjCount}回`:''}<dl class="income-summary">${incomeSummary(S).map(row=>`<dt>${row.label}</dt><dd${row.key==='total'?' class="hl"':''}>${fmtMoney(row.amount)}</dd>`).join('')}</dl>`);
     /* ファンコメント。 */
     const pool=FAN[best].slice(); const picks=[];
     while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(R()*pool.length),1)[0]);

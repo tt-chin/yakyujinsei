@@ -16,7 +16,10 @@ assert.ok(start>0&&end>start);const oldBuilders=old.slice(start,end);
 // Apply that one approved change to the old builders, exactly once; every other value is still compared verbatim.
 const KBO2_OLD="['KBO2','KBOフューチャース']";
 assert.equal(oldBuilders.split(KBO2_OLD).length,2,'the old KBO2 label must occur exactly once in the 097e212 builders');
-const builders=oldBuilders.replace(KBO2_OLD,"['KBO2','KBOフューチャーズ']");
+// COPY-02 batch 4 E3 (approved 2026-12-24): the career total uses the profile's term, 重傷. Applied the same way.
+const INJURY_OLD="label:'大きな故障（通算）'";
+assert.equal(oldBuilders.split(INJURY_OLD).length,2,'the old injury label must occur exactly once in the 097e212 builders');
+const builders=oldBuilders.replace(KBO2_OLD,"['KBO2','KBOフューチャーズ']").replace(INJURY_OLD,"label:'重傷（通算）'");
 const labels=vm.runInNewContext(['ABL','POS_AB','POSN'].map(n=>old.match(new RegExp('^const '+n+'=.*$','m'))[0]).join('\n')+';({ABL,POS_AB,POSN})');
 // Argument-revealing stand-ins, identical for both sides, so a miswired dependency changes the output.
 const helpers={fmtMoney:y=>'¥'+y,fmtIP:ip=>'IP'+ip,displayTrait:key=>'T:'+key,teamNick:team=>'N:'+team};
