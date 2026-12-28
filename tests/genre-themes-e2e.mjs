@@ -73,6 +73,29 @@ try{
     assert.equal(await p.locator('#display-preferences').evaluate(e=>getComputedStyle(e).borderTopWidth),edge,label+' dialog outline');
     cases++;await ctx.close();
   }}));
+  // Every dialog gets the theme outline, whatever ids its own stylesheet uses.
+  await Promise.all(Object.entries(GENRES).map(async([theme,{edge}])=>{
+    const {ctx,p}=await open({width:390,height:844,theme}),got=await p.evaluate(()=>[...document.querySelectorAll('dialog')].map(d=>[d.id||d.className,getComputedStyle(d).borderTopWidth]));
+    assert.ok(got.length>=3,theme+' dialogs present');for(const [name,width] of got)assert.equal(width,edge,`${theme} dialog ${name} outline`);
+    cases++;await ctx.close();
+  }));
+  // rpg: a single command is filled; a choice list is borderless with one ▶ on the first or focused choice; warnings keep
+  // their edge; focus rings reach 3:1 on what is around them (the night page or a window).
+  {
+    const {ctx,p}=await open({width:390,height:844,theme:'rpg'});
+    const look=()=>p.evaluate(()=>[...document.querySelectorAll('#act>.btn')].map(b=>{const s=getComputedStyle(b),c=getComputedStyle(b,'::before');return {bg:s.backgroundColor,edge:s.borderTopColor,cursor:c.content.includes('▶')&&c.opacity==='1'};}));
+    const [single]=await look();assert.deepEqual([single.bg,single.cursor],['rgb(35, 40, 71)',false],'single command stays filled');
+    await p.evaluate(()=>{const act=document.querySelector('#act');act.dataset.decisionKind='CHOICE';act.querySelector('.btn').insertAdjacentHTML('afterend','<button class="btn">B</button><button class="btn warn">C</button>');});
+    let list=await look();assert.deepEqual(list.map(b=>b.cursor),[true,false,false],'cursor starts on the first choice');
+    assert.deepEqual(list.map(b=>b.edge==='rgba(0, 0, 0, 0)'),[true,true,false],'only the warning choice is outlined');
+    await p.keyboard.press('Tab');await p.locator('#act>.btn').nth(1).focus();list=await look();assert.deepEqual(list.map(b=>b.cursor),[false,true,false],'cursor follows the focus');
+    const ring=async(selector,around)=>{await p.evaluate(s=>{const e=document.querySelector(s);if(e.tabIndex<0)e.tabIndex=0;e.focus();},selector);const s=await p.locator(selector).first().evaluate(e=>[e.matches(':focus-visible'),getComputedStyle(e).outlineColor,getComputedStyle(e).outlineStyle]);
+      assert.ok(s[0]&&s[2]==='solid'&&contrastRatio(rgb(s[1]),around)>=3,`rpg focus ring ${selector} ${s}`);};
+    const night=rgb('rgb(35, 40, 71)'),paper=rgb('rgb(251, 247, 234)');
+    await ring('#act>.btn',paper);await p.locator('#main-nav button').nth(1).click();await p.keyboard.press('Tab');
+    await ring('#decision-return',night);await ring('#player-content',night);
+    cases++;await ctx.close();
+  }
   // Isolation, on the log, the allocation and the open settings dialog.
   const snapshot=p=>p.evaluate(()=>[...document.querySelectorAll('html,body,body *')].flatMap(e=>[null,'::before','::after'].map(pseudo=>{
     const c=getComputedStyle(e,pseudo);if(pseudo&&c.content==='none')return pseudo;
