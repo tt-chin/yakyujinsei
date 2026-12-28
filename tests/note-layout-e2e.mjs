@@ -131,11 +131,12 @@ try{
     });
     assert.equal(s.overflow,false,label+' horizontal overflow');
     const wantRadius=theme==='slowlife'?'24px':'10px';/* UI-THEME-STYLE-01: capsule buttons of theme-slowlife.css */assert.equal(s.btnCheck.radius,wantRadius,label+' primary button '+wantRadius+' radius');
-    assert.equal(s.btnCheck.border,1,label+' primary button 1px border');
-    assert.ok(s.btnCheck.shadow!=='none'&&/12px/.test(s.btnCheck.shadow),label+' primary button soft floating shadow: '+s.btnCheck.shadow);
+    const slow=theme==='slowlife',edge=/ 0px 3px 0px 0px$/;/* thick edge and solid shadows */
+    assert.equal(s.btnCheck.border,slow?2:1,label+' primary button border');
+    assert.ok(slow?/ 0px 4px 0px 0px$/.test(s.btnCheck.shadow):s.btnCheck.shadow!=='none'&&/12px/.test(s.btnCheck.shadow),label+' primary button soft floating shadow: '+s.btnCheck.shadow);
     assert.equal(s.btnCheck.disabledShadow,'none',label+' disabled primary button has no shadow');
     assert.equal(s.btnCheck.evRadius,wantRadius,label+' event choice main button radius');
-    assert.equal(s.btnCheck.evShadow,'none',label+' event choice main button has no shadow');
+    if(slow)assert.match(s.btnCheck.evShadow,edge,label+' event choice main button has the plain button edge');else assert.equal(s.btnCheck.evShadow,'none',label+' event choice main button has no shadow');
     assert.equal(s.btnCheck.smallMatch,true,label+' event choice main <small> matches sibling <small> colour');
     assert.ok(s.btnCheck.evSmallContrast>=4.5,label+' event choice main <small> contrast >= 4.5: '+s.btnCheck.evSmallContrast);
     assert.ok(s.tallHeight>1500&&!s.homeOverflow,label+' tall tilted card widens #view-home: '+s.tallHeight);

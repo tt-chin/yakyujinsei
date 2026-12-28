@@ -1,6 +1,7 @@
 // UI-THEME-STYLE-01: the スローライフ theme changes shapes in its own stylesheet (theme-slowlife.css).
 // 1. Board and buttons at the first dice allocation: the 総合 badge and the pills neither overlap nor cut text, the 年俸
-//    pill keeps a 44px target without covering the next pill, the disabled 確定 label is readable, dialogs get the outline.
+//    pill keeps a 44px target without covering the next pill, the disabled 確定 label is readable, warning buttons keep their edge, and the
+//    settings dialog gets the outline.
 // 2. Isolation: with the stylesheet on or off, no element of the other themes changes a computed style, and switching
 //    slowlife -> standard restores every one. slowlife itself must differ (the comparison sees the stylesheet).
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {closeTestBrowser} from './support/browser-cleanup.mjs';
-import {contrastRatio} from './support/theme-colors.mjs';
+import {contrastRatio,composite} from './support/theme-colors.mjs';
 import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
@@ -38,26 +39,29 @@ const allocate=async p=>{await p.locator('#act button').filter({hasText:'トレ�
 const rgb=s=>({rgb:s.match(/[\d.]+/g).slice(0,3).map(v=>v/255),alpha:1});
 let cases=0,failure;
 try{
-  for(const [width,height] of [[390,844],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
+  for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
     const label=`${width}x${height} ${fontSize} ${pos}`,{ctx,p}=await open({width,height,fontSize,pos});await allocate(p);
-    // A long salary, as late in a career.
-    await p.evaluate(()=>{document.querySelector('#bd-sal').textContent='123,456';});
+    // The widest values: a late-career salary, a full risk and a full TJ gauge.
+    await p.evaluate(()=>{document.querySelector('#bd-sal').textContent='123,456,789';document.querySelector('#bd-risk').textContent='100%';const tj=document.querySelector('#bd-tj-gauge');if(tj.textContent)tj.textContent='100.0 / 100';});await frames(p);
     const s=await p.evaluate(()=>{
       const cells=[...document.querySelectorAll('#bd-grid .bd-cell:not([hidden])')],rects=cells.map(e=>e.getBoundingClientRect()),board=document.querySelector('#board').getBoundingClientRect(),overlap=[];
       rects.forEach((a,i)=>rects.slice(i+1).forEach((b,j)=>{if(a.right>b.left+.5&&b.right>a.left+.5&&a.bottom>b.top+.5&&b.bottom>a.top+.5)overlap.push([i,i+1+j]);}));
-      const cut=cells.flatMap((c,i)=>[...c.querySelectorAll('b,span')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<rects[i].left-.5||r.right>rects[i].right+.5||r.top<rects[i].top-1.5||r.bottom>rects[i].bottom+1.5);}).map(e=>e.id||e.textContent));
-      const inner=cells.slice(1).filter(c=>c.querySelector('b').getBoundingClientRect().left<c.querySelector('span').getBoundingClientRect().right-.5).length;
+      document.querySelectorAll('#al-btm .btn.warn').forEach(e=>e.disabled=false);
+      const text=e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect();};
+      const cut=cells.flatMap((c,i)=>[...c.querySelectorAll('b,span')].filter(e=>{const r=text(e);return r.width&&(r.left<rects[i].left-.5||r.right>rects[i].right+.5||r.top<rects[i].top-1.5||r.bottom>rects[i].bottom+1.5);}).map(e=>e.id||e.textContent));
+      const inner=cells.slice(1).filter(c=>text(c.querySelector('b')).left<text(c.querySelector('span')).right-.5).length;
       const t=document.querySelector('#salary-detail-trigger'),r=t.getBoundingClientRect(),x=r.left+r.width/2;let top=r.top,bottom=r.bottom;
       const hit=y=>document.elementFromPoint(x,y)?.closest('#salary-detail-trigger')===t;while(hit(top-1))top--;while(hit(bottom))bottom++;
       const risk=document.querySelector('#bd-risk').closest('.bd-cell'),q=risk.getBoundingClientRect();
-      const main=document.querySelector('#al-btm .main'),m=getComputedStyle(main);
+      const main=document.querySelector('#al-btm .main'),m=getComputedStyle(main),reset=[...document.querySelectorAll('#al-btm .btn.warn')],probe=document.createElement('i');probe.style.color='var(--warning-edge)';document.body.append(probe);const warning=getComputedStyle(probe).color;probe.remove();
       return {count:cells.length,overlap,cut,inner,target:bottom-top,risk:[q.top+1,q.top+q.height/2].every(y=>risk.contains(document.elementFromPoint(q.left+q.width/2,y))),outside:rects.some(a=>a.right>board.right||a.left<board.left),
-        page:document.documentElement.scrollWidth>innerWidth,disabled:main.disabled,color:m.color,bg:m.backgroundColor};
+        page:document.documentElement.scrollWidth>innerWidth,disabled:main.disabled,color:m.color,bg:m.backgroundColor,opacity:+m.opacity,behind:getComputedStyle(document.querySelector('#al-btm')).backgroundColor,warn:reset.length&&reset.every(e=>e.disabled||getComputedStyle(e).borderTopColor===warning)};
     });
     assert.equal(s.count,pos==='P'?4:3,label+' board cells');
     assert.deepEqual([s.overlap,s.cut,s.inner,s.outside,s.page],[[],[],0,false,false],label+' board layout '+JSON.stringify(s));
     assert.ok(s.target>=44&&s.risk,label+' 年俸 target '+JSON.stringify(s));
-    assert.ok(s.disabled&&contrastRatio(rgb(s.color),rgb(s.bg))>=4.5,label+' disabled 確定 is readable '+JSON.stringify(s));
+    assert.ok(s.disabled&&contrastRatio(composite({...rgb(s.color),alpha:s.opacity},rgb(s.behind)),composite({...rgb(s.bg),alpha:s.opacity},rgb(s.behind)))>=4.5,label+' disabled 確定 is readable '+JSON.stringify(s));
+    assert.ok(s.warn,label+' warning buttons keep the warning edge');
     await p.evaluate(()=>document.querySelector('#board-preferences').click());await p.locator('#display-preferences[open]').waitFor();
     assert.equal(await p.locator('#display-preferences').evaluate(e=>getComputedStyle(e).borderTopWidth),'3px',label+' dialog outline');
     cases++;await ctx.close();
