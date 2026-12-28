@@ -42,6 +42,16 @@
   --band-bg:#e8d9b4;--band-text:#4a3b2a;--band-accent:#1f5a2a;--radius-lg:16px;--radius-xl:22px;
   --sans:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif;--font-display:var(--sans);--font-board:var(--sans);
 }
+:root[data-theme="manga"] {
+  color-scheme:light;
+  --bg:#ffffff;--panel:#ffffff;--panel2:#ededed;--edge:#8c8c8c;
+  --chalk:#111111;--dim:#555555;--amber:#c8102e;--clay:#c8102e;
+  --good:#1b7046;--bad:#b3001b;--blue:#1f4e8c;--control-edge:#111111;
+  --gold:#a87900;--primary:#111111;--shadow-base:#11111180;--focus-ring:#1f4e8c;--potential-marker:#c8102e;
+  --band-bg:#111111;--band-text:#ffffff;--band-accent:#ffd23f;
+  --radius-xs:0px;--radius-sm:0px;--radius-md:0px;--radius-lg:0px;--radius-xl:0px;
+  --font-board:var(--font-display);
+}
 
 /* Component colours are derived from each theme's base colours above (UI-DESIGN-TOKENS-05, DESIGN_SYSTEM_PLAN §13). */
 :root {

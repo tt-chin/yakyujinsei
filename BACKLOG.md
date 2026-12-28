@@ -114,6 +114,7 @@
   - 順序：依PR #175決定6（[版面組合提案](tasks/LAYOUT_COMBO_POC.md) §7、§10.7），等UI-LAYOUT-COMBO-01版面定案後再接入四套配色並驗收。
   - 方向變更（2026-12-28，待code owner於PR #214確認）：code owner要的是PR #175的三種風格（漫畫、RPG、スローライフ），不是上述四套配色。PR #213（ホワイトボード）已關閉、未合併。新的POC與6項待決定事項見PR #214（`tasks/GENRE_THEME_POC.md`）。確認前，上述2026-12-05的決定保留為紀錄。
   - スローライフ（`slowlife`，2.20.0）：已在`feat/theme-slowlife`實作；待code owner確認PR #214第1、2項後才合併。Full（GitHub手動）、Preview、實機（iPhone Safari、大字級）未確認。
+  - 野球漫画（`manga`，2.21.0）：已在`feat/theme-manga`實作（疊加於`feat/theme-slowlife`之上，合併順序在其後）；條件同上。擬聲字與教練台詞未包含，待PR #214第5項決定。
   - 依據：[提案](tasks/THEME_STYLE_POC.md) §3（一覽）、§6（共通事項）、§7（決定）。
 
 - [ ] **UI-LAYOUT-COMBO-01** — `RELEASED / DEVICE_PENDING`（2026-12-12：第一批[PR #177](https://github.com/tt-chin/yakyujinsei/pull/177)（2.8.0，`5a86e27`）、第二批[PR #179](https://github.com/tt-chin/yakyujinsei/pull/179)（2.9.0，[第二批計畫](tasks/LAYOUT_COMBO_BATCH2_PLAN.md)，`136a3d2`）、第三批[PR #180](https://github.com/tt-chin/yakyujinsei/pull/180)（2.10.0，共有画像改版，[第三批計畫](tasks/LAYOUT_COMBO_BATCH3_PLAN.md)，`3dca985`）與2.10.1修正[PR #187](https://github.com/tt-chin/yakyujinsei/pull/187)（`fbabc0e`）皆已併入dev（#179、#180、#187為stack #181）。各批GitHub手動Full PASS（見下方各批）。2026-12-12 確認 dev Preview 為 2.11.0，可驗收 2.8.0～2.10.1 的各批改動。剩餘：實機驗收（[驗收清單](tasks/PREVIEW_ACCEPTANCE_CHECKLIST.md) A6、B區的iPhone Safari／Android Chrome部分）與窄螢幕段階燈的code owner決定。各批的dev Preview已確認（使用者回報，2026-12-19），2.8.0～2.10.1已隨PR #199上線）。

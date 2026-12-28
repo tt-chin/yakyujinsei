@@ -5,6 +5,7 @@ export const THEMES = Object.freeze([
   Object.freeze({id:'night',label:'ナイター'}),
   Object.freeze({id:'classic',label:'クラシック'}),
   Object.freeze({id:'scoreboard',label:'スコアボード'}),
-  Object.freeze({id:'slowlife',label:'スローライフ'})
+  Object.freeze({id:'slowlife',label:'スローライフ'}),
+  Object.freeze({id:'manga',label:'野球漫画'})
 ]);
 export const THEME_IDS = Object.freeze(THEMES.map(theme=>theme.id));
