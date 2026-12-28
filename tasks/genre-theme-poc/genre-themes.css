@@ -1,0 +1,186 @@
+/* POC only: three genre themes on the 2.19.0 layout. Colours are theme tokens; shapes are scoped by data-theme. */
+.genre-sfx,.genre-line,.genre-pager{display:none}
+:root[data-theme="manga"]{color-scheme:light;
+ --bg:#ffffff;--panel:#ffffff;--panel2:#ededed;--edge:#8c8c8c;--chalk:#111111;--dim:#555555;--amber:#c8102e;--clay:#c8102e;
+ --good:#1b7046;--bad:#b3001b;--blue:#1f4e8c;--control-edge:#111111;--gold:#a87900;--primary:#111111;--shadow-base:#11111180;--focus-ring:#1f4e8c;--potential-marker:#c8102e;
+ --band-bg:#ffffff;--band-text:#111111;--band-accent:#c8102e;--board-separator-width:0px;--disabled-opacity:.45;
+ --radius-xs:0px;--radius-sm:0px;--radius-md:0px;--radius-lg:0px;--radius-xl:0px;--primary-button-edge:#111;--primary-button-detail:#fff;
+ --font-board:'Dela Gothic One',var(--sans);--g-tone:radial-gradient(#b4b4b4 1.2px,transparent 1.6px)}
+:root[data-theme="rpg"]{color-scheme:light;
+ --bg:#fbf7ea;--panel:#fbf7ea;--panel2:#ece5cf;--edge:#9a947f;--chalk:#1b1e33;--dim:#4a4e6a;--amber:#a62a1c;--clay:#3e9c57;
+ --good:#1f6b38;--bad:#b3261e;--blue:#2a5a94;--control-edge:#4a4e6a;--gold:#a87b12;--primary:#232847;--shadow-base:#0b0d1c80;--focus-ring:#a62a1c;--potential-marker:#a62a1c;
+ --band-bg:#fbf7ea;--band-text:#1b1e33;--band-accent:#a62a1c;--board-separator-width:0px;--disabled-opacity:.45;
+ --radius-xs:2px;--radius-sm:3px;--radius-md:4px;--radius-lg:4px;--radius-xl:6px;
+ --sans:'DotGothic16','Hiragino Kaku Gothic ProN',sans-serif;--mono:var(--sans);--font-display:var(--sans);--font-board:var(--sans);
+ --g-night:#232847;--g-window:inset 0 0 0 3px #fbf7ea,inset 0 0 0 5px #1b1e33}
+:root[data-theme="slowlife"]{color-scheme:light;
+ --bg:#f4ecd6;--panel:#fffdf6;--panel2:#efe3c5;--edge:#c9b48a;--chalk:#4a3b2a;--dim:#6e5b44;--amber:#9a4413;--clay:#c9783a;
+ --good:#2b6f36;--bad:#b0342a;--blue:#2c6684;--control-edge:#8a714b;--gold:#c08a1a;--primary:#2f7a3a;--shadow-base:#4a3b2a80;--focus-ring:#2c6684;--potential-marker:#c9783a;
+ --band-bg:#f4ecd6;--band-text:#4a3b2a;--band-accent:#276a32;--board-separator-width:0px;--disabled-opacity:.45;
+ --radius-lg:16px;--radius-xl:22px;--sans:'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;--font-display:var(--sans);--font-board:var(--sans)}
+
+/* ===== manga ===== */
+[data-theme="manga"] body{background-image:var(--g-tone);background-size:7px 7px}
+[data-theme="manga"] body::before,[data-theme="rpg"] body::before,[data-theme="slowlife"] body::before,
+:is([data-theme="manga"],[data-theme="rpg"],[data-theme="slowlife"]) #start::before{display:none}
+[data-theme="manga"] #start{background:#fff var(--g-tone);background-size:7px 7px}
+[data-theme="manga"] #start .home-title{border:4px solid #111;background:#fff repeating-conic-gradient(from 0deg at 82% 40%,#111 0 1.1deg,#fff 1.1deg 7deg)}
+[data-theme="manga"] #start .home-title>*{position:relative;width:fit-content;background:#fff;padding:2px 8px}
+[data-theme="manga"] #start :is(.home-controls,.browser-save-panel){border:3px solid #111}
+[data-theme="manga"] #start .home-controls{padding:12px}
+[data-theme="manga"] .seg button.on{background:#111;color:#fff;border-color:#111}
+[data-theme="manga"] #board{border-bottom:4px solid #111}
+[data-theme="manga"] #board #bd-name{font-family:'Dela Gothic One',var(--sans);font-weight:400}
+[data-theme="manga"] #board #bd-name small{background:#111;color:#fff;padding:1px 6px;display:inline-block;width:fit-content;margin:2px 0 0}
+[data-theme="manga"] #board #bd-grid{border:2.5px solid #111}
+[data-theme="manga"] #board #bd-grid .bd-cell{border-left:2.5px solid #111}
+[data-theme="manga"] #board #bd-grid .bd-cell:first-child{border-left:0;background:var(--g-tone);background-size:5px 5px}
+[data-theme="manga"] #board #bd-grid .bd-cell:first-child b{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+[data-theme="manga"] #board #bd-grid .bd-cell span{border-bottom:1.5px solid #111;color:#111;font-weight:700;background:#fff}
+[data-theme="manga"] #main-nav{background:#fff;border-bottom:3px solid #111}
+[data-theme="manga"] #log .yr-head{font-family:'Rampart One','Dela Gothic One',var(--sans);font-size:var(--fs-4xl);letter-spacing:.04em;color:#111;text-align:left}
+[data-theme="manga"] #log .yr-head::before{content:none}
+[data-theme="manga"] #app{background:#fff}
+[data-theme="manga"] #log .card{--note-tilt:0deg!important;background:#fff var(--g-tone);background-size:7px 7px;border:3px solid #111;border-radius:0;padding:10px;transform:none;animation-name:pop}
+[data-theme="manga"] #log .card:nth-child(3n+2 of .card:not([hidden],.gold)):not(:has(table)){clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),0 100%)}
+[data-theme="manga"] #log .card::after{content:none}
+[data-theme="manga"] #log .card>:not(.genre-sfx,.genre-line){background:#fff;margin:0;padding:3px 10px;border-inline:2.5px solid #111}
+[data-theme="manga"] #log .card>:first-child{border-top:2.5px solid #111;padding-top:8px}
+[data-theme="manga"] #log .card>details{border-bottom:2.5px solid #111;padding-bottom:10px}
+[data-theme="manga"] #log .card>p[data-reader-period]{color:#c8102e;font-weight:900}
+[data-theme="manga"] #log .card>h4{font-family:'Dela Gothic One',var(--sans);font-weight:400;font-size:var(--fs-4xl);line-height:1.35}
+[data-theme="manga"] #log .card.gold{border-width:5px;padding:26px 16px 18px;background:#fff repeating-conic-gradient(from 0deg at 62% 45%,#111 0 1.1deg,#fff 1.1deg 6deg);background-size:auto}
+[data-theme="manga"] #log .card>h4 .event-badge{font-family:var(--sans);font-weight:900}
+[data-theme="manga"] .event-important{font-family:var(--sans)}
+[data-theme="manga"] .genre-sfx{display:block;position:absolute;z-index:1;top:-2px;right:8px;font-family:'Dela Gothic One',var(--sans);font-size:28px;line-height:1;color:#c8102e;-webkit-text-stroke:5px #fff;paint-order:stroke fill;transform:rotate(-7deg);transform-origin:100% 0;pointer-events:none;white-space:nowrap;letter-spacing:-.02em}
+[data-theme="manga"] .card.gold .genre-sfx{font-size:42px;top:4px;right:10px}
+[data-theme="manga"] .card.bad .genre-sfx{color:#111}
+[data-theme="manga"] .career-review,[data-theme="manga"] .ui-panel{border:3px solid #111;border-radius:0;background:#fff;box-shadow:5px 5px 0 #c8102e}
+[data-theme="manga"] :is(.career-review,.ui-panel) h2{font-family:'Dela Gothic One',var(--sans);font-weight:400}
+[data-theme="manga"] #act{background:#fff;border-top:4px solid #111;backdrop-filter:none}
+[data-theme="manga"] #act>.title{font-family:'Dela Gothic One',var(--sans);font-weight:400;color:#111}
+[data-theme="manga"] .btn{background:#fff;border:2.5px solid #111;box-shadow:3px 3px 0 #111}
+[data-theme="manga"] .btn.main:not(:disabled){background:#111;border-color:#111;box-shadow:4px 4px 0 #c8102e}
+[data-theme="manga"] #act[data-event-choice="true"]>.btn.main{background:#fff;border-color:#111;box-shadow:3px 3px 0 #111}
+[data-theme="manga"] #act .abrow{border:2.5px solid #111;border-radius:0}
+[data-theme="manga"] #act .abrow .bar{border-radius:0;background:#fff var(--g-tone);background-size:5px 5px}
+[data-theme="manga"] #act .abrow .bar i{border-radius:0}
+[data-theme="manga"] #act .abrow [data-allocation-action]{border:2px solid #111;border-radius:0;background:#fff}
+[data-theme="manga"] #act .abrow :is(.nm,.val){font-family:'Dela Gothic One',var(--sans);font-weight:400}
+[data-theme="manga"] .die{border:2.5px solid #111}
+[data-theme="manga"] dialog{border:4px solid #111;border-radius:0;box-shadow:7px 7px 0 #111}
+
+/* ===== rpg ===== */
+[data-theme="rpg"] body,[data-theme="rpg"] #start,[data-theme="rpg"] #app,[data-theme="rpg"] #game-main{background:var(--g-night)}
+[data-theme="rpg"] :is(#start .home-title,#start .home-controls,#start .browser-save-panel,#start #home-settings,#board,#main-nav,#player-tabs,#career-tabs,#log .card,.career-review,.ui-panel,#act,#act .abrow,dialog){background:#fbf7ea;border:3px solid #1b1e33;border-radius:6px;box-shadow:var(--g-window),0 0 0 2px #fbf7ea}
+[data-theme="rpg"] #start .home-controls,[data-theme="rpg"] #start #home-settings{padding:16px}
+[data-theme="rpg"] #start .sub{letter-spacing:0}
+[data-theme="rpg"] #start .home-credit,[data-theme="rpg"] #start .home-credit a{color:#fbf7ea}
+[data-theme="rpg"] #board{padding:12px 16px;margin:3px}
+[data-theme="rpg"] #board #bd-name{font-family:var(--sans);font-weight:400}
+[data-theme="rpg"] #board #bd-grid{border:0;border-top:2px dashed #9a947f;padding-top:4px}
+[data-theme="rpg"] #board #bd-grid .bd-cell{border:0}
+[data-theme="rpg"] #board #bd-grid .bd-cell span{border:0;margin:0}
+[data-theme="rpg"] #board #bd-grid #bd-risk::after{content:'';display:block;height:7px;margin:2px 6px 0;border:2px solid #1b1e33;border-radius:2px;background:linear-gradient(90deg,#b3261e var(--g-risk,0%),transparent 0)}
+[data-theme="rpg"] #board .lamp i{border-radius:0;transform:rotate(45deg) scale(.8)}
+[data-theme="rpg"] #main-nav{margin:5px 3px 0;padding:9px 10px}
+[data-theme="rpg"] :is(#player-tabs,#career-tabs){margin:8px 3px;padding:9px 10px}
+[data-theme="rpg"] :is(#main-nav,#player-tabs,#career-tabs) button{font-weight:400}
+[data-theme="rpg"] :is(#main-nav button[aria-current="page"],#player-tabs button[aria-selected="true"],#career-tabs button[aria-selected="true"]){background:transparent;color:#1b1e33;border-color:transparent}
+[data-theme="rpg"] :is(#main-nav button[aria-current="page"],#player-tabs button[aria-selected="true"],#career-tabs button[aria-selected="true"])::before{content:'▶';content:'▶' / '';margin-right:3px}
+[data-theme="rpg"] #log .yr-head{color:#fbf7ea;letter-spacing:.08em;text-align:left;font-weight:400;font-size:var(--fs-lg)}
+[data-theme="rpg"] #log .yr-head:is(::before,::after){color:inherit}
+[data-theme="rpg"] #log .yr-head::before{content:'◆ '}
+[data-theme="rpg"] #log .card{--note-tilt:0deg!important;transform:none;padding:16px 18px;animation-name:pop}
+[data-theme="rpg"] #log .card::after{content:none}
+[data-theme="rpg"] #log .card.gold{border-color:#a87b12;box-shadow:inset 0 0 0 3px #fbf7ea,inset 0 0 0 5px #a87b12,0 0 0 2px #fbf7ea}
+[data-theme="rpg"] #log .card :is(p,li){line-height:1.8}
+[data-theme="rpg"] :is(h2,h4,b,.btn,.hl,.up,.dn){font-weight:400}
+[data-theme="rpg"] .event-important{border-radius:2px}
+[data-theme="rpg"] :is(.career-review,.ui-panel){padding:18px}
+[data-theme="rpg"] #act{margin:6px 3px 3px;padding:16px;backdrop-filter:none}
+[data-theme="rpg"] #act>.title{font-weight:400;color:#1b1e33}
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn{position:relative;padding-left:28px;background:transparent;border:0;border-radius:0;box-shadow:none;color:#1b1e33;text-align:left}
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn small{color:var(--dim)}
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not([data-genre-arrow])::before{content:'▶';content:'▶' / '';position:absolute;left:8px;opacity:0}
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]:not(:has(>.btn:is(:hover,:focus-visible)))>.btn:first-of-type::before,
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:is(:hover,:focus-visible)::before{opacity:1!important}
+[data-theme="rpg"] #act .abrow{padding:13px 15px}
+[data-theme="rpg"] #act .abrow .bar{border-radius:2px;background:#fbf7ea;height:12px}
+[data-theme="rpg"] #act .abrow .bar i{border-radius:0;background:repeating-linear-gradient(90deg,#3e9c57 0 7px,transparent 7px 9px)}
+[data-theme="rpg"] #act .abrow [data-allocation-action]{border-radius:3px}
+[data-theme="rpg"] .die{border:3px solid #1b1e33}
+[data-theme="rpg"] #decision-jump{color:#1b1e33}
+[data-theme="rpg"][data-genre-paging] #act,[data-theme="rpg"][data-genre-paging] #act-toggle,[data-theme="rpg"][data-genre-paging] #decision-jump,[data-theme="rpg"] [data-genre-wait]{display:none!important}
+[data-theme="rpg"][data-genre-paging] #view-home[data-allocation-open]>#log{display:flex!important}
+[data-theme="rpg"][data-genre-paging] .genre-pager{display:flex;gap:8px;position:sticky;bottom:0;z-index:22;margin:6px 3px 3px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#fbf7ea;border:3px solid #1b1e33;border-radius:6px;box-shadow:var(--g-window),0 0 0 2px #fbf7ea}
+.genre-pager button{min-height:44px;border:0;background:transparent;color:#1b1e33;font:400 var(--fs-xl) var(--sans);cursor:pointer}
+.genre-pager .genre-next{flex:1;text-align:left;padding-left:12px}
+.genre-pager .genre-next span{display:inline-block;animation:g-bob .7s steps(2) infinite}
+.genre-pager .genre-all{font-size:var(--fs-sm);color:var(--dim);text-decoration:underline}
+@keyframes g-bob{50%{transform:translateY(4px)}}
+::highlight(genre-unread){color:transparent}
+
+/* ===== slow life ===== */
+[data-theme="slowlife"] body,[data-theme="slowlife"] #app,[data-theme="slowlife"] #start{background:#f4ecd6 repeating-linear-gradient(135deg,rgb(255 255 255 / .4) 0 10px,transparent 10px 20px)}
+[data-theme="slowlife"] #start .home-title{background:#fffdf6;border:3px solid #4a3b2a;border-radius:24px;text-align:center}
+[data-theme="slowlife"] #start h1{font-weight:900}
+[data-theme="slowlife"] #start .home-controls{border:2.5px solid #4a3b2a;border-radius:22px;padding:14px}
+[data-theme="slowlife"] #board{background:#f4ecd6 repeating-linear-gradient(135deg,rgb(255 255 255 / .4) 0 10px,transparent 10px 20px)}
+[data-theme="slowlife"] #board #board-menu-toggle{border:2.5px solid #4a3b2a;border-radius:50%;background:#fffdf6;box-shadow:0 3px 0 #4a3b2a;min-width:46px;min-height:46px}
+[data-theme="slowlife"] #board #bd-period b{font-weight:900}
+[data-theme="slowlife"] #board #bd-grid{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);grid-template-rows:29px 29px;gap:4px 7px;border:0}
+[data-theme="slowlife"] #board #bd-grid .bd-cell{flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:4px;border:2px solid #4a3b2a;border-radius:999px;background:#fffdf6;padding:0 10px;grid-column:2 / -1}
+[data-theme="slowlife"] #board #bd-grid .bd-cell:first-child{grid-column:1;grid-row:1 / 3;flex-direction:column-reverse;justify-content:center;gap:0;border:3px solid #4a3b2a;border-radius:50%;background:#ffd66b;padding:0;width:62px;height:62px}
+[data-theme="slowlife"] #board #bd-grid[data-pitcher="true"] .bd-cell:nth-child(3){grid-column:2}
+[data-theme="slowlife"] #board #bd-grid[data-pitcher="true"] .bd-cell:nth-child(4){grid-column:3}
+[data-theme="slowlife"] #board #bd-grid .bd-cell span{border:0;margin:0;color:#4a3b2a;font-weight:700}
+[data-theme="slowlife"] #board #bd-grid .bd-cell b{font-weight:900}
+[data-theme="slowlife"] #board #bd-grid #bd-ovr{color:#4a3b2a;font-size:23px;line-height:1}
+[data-theme="slowlife"] :is(#main-nav,#player-tabs,#career-tabs){background:#e3d6b4;border:0;border-radius:999px;margin:6px 12px;padding:4px;gap:4px;box-shadow:0 0 0 6px #f4ecd6}
+[data-theme="slowlife"] :is(#player-tabs,#career-tabs){border-radius:22px;box-shadow:none}
+[data-theme="slowlife"] :is(#main-nav,#player-tabs,#career-tabs) button{border:2.5px solid transparent;border-radius:999px}
+[data-theme="slowlife"] :is(#main-nav button[aria-current="page"],#player-tabs button[aria-selected="true"],#career-tabs button[aria-selected="true"]){background:#fffdf6;color:#4a3b2a;border-color:#4a3b2a}
+[data-theme="slowlife"] #log .yr-head{font-weight:900;color:#6e5b44;font-size:var(--fs-lg);letter-spacing:.08em}
+[data-theme="slowlife"] #log .yr-head::before{content:'✿ ';color:#b8506a}
+[data-theme="slowlife"] #log .card{--note-tape:rgb(140 200 220 / .75);--note-rule:#eadfc6}
+[data-theme="slowlife"] #log .card.gold{--note-tape:rgb(255 200 80 / .9)}
+[data-theme="slowlife"] .btn{border:2.5px solid #4a3b2a;border-radius:24px;background:#fffdf6;box-shadow:0 3px 0 #4a3b2a;padding-inline:18px}
+[data-theme="slowlife"] .btn.main:not(:disabled){background:#2f7a3a;border-color:#4a3b2a;box-shadow:0 4px 0 #4a3b2a}
+[data-theme="slowlife"] #act[data-event-choice="true"]>.btn.main{background:#fffdf6;box-shadow:0 3px 0 #4a3b2a}
+[data-theme="slowlife"] .btn:active{transform:translateY(3px);box-shadow:none}
+[data-theme="slowlife"] #act{background:#f4ecd6;border-top:0;backdrop-filter:none}
+[data-theme="slowlife"] #act[data-allocation-session] #al-btm{background:#f4ecd6}
+[data-theme="slowlife"] dialog{border:3px solid #4a3b2a;border-radius:24px}
+[data-theme="slowlife"] .random-name-button,[data-theme="manga"] .random-name-button,[data-theme="rpg"] .random-name-button{padding:0}
+
+/* ===== speech (manga: coach, slow life: manager) ===== */
+:is([data-theme="manga"],[data-theme="slowlife"]) .genre-line{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px}
+.genre-line svg{width:44px;height:44px;display:block}
+.genre-line p{position:relative;font-weight:700;line-height:1.6!important;padding:8px 12px;margin:0;background:#fff;color:var(--chalk);border:2.5px solid var(--chalk);border-radius:18px}
+.genre-line p::before{content:'';position:absolute;left:-8px;top:50%;width:11px;height:11px;margin-top:-7px;background:#fff;border:solid var(--chalk);border-width:0 0 2.5px 2.5px;transform:rotate(45deg)}
+.genre-line p b{display:block;font-size:var(--fs-sm);color:var(--dim)}
+[data-theme="manga"] .genre-line p{border-radius:50% / 26%;padding:10px 18px}
+@media(min-width:1100px) and (min-height:700px){
+ [data-theme="rpg"] :is(#board,#main-nav,#act,.genre-pager){margin:3px}
+ [data-theme="rpg"] #game-main{border:0;padding:2px}
+ [data-theme="slowlife"] #game-main{border:2.5px solid #4a3b2a;border-radius:22px}
+ [data-theme="manga"] #game-main,[data-theme="manga"] #board{border:3px solid #111}
+ [data-theme="slowlife"] #board #bd-grid{max-width:560px}
+ [data-theme="rpg"] #desktop-player .ui-panel{margin:2px 2px 14px}
+ [data-theme="manga"] #desktop-player .ui-panel{margin-right:6px}
+}
+
+/* fixes after first capture */
+[data-theme="rpg"] #start .home-credit{background:transparent}
+[data-theme="slowlife"] #board #bd-grid .bd-cell{min-height:0;height:100%}
+[data-theme="slowlife"] #board #salary-detail-trigger{position:relative}
+[data-theme="slowlife"] #board #salary-detail-trigger::after{content:'';position:absolute;inset:-9px 0 -7px}
+[data-theme="slowlife"] #main-nav{box-shadow:0 0 0 6px #f4ecd6,-12px 0 0 6px #f4ecd6,12px 0 0 6px #f4ecd6}
+[data-theme="slowlife"] .career-review{border:2.5px solid #4a3b2a;border-radius:16px}
+[data-theme="slowlife"] .career-review[data-career-review="retirement"] h2{font-weight:900}
+[data-theme="manga"] #log .card.gold .genre-sfx{font-size:31px;top:0}
+[data-theme="manga"] #log .card.gold>h4{padding-top:8px}
+[data-theme="manga"] dialog{border:4px solid #111!important;border-radius:0!important;box-shadow:7px 7px 0 #111!important}
+[data-theme="slowlife"] dialog{border:3px solid #4a3b2a!important}
+:is([data-theme="manga"],[data-theme="slowlife"]) .btn.main:disabled{color:var(--chalk);box-shadow:none}
