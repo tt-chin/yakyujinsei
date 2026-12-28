@@ -18,7 +18,7 @@ async function verifyDesktopContract(page,screenshot){
           const aside=document.querySelector('#desktop-career'),r=aside.getBoundingClientRect();
           return {html,left:r.left,right:r.right,width:r.width,overflow:document.documentElement.scrollWidth>innerWidth,
             labels:[...target.querySelectorAll('dt')].map(n=>({text:n.textContent,width:n.getBoundingClientRect().width})),
-            values:[...target.querySelectorAll('dd')].map(n=>({scroll:n.scrollWidth,client:n.clientWidth})),
+            values:[...target.querySelectorAll('dd')].map(n=>({text:n.textContent,scroll:n.scrollWidth,client:n.clientWidth,family:getComputedStyle(n).fontFamily})),
             texts:target.textContent};
         },{theme,font});
         try{
@@ -26,7 +26,7 @@ async function verifyDesktopContract(page,screenshot){
           assert.ok(result.left>=0&&result.right<=width);
           assert.ok(result.width>=270&&result.width<=320,'UI 2.0 keeps one bounded player sidebar');
           for(const label of result.labels)assert.ok(label.width>=80,'label must not collapse to one-character column: '+label.text);
-          for(const value of result.values)assert.ok(value.scroll<=value.client+1,'contract value overflow');
+          for(const value of result.values)assert.ok(value.scroll<=value.client+1,'contract value overflow: '+JSON.stringify({width,theme,font,...value}));
           assert.match(result.texts,/1,234,567,890万円/);
           assert.match(result.texts,/2031年/);
           if(screenshot&&width===1876&&theme==='night'&&font==='large')await page.screenshot({path:screenshot.replace('menu-1280.png','contract-wide.png')});
