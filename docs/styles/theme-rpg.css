@@ -100,3 +100,6 @@
  [data-theme="rpg"] #view-home[data-allocation-open]>#act{margin:0}
  [data-theme="rpg"] #game-main{border:2px solid var(--rpg-paper);background:var(--rpg-night)}
 }
+/* The dot font puts the longest yearly salary 3px over this column. Chromium up to at least 151 trims the closing ） at
+   the line end, calls it a fit and lets it overflow; full-width brackets make it wrap. */
+[data-theme="rpg"] #desktop-career .ui-data-list dd{text-spacing-trim:space-all}
