@@ -1,8 +1,20 @@
-# 現行規格（v2.21.0）
+# 現行規格（v2.22.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.22.0 テーマ「レトロRPG」（UI-THEME-STYLE-01）
+
+表示設定のテーマの7番目に「レトロRPG」（`rpg`）を追加する。既定値は`standard`のまま。
+
+- 配色と字体：`styles/themes.css`のテーマ区画に基礎色20個、角丸5個（2／3／4／4／6px）、字体4個（`--sans`はDotGothic16を先頭とし、`--mono`・`--font-display`・`--font-board`は`--sans`と同じ）を定義する。Webフォントは追加しない。
+- 形：`styles/theme-rpg.css`に置き、全規則を`[data-theme="rpg"]`に限定する。ページの背景は濃紺（`--rpg-night`）、`--bg`（`#fbf7ea`）はウィンドウの地色とし、濃紺の上に直接置く文字は年度見出しだけで、明るい色にする。ブラウザーのテーマ色は従来どおり`--bg`を使い、最上部のウィンドウと同じ色になる。HTML、DOM順序、文言は他のテーマと同じ。
+- 上部ボードと訓練の配分画面の枠は既存の余白に収め、390px幅の配分画面で本文領域を画面の高さの約70%とする。
+- 選択肢が2つ以上ある場面では、選択肢を枠なしの一覧とし、先頭、またはポインターかフォーカスのある選択肢に装飾の「▶」を付ける。フォーカスの枠線は従来どおり表示する。選択肢が1つの場面は塗りの主ボタンとする。
+- `--band-*`（濃紺に明るい文字）は共有画像の見出し帯に使い、画面内では`#board`と`.home-title`でウィンドウ用の値に置き換える。
+- 無効なボタンの対比度、警告ボタンの枠、年俸欄のタップ領域は2.21.0と同じ条件とする。
+- 既存6テーマの表示、保存形式、S、RNG、共有URLは変更しない。
 
 ## 2.21.0 テーマ「野球漫画」（UI-THEME-STYLE-01）
 
@@ -159,7 +171,7 @@ KBO二軍（`KBO2`）の階級名を「KBOフューチャーズ」とする（`e
 
 ## 2.8.0 スコアボード型ヘッダーとスクロール時の折りたたみ（UI-LAYOUT-COMBO-01 第1批）
 
-上部ボード（#board）はスタンダード・ナイター・クラシック・スコアボードで濃い色帯、スローライフ（2.20.0）でベージュの縞模様、野球漫画（2.21.0）で白地に黒枠（いずれもテーマの基礎色`--band-bg`、文字`--band-text`、強調`--band-accent`、補助文字・枠`--band-dim`、罫線`--band-rule`）に表示する。以下の字体・選択中の塗り・ナビの内余白はスローライフと野球漫画を除く（2.20.0節・2.21.0節を参照）。ホームのロゴはDela Gothic One（`--font-display`）、ボードの選手名（`#board #bd-name`）は2.15.2よりZen Maru Gothic 900（読込失敗時は`--sans`）、ボードの年度・年齢・総合などの数値はDotGothic16（`--font-board`）で表示し、読込失敗時は`--sans`／`--mono`に戻る。ナイター・スコアボードはボード下に強調色2px（`--board-separator-width`）の区切り線を引き、その分ボード下余白を減らして4テーマのボード高をそろえる。三分頁ナビと選手／キャリアの子分頁は、選択中を`--chalk`の塗り（文字`--bg`）、未選択を透明背景で示す。ナビの高さ・内余白・ボタン寸法は従来どおり。
+上部ボード（#board）はスタンダード・ナイター・クラシック・スコアボードで濃い色帯、スローライフ（2.20.0）でベージュの縞模様、野球漫画（2.21.0）で白地に黒枠、レトロRPG（2.22.0）で二重枠のウィンドウ（いずれもテーマの基礎色`--band-bg`、文字`--band-text`、強調`--band-accent`、補助文字・枠`--band-dim`、罫線`--band-rule`）に表示する。以下の字体・選択中の塗り・ナビの内余白はスローライフ・野球漫画・レトロRPGを除く（2.20.0～2.22.0の各節を参照）。ホームのロゴはDela Gothic One（`--font-display`）、ボードの選手名（`#board #bd-name`）は2.15.2よりZen Maru Gothic 900（読込失敗時は`--sans`）、ボードの年度・年齢・総合などの数値はDotGothic16（`--font-board`）で表示し、読込失敗時は`--sans`／`--mono`に戻る。ナイター・スコアボードはボード下に強調色2px（`--board-separator-width`）の区切り線を引き、その分ボード下余白を減らして4テーマのボード高をそろえる。三分頁ナビと選手／キャリアの子分頁は、選択中を`--chalk`の塗り（文字`--bg`）、未選択を透明背景で示す。ナビの高さ・内余白・ボタン寸法は従来どおり。
 
 球場写真はホーム（開始画面）だけでなく、プレイ画面の外側背景（`body::before`、`styles/stadium-background.css`）にも表示し、プレイ画面内の読み取り面（`#app`）はテーマ背景色（`--bg`）とする（2.15.3）。ホームの見出しは88%不透明の色帯、作成・設定・案内のパネルは不透明の`--panel`。
 
@@ -685,7 +697,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 
 ## 8. 表示設定（v1.7.0）
 
-- テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード、slowlife＝スローライフ（2.20.0）、manga＝野球漫画（2.21.0）。
+- テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード、slowlife＝スローライフ（2.20.0）、manga＝野球漫画（2.21.0）、rpg＝レトロRPG（2.22.0）。
 - 文字サイズ：small＝小さめ（0.90）、medium＝標準（1.00）、large＝大きめ（1.15）、xlarge＝特大（1.30、2.12.0）。各テキストの基準サイズへ一度だけ倍率を掛ける。
 - 表示密度：standard＝標準、compact＝コンパクト。余白・間隔だけを縮め、イベント、成功率、リスク、年俸、条件、能力、警告、seedを省略しない。タップ領域は44px以上。狭い画面の操作領域は内部スクロールで本文を完全に隠さない。
 - 保存キーは`yakyujinsei.display.v1`。保存形式は`{schemaVersion:1,theme:'standard',fontSize:'medium',density:'standard'}`。既定値はstandard／medium／standard。
@@ -698,7 +710,7 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 - 間隔トークン（v1.16.8、UI-DESIGN-TOKENS-09、base.cssの`:root`）：`--space-4xs`2／`--space-3xs`4／`--space-2xs`6／`--space-xs`8／`--space-sm`10／`--space-md`12／`--space-lg`16／`--space-xl`20／`--space-2xl`24／`--space-3xl`32／`--space-4xl`40／`--space-5xl`60px。px値のmargin・padding・gapは`var(--space-*)`で書き、`--space-scale`は掛けない（コンパクト表示は従来どおり部品トークン`--log-padding`・`--card-*`・`--choice-gap`等で調整）。`0`は字面値。`calc()`・`var()`・`env()`・`auto`・負値を含む宣言は全体を対象外とし、記分板・ログ・年俸明細・開始画面外枠・メインナビ・選手／キャリア画面・能力ガイドの7宣言に14／20／16／18／24px等の字面値が残る。
 - インラインの固定値（UI-DESIGN-TOKENS-06）：index.html・career-retirement.js・share-image.jsの固定版面値はbase.cssの規則（id規則またはclass）に置く。style属性には実行時の値（球団色`--team-color`、負傷強調、`display:none`の表示切替）だけを書く。
 - 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は各テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は全テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。
-- テーマ区画は基礎色20個のほか、base.css／preferences.cssの`:root`にある非色トークン（角丸・影・文字・間隔）を上書きしてよい（UI-DESIGN-TOKENS-06）。現行ではナイター・スコアボードだけが`--board-separator-width`（既定0px）を2pxに上書きし、スローライフが角丸2個と字体3個（2.20.0）、野球漫画が角丸5個と字体1個（2.21.0）を上書きする。それ以外のトークンは書かない（display-preferences.testで検証）。
+- テーマ区画は基礎色20個のほか、base.css／preferences.cssの`:root`にある非色トークン（角丸・影・文字・間隔）を上書きしてよい（UI-DESIGN-TOKENS-06）。現行ではナイター・スコアボードだけが`--board-separator-width`（既定0px）を2pxに上書きし、スローライフが角丸2個と字体3個（2.20.0）、野球漫画が角丸5個と字体1個（2.21.0）、レトロRPGが角丸5個と字体4個（2.22.0）を上書きする。それ以外のトークンは書かない（display-preferences.testで検証）。
 - 対応ブラウザの下限はBaseline 2023（Chrome／Edge 111+、Firefox 113+、Safari／iOS Safari 16.2+、`color-mix()`の対応起点）。下限未満では自訂属性に書いた`color-mix()`が計算値で無効となり、部品色が失効する（受容済み）。relative color（`oklch(from …)`）等は使わない。
 - 色トークンの用途（themes.css、全テーマ共通名。名称は球場・黒板の比喩を維持する）：
 
