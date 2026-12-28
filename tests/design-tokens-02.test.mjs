@@ -46,7 +46,7 @@ const approved=JSON.parse(read('tasks/design-tokens-05/unify-v4.json'));
 const tagKinds=['legend','goldcloth','genius','negative'];
 const tokenNames=[...tagKinds.flatMap(k=>['bg','edge','text'].map(p=>`tag-${k}-${p}`)),'tag-removed-text','tag-removed-edge'];
 const bytes=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-test('all four themes resolve all tag tokens to opaque colors',()=>{for(const t of THEME_IDS)for(const name of tokenNames){const c=colors.color(t,'--'+name);assert.equal(c.alpha,1,t+' --'+name);assert.match(colors.hex(t,'--'+name),/^#[\da-f]{6}$/,t+' --'+name);}});
+test('all themes resolve all tag tokens to opaque colors',()=>{for(const t of THEME_IDS)for(const name of tokenNames){const c=colors.color(t,'--'+name);assert.equal(c.alpha,1,t+' --'+name);assert.match(colors.hex(t,'--'+name),/^#[\da-f]{6}$/,t+' --'+name);}});
 test('standard and classic equal the approved -05 colors',()=>{
   let n=0;
   for(const t of ['standard','classic'])for(const name of tokenNames){

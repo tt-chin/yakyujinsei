@@ -1,7 +1,7 @@
 // INT-01: in a real browser, キャリア → 実績 lists the tournaments actually played (S.intlTraitResults) after the 実績
 // panel, and the retirement 通算成績 card shows the same list right after the 国際大会通算 table. Rows are collapsed
 // <details> (year, name, rank); expanding shows the saved 本大会の個人成績 or 記録なし. No tournaments → no extra node.
-// Viewing / expanding never changes S (rngState included). Checked at 1280 and 390 px and in all 4 themes.
+// Viewing / expanding never changes S (rngState included). Checked at 1280 and 390 px and in all themes.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
@@ -9,10 +9,11 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
-const THEMES=['standard','night','classic','scoreboard'];
+const THEMES=THEME_IDS;
 const RESULTS={'P12:2027':{eventKey:'P12:2027',year:2027,rank:'準優勝',hadIntlace:false,basePoints:3,awardedPoints:3,injuryAdded:10,finalReached:true,unlockedIntlace:false},
   'WBC:2026':{eventKey:'WBC:2026',year:2026,rank:'優勝',hadIntlace:false,basePoints:5,awardedPoints:5,injuryAdded:10,finalReached:true,unlockedIntlace:false,personalStats:{position:'P',role:'SP',stats:{G:2,IP:9,W:1,SV:0,SO:11,ER:2}}}};
 const hook=`\nwindow.__intlHist={state:()=>JSON.stringify(S),played:r=>{S.intlTraitResults=r;S.intlCount=Object.keys(r).length;S.intlStat={G:5,IP:10,W:1,SV:0,SO:12,ER:3,AB:20,H:6,PA:22,HR:1,RBI:4};},retire:()=>endGame('検証')};`;

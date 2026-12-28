@@ -1,6 +1,6 @@
 // UI-LAYOUT-COMBO-01 batch 2 (tasks/LAYOUT_COMBO_BATCH2_PLAN.md D2): note-layout.css adds no base colour; its --note-*
 // values derive from the theme tokens, with a softer outline and an --amber bar fill in the dark themes. Each new
-// pairing must meet WCAG in all 4 themes (text 4.5:1, non-text 3:1; POC §10.5), resolved through the themes.css model
+// pairing must meet WCAG in all themes (text 4.5:1, non-text 3:1; POC §10.5), resolved through the themes.css model
 // with the note-layout :root blocks injected.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

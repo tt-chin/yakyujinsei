@@ -5,7 +5,7 @@ import {THEMES,THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 import {themeColors,composite,contrastRatio} from './support/theme-colors.mjs';
 
 // The only place the theme list is written out; every other test iterates THEME_IDS (UI-DESIGN-TOKENS-04).
-assert.deepEqual(THEMES.map(({id,label})=>[id,label]),[['standard','スタンダード'],['night','ナイター'],['classic','クラシック'],['scoreboard','スコアボード']]);
+assert.deepEqual(THEMES.map(({id,label})=>[id,label]),[['standard','スタンダード'],['night','ナイター'],['classic','クラシック'],['scoreboard','スコアボード'],['slowlife','スローライフ']]);
 assert.deepEqual(THEME_IDS,THEMES.map(theme=>theme.id));
 assert.ok(Object.isFrozen(THEMES)&&Object.isFrozen(THEME_IDS)&&THEMES.every(Object.isFrozen));
 assert.equal(DEFAULT_PREFERENCES.theme,THEME_IDS[0]);
@@ -93,11 +93,18 @@ const BAND={'--band-dim':'color-mix(in oklab,var(--band-text) 78%,var(--band-bg)
 assert.deepEqual(Object.fromEntries(Object.keys(BAND).map(n=>[n,themes.rules[n]])),BAND,'band derived rules');
 assert.deepEqual(rules.filter(n=>EVT01.includes(n)).sort(),[...EVT01].sort(),'all 9 EVT-01 tokens present');
 assert.deepEqual(Object.fromEntries(rules.filter(n=>!EVT01.includes(n)&&!(n in BAND)).map(n=>[n,themes.rules[n]])),Object.fromEntries(approved.tokens.map(t=>['--'+t.name,t.rule])),'rule strings equal the approved -05 rules');
+// The -05 golden covers the 4 themes that existed then; themes added later pin their whole block instead (UI-THEME-STYLE-01).
+const GOLDEN_THEMES=['standard','night','classic','scoreboard'];
+assert.deepEqual(Object.keys(approved.tokens[0].unified).sort(),[...GOLDEN_THEMES].sort(),'-05 golden themes');
+const ADDED={slowlife:{'--bg':'#f4ecd6','--panel':'#fffdf6','--panel2':'#efe3c5','--edge':'#c9b48a','--chalk':'#4a3b2a','--dim':'#6e5b44','--amber':'#9a4413','--clay':'#c9783a','--good':'#2b6f36','--bad':'#b0342a','--blue':'#2c6684','--control-edge':'#8a714b','--gold':'#c08a1a','--primary':'#2f7a3a','--shadow-base':'#4a3b2a80','--focus-ring':'#2c6684','--potential-marker':'#c9783a','--band-bg':'#e8d9b4','--band-text':'#4a3b2a','--band-accent':'#1f5a2a','--radius-lg':'16px','--radius-xl':'22px','--sans':"'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif",'--font-display':'var(--sans)','--font-board':'var(--sans)'}};
+assert.deepEqual([...GOLDEN_THEMES,...Object.keys(ADDED)],[...THEME_IDS],'every theme has approved values');
+for(const [theme,want] of Object.entries(ADDED))assert.deepEqual(themes.themes[theme],want,theme+' block equals the approved values');
 const hexBytes=h=>[1,3,5,7].map(i=>h.length>i?parseInt(h.slice(i,i+2),16):255);
-for(const theme of THEME_IDS)for(const t of approved.tokens){const got=hexBytes(themes.hex(theme,'--'+t.name)),want=hexBytes(t.unified[theme]);
+for(const theme of GOLDEN_THEMES)for(const t of approved.tokens){const got=hexBytes(themes.hex(theme,'--'+t.name)),want=hexBytes(t.unified[theme]);
   assert.ok(got.every((v,i)=>Math.abs(v-want[i])<=1),`${theme} --${t.name}: ${themes.hex(theme,'--'+t.name)} vs approved ${t.unified[theme]}`);}
 // Each font stack must start with a family that index.html actually loads from Google Fonts.
 const base=readFileSync(new URL('../docs/styles/base.css',import.meta.url),'utf8');
 const loaded=[...html.matchAll(/fonts\.googleapis\.com\/css2\?([^"]+)"/g)].flatMap(m=>[...m[1].matchAll(/family=([^:&]+)/g)].map(f=>decodeURIComponent(f[1].replace(/\+/g,' '))));
 for(const name of ['sans','mono','font-display','font-board']){const first=base.match(new RegExp(`--${name}:'([^']+)'`))?.[1];assert.ok(loaded.includes(first),`--${name} first family ${first} is not loaded (${loaded.join(', ')})`);}
+for(const theme of Object.keys(ADDED)){const first=themes.themes[theme]['--sans']?.match(/^'([^']+)'/)?.[1];if(first)assert.ok(loaded.includes(first),`${theme} --sans first family ${first} is not loaded`);}
 console.log(`Display preferences: theme list, ${THEME_IDS.length*8} combinations, validation, storage failures, isolation, contrast (${contrastPairs} pairs), ${BASE.length} base colors + ${rules.length} derived rules and font loading passed.`);

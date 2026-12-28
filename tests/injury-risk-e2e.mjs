@@ -3,7 +3,7 @@
 // the value shown before the check equals the 故障率 the check used (result card, when uninjured), and afterwards the
 // row reads 判定済み（X%） with the judged breakdown. Hooks then cover the year start before phasePre (stale tmpInj shown as
 // reset), the live tmpInj after phasePre, and a rehab season (no check). Viewing, expanding and re-rendering never
-// change S (rngState included); the breakdown and 潜在能力について keep their own open state. 1280 and 390 px, 4 themes.
+// change S (rngState included); the breakdown and 潜在能力について keep their own open state. 1280 and 390 px, all themes.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
@@ -11,10 +11,11 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
-const THEMES=['standard','night','classic','scoreboard'];
+const THEMES=THEME_IDS;
 const hook=`\nwindow.__headerDraws=0;careerRng.onDraw=()=>window.__headerDraws++;window.__injRisk={draws:()=>window.__headerDraws,state:()=>JSON.stringify(S),done:()=>S.done,set:o=>{Object.assign(S,o);board(1);},mark:()=>{markInjurySeasonStart(S);board(1);},newYear:()=>{S.year++;board(1);}};`;
 const server=createServer(async(req,res)=>{
   try{const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\//,'')||'index.html';if(rel.includes('..'))throw Error('path');

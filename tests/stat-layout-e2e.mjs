@@ -3,7 +3,7 @@
 // Natural P/IF careers on fixed seeds are played into PRO; their shown values must equal the shared formatter applied to
 // the saved S.log[].st / statsByLevel. Fixture states (set through the injected hook on a separate page) cover full-rest,
 // traded, amateur, no current-level total (—), AB 0 and an all-amateur career. Widths 1280/390/320, standard and large
-// font, 4 themes; width crossing 1100px redraws one layout; keyboard expand; S and RNG draws unchanged by viewing.
+// font, all themes; width crossing 1100px redraws one layout; keyboard expand; S and RNG draws unchanged by viewing.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
@@ -13,10 +13,11 @@ import path from 'node:path';
 import os from 'node:os';
 import {yearlyColumns,summaryColumns,keyColumns,formatStat,ESTIMATE_NOTE} from '../docs/src/ui/stat-columns.js';
 import {levelLabel} from '../docs/src/ui/career-record.js';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
-const THEMES=['standard','night','classic','scoreboard'];
+const THEMES=THEME_IDS;
 const hook=`\nwindow.__slDraws=0;careerRng.onDraw=()=>window.__slDraws++;window.__statLayout={draws:()=>window.__slDraws,state:()=>JSON.stringify(S),
   get:()=>JSON.parse(JSON.stringify({done:!!S.done,stage:S.stage,lv:S.lv,pos:S.pos,year:S.year,log:S.log||[],statsByLevel:S.statsByLevel||{}})),
   set:o=>{Object.assign(S,o);board(1);}};`;

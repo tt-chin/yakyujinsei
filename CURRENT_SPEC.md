@@ -1,8 +1,19 @@
-# 現行規格（v2.19.0）
+# 現行規格（v2.20.0）
 
 不具合報告の迷惑送信対策用フィールドは編集不可の hidden input とし、ブラウザーの連絡先自動入力の対象から外す。
 
 本書は実装済みの現行仕様を管理する。作業規則・採番は[AGENTS](AGENTS.md)、未完了・未実装設計は[BACKLOG](BACKLOG.md)、版別変更は[CHANGELOG](CHANGELOG.md)、検証方法は[TESTING](scripts/TESTING.md)を参照する。旧試験結果・承認過程は[整理前の固定記録](https://github.com/tt-chin/yakyujinsei/blob/b56b5c4f6188ce002ac0037608469286c8e3753d/CURRENT_SPEC.md)と各検証報告に保持し、現行仕様や新しいPASSとして扱わない。
+
+## 2.20.0 テーマ「スローライフ」（UI-THEME-STYLE-01）
+
+表示設定のテーマの5番目に「スローライフ」（`slowlife`、明るいテーマ）を追加する。既定値は`standard`のまま。
+
+- 配色と字体：`styles/themes.css`のテーマ区画に基礎色20個、角丸2個（`--radius-lg`16／`--radius-xl`22px）、字体3個（`--sans`はZen Maru Gothicを先頭とする丸ゴシック、`--font-display`・`--font-board`は`--sans`と同じ）を定義する。部品色は既存の共通規則で導出する。
+- 形：`styles/theme-slowlife.css`に置き、全規則を`[data-theme="slowlife"]`に限定する。球場写真の代わりにベージュの縞模様を表示し、上部ボードは丸い「総合」バッジとカプセル型の欄、ナビと子分頁は帯の上のカプセル、ボタンとダイアログは太い輪郭とする。HTML、DOM順序、文言は他のテーマと同じ。装飾の色はこのファイル先頭の`:root[data-theme="slowlife"]`にまとめる。
+- 年俸欄の見た目の高さは29px、タップ領域は44px以上とし、隣の欄を覆わない。無効な「確定」の文字は対比度4.5:1以上とする。
+- 共有画像はこのテーマの色と字体を使い、見出し帯は背景より濃いベージュ（`--band-bg` `#e8d9b4`）とする。特性タグの文字色の対比保護（`ui/share-theme.js`）も対象にする。
+- 遊び方（`guide.html`）は配色だけを適用し、Webフォントは読み込まない。
+- 既存4テーマの表示、保存形式、S、RNG、共有URLは変更しない。
 
 ## 2.19.0 不具合報告への操作記録の添付（QA-REPLAY-01 第二階段 2c）
 
@@ -138,7 +149,7 @@ KBO二軍（`KBO2`）の階級名を「KBOフューチャーズ」とする（`e
 
 ## 2.8.0 スコアボード型ヘッダーとスクロール時の折りたたみ（UI-LAYOUT-COMBO-01 第1批）
 
-上部ボード（#board）は全テーマで濃い色帯（テーマの基礎色`--band-bg`、文字`--band-text`、強調`--band-accent`、補助文字・枠`--band-dim`、罫線`--band-rule`）に表示する。ホームのロゴはDela Gothic One（`--font-display`）、ボードの選手名（`#board #bd-name`）は2.15.2よりZen Maru Gothic 900（読込失敗時は`--sans`）、ボードの年度・年齢・総合などの数値はDotGothic16（`--font-board`）で表示し、読込失敗時は`--sans`／`--mono`に戻る。ナイター・スコアボードはボード下に強調色2px（`--board-separator-width`）の区切り線を引き、その分ボード下余白を減らして4テーマのボード高をそろえる。三分頁ナビと選手／キャリアの子分頁は、選択中を`--chalk`の塗り（文字`--bg`）、未選択を透明背景で示す。ナビの高さ・内余白・ボタン寸法は従来どおり。
+上部ボード（#board）はスローライフ以外の全テーマで濃い色帯、スローライフ（2.20.0）ではベージュの縞模様（いずれもテーマの基礎色`--band-bg`、文字`--band-text`、強調`--band-accent`、補助文字・枠`--band-dim`、罫線`--band-rule`）に表示する。ホームのロゴはDela Gothic One（`--font-display`）、ボードの選手名（`#board #bd-name`）は2.15.2よりZen Maru Gothic 900（読込失敗時は`--sans`）、ボードの年度・年齢・総合などの数値はDotGothic16（`--font-board`）で表示し、読込失敗時は`--sans`／`--mono`に戻る。ナイター・スコアボードはボード下に強調色2px（`--board-separator-width`）の区切り線を引き、その分ボード下余白を減らして4テーマのボード高をそろえる。三分頁ナビと選手／キャリアの子分頁は、選択中を`--chalk`の塗り（文字`--bg`）、未選択を透明背景で示す。ナビの高さ・内余白・ボタン寸法は従来どおり。
 
 球場写真はホーム（開始画面）だけでなく、プレイ画面の外側背景（`body::before`、`styles/stadium-background.css`）にも表示し、プレイ画面内の読み取り面（`#app`）はテーマ背景色（`--bg`）とする（2.15.3）。ホームの見出しは88%不透明の色帯、作成・設定・案内のパネルは不透明の`--panel`。
 
@@ -413,7 +424,7 @@ INT-01：「キャリア → 実績」の実績パネルの後と、引退「通
 
 ### 開発版1.16.11：イベント分類バッジ
 
-イベントの選択画面の見出し（#act）と結果カードの見出し（#log）の先頭に分類バッジを1つ表示する（EVT-01のE1・E2）。表示名はtraining＝トレーニング、encounter＝日常・交流、endorsement＝広報・スポンサー（ui/event-category-badge.jsの一表、選択肢説明文の分類名も同じ表）。選択画面は抽選時点のeffectiveCategory（HS／U／CORPのencounterはtraining）、結果カードはprocessedEventIDsの結果に保存されたcategoryを使い、現在の特性・段階で再計算しない。保存分類が不明ならバッジなしで見出しは従来どおり。配色は4テーマ共通トークン--event-{training,encounter,endorsement}-{bg,edge,text}で、文字対背景4.5:1以上。抽選候補・順序・成功率・効果・RNG・保存データは変更しない。年度別のイベント履歴は上記1.16.12節の規則を用いる。
+イベントの選択画面の見出し（#act）と結果カードの見出し（#log）の先頭に分類バッジを1つ表示する（EVT-01のE1・E2）。表示名はtraining＝トレーニング、encounter＝日常・交流、endorsement＝広報・スポンサー（ui/event-category-badge.jsの一表、選択肢説明文の分類名も同じ表）。選択画面は抽選時点のeffectiveCategory（HS／U／CORPのencounterはtraining）、結果カードはprocessedEventIDsの結果に保存されたcategoryを使い、現在の特性・段階で再計算しない。保存分類が不明ならバッジなしで見出しは従来どおり。配色は全テーマ共通トークン--event-{training,encounter,endorsement}-{bg,edge,text}で、文字対背景4.5:1以上。抽選候補・順序・成功率・効果・RNG・保存データは変更しない。年度別のイベント履歴は上記1.16.12節の規則を用いる。
 
 ### 開発版1.16.10：空欄の選手名
 
@@ -664,22 +675,22 @@ v1.11.5の安全性修正：能力配分の行・Undo・全リセット・確定
 
 ## 8. 表示設定（v1.7.0）
 
-- テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード。
+- テーマ：standard＝スタンダード、night＝ナイター、classic＝クラシック、scoreboard＝スコアボード、slowlife＝スローライフ（2.20.0）。
 - 文字サイズ：small＝小さめ（0.90）、medium＝標準（1.00）、large＝大きめ（1.15）、xlarge＝特大（1.30、2.12.0）。各テキストの基準サイズへ一度だけ倍率を掛ける。
 - 表示密度：standard＝標準、compact＝コンパクト。余白・間隔だけを縮め、イベント、成功率、リスク、年俸、条件、能力、警告、seedを省略しない。タップ領域は44px以上。狭い画面の操作領域は内部スクロールで本文を完全に隠さない。
 - 保存キーは`yakyujinsei.display.v1`。保存形式は`{schemaVersion:1,theme:'standard',fontSize:'medium',density:'standard'}`。既定値はstandard／medium／standard。
 - schemaVersion不一致・壊れたJSONは全既定値へ、未知の値は該当項目だけ既定値へ戻す。ストレージ取得・保存の例外は捕捉し、タブ内で設定を継続する。保存失敗時だけ設定画面内に「この端末には設定を保存できませんでした。」と表示する。
 - 開始画面のseed欄下とゲーム中ボード右端から同一ダイアログを開く。選択を即時適用・保存し、閉じても維持する。「初期設定に戻す」は確認なしで既定値へ戻す。フォーカスを閉じ込め、Escapeで閉じて起点ボタンへ戻す。
 - `src/ui/preferences.js`が設定値・検証・保存・ダイアログを所有する。main.jsで設定適用後にengineを読み込む。themes.cssが色変数を所有し、jp-theme.cssは定義を持たない互換入口。base.css／ui-navigation.cssは意味別トークンを参照し、preferences.cssが文字倍率・密度・設定UIを所有する。
-- フォント（1.13.6、2.8.0、2.15.2）：base.cssが`--sans`（本文）・`--mono`（数値・seed）・`--font-display`（ロゴ・引退見出し・共有画像選手名、Dela Gothic One）・`--font-board`（ボード数値、DotGothic16）を所有し、`board-layout.css`の上部ボード選手名（`#board #bd-name`）は2.15.2より`Zen Maru Gothic` 900（フォールバック`--sans`）を使用する。`--sans`／`--mono`／`--font-display`／`--font-board`の各先頭字体はindex.htmlのGoogle Fonts読込（Dela Gothic One 400、DotGothic16 400、Noto Sans JP 400／500／700／900、IBM Plex Mono 500／700、Zen Maru Gothic 900）と一致させ、display-preferences.testで検証する。
+- フォント（1.13.6、2.8.0、2.15.2）：base.cssが`--sans`（本文）・`--mono`（数値・seed）・`--font-display`（ロゴ・引退見出し・共有画像選手名、Dela Gothic One）・`--font-board`（ボード数値、DotGothic16）を所有し、`board-layout.css`の上部ボード選手名（`#board #bd-name`）は2.15.2より`Zen Maru Gothic` 900（フォールバック`--sans`）を使用する。`--sans`／`--mono`／`--font-display`／`--font-board`の各先頭字体はindex.htmlのGoogle Fonts読込（Dela Gothic One 400、DotGothic16 400、Noto Sans JP 400／500／700／900、IBM Plex Mono 500／700、Zen Maru Gothic 400／500／700／900）と一致させ、display-preferences.testで検証する。
 - 角丸・影トークン（1.13.6、base.cssの`:root`、全テーマ共通）：`--radius-xs`4px、`--radius-sm`6px、`--radius-md`8px、`--radius-lg`10px、`--radius-xl`14px、`--radius-round`50%。複合値は`var(--radius-lg) var(--radius-lg) 0 0`のように組み合わせる。影は層の用途だけをトークン化し、`--shadow-overlay`（ダイアログ）、`--shadow-board`（記分板）、`--shadow-nav`（ナビ）、`--shadow-popover`（ボードメニュー）とする。単回の0／1／2px角丸は字面値のまま。年俸明細リンク・サイコロ・ボードメニューはそれぞれ`--radius-md`・`--radius-lg`・`--radius-xl`（v1.16.7、UI-DESIGN-TOKENS-08で旧7／9／12pxの部品名トークンを統合）、光彩・inset影・チームラベル影は`--shadow-glow`（ランプ）・`--shadow-team-badge`・`--shadow-team-dot`・`--shadow-die`・`--shadow-current`（選択中タブ）とする（UI-DESIGN-TOKENS-06、値不変）。
 - 文字サイズトークン（UI-DESIGN-TOKENS-06で導入、v1.16.7のUI-DESIGN-TOKENS-08で13段階に収斂、base.cssの`:root`）：`--fs-3xs`8／`--fs-2xs`10／`--fs-xs`11／`--fs-sm`12／`--fs-md`13／`--fs-lg`14／`--fs-xl`15／`--fs-2xl`16／`--fs-3xl`18／`--fs-4xl`20／`--fs-5xl`24／`--fs-6xl`28／`--fs-7xl`34px、各`max(var(--font-min),calc(<px>px * var(--font-scale,1)))`（`--font-min`は通常0px、スマートフォン用レイアウトで12px、2.12.0）。CSSの文字サイズは`var(--fs-*)`で書き、`--font-scale`を直接掛けない（例外は`.abrow`の幅2箇所）。相対値（`.85em`、`1em`）は字面値（2.12.0以降、スマートフォン用レイアウトでは`.menu-external`の`.85em`と`<small>`に12pxの下限）。`#save-live`は2.12.0から`var(--fs-xs)`。姓名入力欄・共有画面の入力欄・背番号選択欄は16px以上（2.15.1、iOSのフォーカス時拡大を避ける）。
 - 間隔トークン（v1.16.8、UI-DESIGN-TOKENS-09、base.cssの`:root`）：`--space-4xs`2／`--space-3xs`4／`--space-2xs`6／`--space-xs`8／`--space-sm`10／`--space-md`12／`--space-lg`16／`--space-xl`20／`--space-2xl`24／`--space-3xl`32／`--space-4xl`40／`--space-5xl`60px。px値のmargin・padding・gapは`var(--space-*)`で書き、`--space-scale`は掛けない（コンパクト表示は従来どおり部品トークン`--log-padding`・`--card-*`・`--choice-gap`等で調整）。`0`は字面値。`calc()`・`var()`・`env()`・`auto`・負値を含む宣言は全体を対象外とし、記分板・ログ・年俸明細・開始画面外枠・メインナビ・選手／キャリア画面・能力ガイドの7宣言に14／20／16／18／24px等の字面値が残る。
 - インラインの固定値（UI-DESIGN-TOKENS-06）：index.html・career-retirement.js・share-image.jsの固定版面値はbase.cssの規則（id規則またはclass）に置く。style属性には実行時の値（球団色`--team-color`、負傷強調、`display:none`の表示切替）だけを書く。
-- 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は4テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は4テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。
-- テーマ区画は基礎色20個のほか、base.css／preferences.cssの`:root`にある非色トークン（角丸・影・文字・間隔）を上書きしてよい（UI-DESIGN-TOKENS-06）。現行ではナイター・スコアボードだけが`--board-separator-width`（既定0px）を2pxに上書きする。それ以外のトークンは書かない（display-preferences.testで検証）。
+- 色トークンの構成（v1.16.5、UI-DESIGN-TOKENS-05）：各テーマ区画は基礎色20個（`--bg`、`--panel`、`--panel2`、`--edge`、`--chalk`、`--dim`、`--amber`、`--clay`、`--good`、`--bad`、`--blue`、`--control-edge`、`--gold`、`--primary`、`--shadow-base`、`--focus-ring`、`--potential-marker`、2.8.0のボード色帯`--band-bg`・`--band-text`・`--band-accent`）だけを定義する。部品色59個（1.16.11のイベント分類9個、2.8.0の`--band-dim`・`--band-rule`を含む）は各テーマ区画の後の`:root`区画で`color-mix(in srgb|oklab, …)`規則により基礎色から導出し、規則は全テーマ共通（html要素上で各テーマの基礎色を使って計算される）。テーマ区画に部品色を書かない。規則・各テーマの値・旧値との差は[tasks/design-tokens-05/unify-v4.json](tasks/design-tokens-05/unify-v4.json)と設計系統計画§13。`color-scheme`、`--disabled-opacity`（standard区画のみ）は従来どおり。
+- テーマ区画は基礎色20個のほか、base.css／preferences.cssの`:root`にある非色トークン（角丸・影・文字・間隔）を上書きしてよい（UI-DESIGN-TOKENS-06）。現行ではナイター・スコアボードだけが`--board-separator-width`（既定0px）を2pxに上書きし、スローライフだけが角丸2個と字体3個を上書きする（2.20.0）。それ以外のトークンは書かない（display-preferences.testで検証）。
 - 対応ブラウザの下限はBaseline 2023（Chrome／Edge 111+、Firefox 113+、Safari／iOS Safari 16.2+、`color-mix()`の対応起点）。下限未満では自訂属性に書いた`color-mix()`が計算値で無効となり、部品色が失効する（受容済み）。relative color（`oklch(from …)`）等は使わない。
-- 色トークンの用途（themes.css、4テーマ共通名。名称は球場・黒板の比喩を維持する）：
+- 色トークンの用途（themes.css、全テーマ共通名。名称は球場・黒板の比喩を維持する）：
 
 | トークン | 用途 |
 |---|---|

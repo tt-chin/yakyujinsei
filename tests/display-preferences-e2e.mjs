@@ -122,7 +122,7 @@ try{
   // 2.13.0: closing a dialog takes its history entry back one task later; a reload started before that
   // traversal completes is aborted (ERR_ABORTED), so wait until the entry is gone (no-op on older baselines).
   await page.waitForFunction(()=>!history.state?.dialogHistory);
-  await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'scoreboard');
+  await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),THEME_IDS.at(-1));
   await page.locator('#btn-start').click();await openBoardAction(page,'board-preferences');
   await page.locator('#preferences-close').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.name),'theme');
   await page.keyboard.press('Shift+Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'preferences-close');
