@@ -123,7 +123,7 @@ test('UI 2.0 spacing sites and the name row use shared tokens',()=>{
   assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-3xs','--space-lg','--space-lg','--space-sm'],'UI-LAYOUT-COMBO-01 batch 2 + 2.15.1: card spacing in a year, year heading, panel heading rule');
   assert.deepEqual([...styles['theme-slowlife.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-2xs','--space-3xs','--space-3xs','--space-3xs','--space-lg','--space-sm','--space-sm'],'UI-THEME-STYLE-01 slowlife: board grid, pills and tab tracks');
   assert.deepEqual([...styles['theme-manga.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-2xs','--space-2xs','--space-3xs','--space-4xs','--space-xs','--space-xs'],'UI-THEME-STYLE-01 manga: title, role label, comic panels');
-  assert.deepEqual([...styles['theme-rpg.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-2xs','--space-3xl','--space-3xs','--space-4xs','--space-xs'],'UI-THEME-STYLE-01 rpg: tab windows, cursor, cards, command window');
+  assert.deepEqual([...styles['theme-rpg.css'].matchAll(/var\((--space-[\w-]+)\)/g)].map(m=>m[1]).filter(isSpace).sort(),['--space-2xs','--space-3xl','--space-3xs','--space-3xs','--space-4xs','--space-xs'],'UI-THEME-STYLE-01 rpg: tab windows, cursor, cards, command window');
   // UX-MOBILE-01 I-1 batch 2: the event card summary grows to a 44px hit area, a negative margin keeps its position and
   // position:relative keeps the overlapped bottom edge tappable;
   // pinned here and counted as its former single padding site.
