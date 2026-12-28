@@ -24,8 +24,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const local=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({channel:arg('browser')||'chrome',headless:true});
-// edge: dialog outline; pills: label and value share one line in each cell.
-const GENRES={slowlife:{edge:'3px',pills:true},manga:{edge:'4px',pills:false}};
+// edge: dialog outline; level: cards never tilt, not even while they appear; pills: label and value share one line in each cell.
+const GENRES={slowlife:{edge:'3px',pills:true},manga:{edge:'4px',pills:false,level:true}};
 const errors=[];
 const frames=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const open=async({width,height,theme,fontSize='medium',pos='IF'})=>{
@@ -41,7 +41,7 @@ const allocate=async p=>{await p.locator('#act button').filter({hasText:'トレ�
 const rgb=s=>({rgb:s.match(/[\d.]+/g).slice(0,3).map(v=>v/255),alpha:1});
 let cases=0,failure;
 try{
-  await Promise.all(Object.entries(GENRES).map(async([theme,{edge,pills}])=>{for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
+  await Promise.all(Object.entries(GENRES).map(async([theme,{edge,pills,level}])=>{for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
     const label=`${theme} ${width}x${height} ${fontSize} ${pos}`,{ctx,p}=await open({width,height,theme,fontSize,pos});await allocate(p);
     // The widest values: a late-career salary, a full risk and a full TJ gauge.
     await p.evaluate(()=>{document.querySelector('#bd-sal').textContent='123,456,789';document.querySelector('#bd-risk').textContent='100%';const tj=document.querySelector('#bd-tj-gauge');if(tj.textContent)tj.textContent='100.0 / 100';});await frames(p);
@@ -57,12 +57,15 @@ try{
       const risk=document.querySelector('#bd-risk').closest('.bd-cell'),q=risk.getBoundingClientRect();
       const main=document.querySelector('#al-btm .main'),m=getComputedStyle(main),reset=[...document.querySelectorAll('#al-btm .btn.warn')],probe=document.createElement('i');probe.style.color='var(--warning-edge)';document.body.append(probe);const warning=getComputedStyle(probe).color;probe.remove();
       return {count:cells.length,overlap,cut,inner,target:bottom-top,risk:[q.top+1,q.top+q.height/2].every(y=>risk.contains(document.elementFromPoint(q.left+q.width/2,y))),outside:rects.some(a=>a.right>board.right||a.left<board.left),
-        page:document.documentElement.scrollWidth>innerWidth,disabled:main.disabled,color:m.color,bg:m.backgroundColor,opacity:+m.opacity,behind:getComputedStyle(document.querySelector('#al-btm')).backgroundColor,warn:reset.length&&reset.every(e=>e.disabled||getComputedStyle(e).borderTopColor===warning)};
+        page:document.documentElement.scrollWidth>innerWidth,disabled:main.disabled,color:m.color,bg:m.backgroundColor,opacity:+m.opacity,behind:getComputedStyle(document.querySelector('#al-btm')).backgroundColor,warn:reset.length&&reset.every(e=>e.disabled||getComputedStyle(e).borderTopColor===warning),
+        ground:getComputedStyle(document.querySelector('#board')).backgroundColor,inks:[...document.querySelectorAll('#bd-name,#bd-year,.lamp.on,#save-live p,#bd-grid .bd-cell:not([hidden]) :is(b,span)')].map(e=>[e.id||e.textContent,getComputedStyle(e).color])};
     },pills);
     assert.equal(s.count,pos==='P'?4:3,label+' board cells');
     assert.deepEqual([s.overlap,s.cut,s.inner,s.outside,s.page],[[],[],0,false,false],label+' board layout '+JSON.stringify(s));
     assert.ok(s.target>=44&&s.risk,label+' 年俸 target '+JSON.stringify(s));
     assert.ok(s.disabled&&contrastRatio(composite({...rgb(s.color),alpha:s.opacity},rgb(s.behind)),composite({...rgb(s.bg),alpha:s.opacity},rgb(s.behind)))>=4.5,label+' disabled 確定 is readable '+JSON.stringify(s));
+    for(const [name,color] of s.inks)assert.ok(contrastRatio(rgb(color),rgb(s.ground))>=4.5,`${label} board text ${name}: ${color} on ${s.ground}`);
+    if(level){await p.emulateMedia({reducedMotion:'no-preference'});assert.deepEqual(await p.evaluate(()=>[...new Set([...document.querySelectorAll('#log .card')].map(e=>getComputedStyle(e).animationName))]),['pop'],label+' cards appear without a tilt');await p.emulateMedia({reducedMotion:'reduce'});}
     assert.ok(s.warn,label+' warning buttons keep the warning edge');
     await p.evaluate(()=>document.querySelector('#board-preferences').click());await p.locator('#display-preferences[open]').waitFor();
     assert.equal(await p.locator('#display-preferences').evaluate(e=>getComputedStyle(e).borderTopWidth),edge,label+' dialog outline');

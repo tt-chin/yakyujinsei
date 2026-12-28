@@ -28,16 +28,17 @@
 
 /* Log: comic panels with a tone margin; gold events get focus lines. */
 [data-theme="manga"] #log .yr-head{color:var(--chalk);font-family:var(--font-display);font-size:var(--fs-4xl);font-weight:400;letter-spacing:.04em;text-align:left}
+[data-theme="manga"] #log .yr-head:hover{color:var(--amber)}
 [data-theme="manga"] #log .yr-head::before{content:none}
-[data-theme="manga"] #log .card.card{--note-tilt:0deg;padding:var(--space-sm);transform:none;border:3px solid var(--chalk);border-radius:0;background:var(--bg) var(--manga-tone);background-size:7px 7px}
+[data-theme="manga"] #log .card.card{padding:var(--card-gap);transform:none;animation-name:pop;border:3px solid var(--chalk);border-radius:0;background:var(--bg) var(--manga-tone);background-size:7px 7px}
 [data-theme="manga"] #log .card::after{content:none}
-[data-theme="manga"] #log .card>*{margin:0;padding:var(--space-3xs) var(--space-sm);border-inline:2.5px solid var(--chalk);background:var(--bg)}
+[data-theme="manga"] #log .card>*{margin:0;padding:var(--space-3xs) var(--card-gap);border-inline:2.5px solid var(--chalk);background:var(--bg)}
 [data-theme="manga"] #log .card>:first-child{border-top:2.5px solid var(--chalk);padding-top:var(--space-xs)}
-[data-theme="manga"] #log .card>:last-child{border-bottom:2.5px solid var(--chalk);padding-bottom:var(--space-sm)}
+[data-theme="manga"] #log .card>:last-child{border-bottom:2.5px solid var(--chalk);padding-bottom:var(--card-gap)}
 [data-theme="manga"] #log .card>p[data-reader-period]{color:var(--amber);font-weight:900}
 [data-theme="manga"] #log .card>h4{font-family:var(--font-display);font-size:var(--fs-4xl);font-weight:400;line-height:1.35}
 [data-theme="manga"] :is(#log .card>h4,#act>.title) :is(.event-badge,.event-important){font-family:var(--sans);font-weight:900}
-[data-theme="manga"] #log .card.card.gold{border-width:5px;padding:var(--space-xl) var(--space-lg);background:var(--bg) var(--manga-rays)}
+[data-theme="manga"] #log .card.card.gold{border-width:5px;padding:calc(var(--card-gap) * 2) calc(var(--card-gap) * 1.6);background:var(--bg) var(--manga-rays)}
 
 /* Panels: a red offset shadow. */
 [data-theme="manga"] :is(.career-review,.ui-panel){border:3px solid var(--chalk);border-radius:0;box-shadow:5px 5px 0 var(--amber)}
@@ -53,13 +54,13 @@
 /* Disabled: flat with a light edge; the opacity keeps the label at 4.5:1 or more after compositing. */
 [data-theme="manga"] .btn:disabled{border-color:var(--edge);box-shadow:none}
 [data-theme="manga"] :is(.btn.main:disabled,.btn.main:disabled small){color:var(--chalk)}
-[data-theme="manga"] :is(#act,#act[data-allocation-session] #al-btm) .btn:disabled{opacity:.75}
+[data-theme="manga"] :is(.btn:disabled,#act[data-allocation-session] #al-btm .btn:disabled){opacity:.75}
 [data-theme="manga"] #act[data-event-choice="true"]>.btn.main:not(.warn,:disabled){border-color:var(--chalk)}
 [data-theme="manga"] #act[data-event-choice="true"]>.btn.main:not(:disabled){background:var(--bg);box-shadow:3px 3px 0 var(--chalk)}
-[data-theme="manga"] .btn:not(:disabled):active{transform:translate(3px,3px);box-shadow:none}
+[data-theme="manga"] :is(.btn,#act[data-event-choice="true"]>.btn.main):not(:disabled):active{transform:translate(3px,3px);box-shadow:none}
 /* The FA offer button is the card: one outline, red on the active offer as in the other themes. */
 [data-theme="manga"] .fa-offer-card{border-color:transparent}
-[data-theme="manga"] .fa-offer-card>.btn{box-shadow:none}
+[data-theme="manga"] .fa-offer-card>.btn.btn.btn{box-shadow:none}
 [data-theme="manga"] .fa-offer-card:not([inert])>.btn{border-color:var(--amber)}
 
 /* Ability rows. */
