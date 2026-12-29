@@ -50,7 +50,7 @@
 [data-theme="manga"] .btn{border:2.5px solid var(--chalk);background:var(--bg);box-shadow:3px 3px 0 var(--chalk)}
 [data-theme="manga"] .btn.main:not(:disabled){background:var(--primary);box-shadow:4px 4px 0 var(--amber)}
 [data-theme="manga"] .btn.warn{border-color:var(--warning-edge)}
-[data-theme="manga"] .btn:not(.main,:disabled):hover{border-color:var(--amber)}
+[data-theme="manga"] .btn:not(.main,.warn,:disabled):hover{border-color:var(--amber)}
 /* Disabled: flat with a light edge; the opacity keeps the label at 4.5:1 or more after compositing. */
 [data-theme="manga"] .btn:disabled{border-color:var(--edge);box-shadow:none}
 [data-theme="manga"] :is(.btn.main:disabled,.btn.main:disabled small){color:var(--chalk)}

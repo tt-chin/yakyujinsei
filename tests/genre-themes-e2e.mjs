@@ -1,7 +1,7 @@
 // UI-THEME-STYLE-01: the genre themes (GENRES below) change shapes in their own stylesheets (theme-<id>.css).
 // 1. Board and buttons at the first dice allocation, with the widest values: cells neither overlap nor cut text, label
 //    and value never collide, 年俸 keeps a 44px target without covering the next cell, the disabled 確定 label is
-//    readable, warning buttons keep their edge, and the settings dialog gets the theme outline.
+//    readable, warning buttons keep their edge (hovered too), and the settings dialog gets the theme outline.
 // 2. Isolation: with a stylesheet on or off, no element of any other theme changes a computed style, and switching to
 //    a genre theme and back restores every one. The theme itself must differ (the comparison sees the stylesheet).
 import assert from 'node:assert/strict';
@@ -24,9 +24,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const local=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({channel:arg('browser')||'chrome',headless:true});
-// edge: dialog outline; level: cards never tilt, not even while they appear; pills: label and value share one line in each cell; overall: 総合 size by font scale;
-// warnHover: enabled warning buttons keep their edge while hovered.
-const GENRES={slowlife:{edge:'3px',pills:true,overall:{medium:24,xlarge:31.2},warnHover:true},manga:{edge:'4px',pills:false,level:true}};
+// edge: dialog outline; level: cards never tilt, not even while they appear; pills: label and value share one line in each cell; overall: 総合 size by font scale.
+const GENRES={slowlife:{edge:'3px',pills:true,overall:{medium:24,xlarge:31.2}},manga:{edge:'4px',pills:false,level:true}};
 const errors=[];
 const frames=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const open=async({width,height,theme,fontSize='medium',pos='IF'})=>{
@@ -42,7 +41,7 @@ const allocate=async p=>{await p.locator('#act button').filter({hasText:'トレ�
 const rgb=s=>({rgb:s.match(/[\d.]+/g).slice(0,3).map(v=>v/255),alpha:1});
 let cases=0,failure;
 try{
-  await Promise.all(Object.entries(GENRES).map(async([theme,{edge,pills,level,overall,warnHover}])=>{for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
+  await Promise.all(Object.entries(GENRES).map(async([theme,{edge,pills,level,overall}])=>{for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
     const label=`${theme} ${width}x${height} ${fontSize} ${pos}`,{ctx,p}=await open({width,height,theme,fontSize,pos});await allocate(p);
     // The widest values: a three-digit overall, a late-career salary, a full risk and a full TJ gauge.
     await p.evaluate(()=>{document.querySelector('#bd-ovr').textContent='100';document.querySelector('#bd-sal').textContent='123,456,789';document.querySelector('#bd-risk').textContent='100%';const tj=document.querySelector('#bd-tj-gauge');if(tj.textContent)tj.textContent='100.0 / 100';});await frames(p);
@@ -69,7 +68,7 @@ try{
     for(const [name,color] of s.inks)assert.ok(contrastRatio(rgb(color),rgb(s.ground))>=4.5,`${label} board text ${name}: ${color} on ${s.ground}`);
     if(level){await p.emulateMedia({reducedMotion:'no-preference'});assert.deepEqual(await p.evaluate(()=>[...new Set([...document.querySelectorAll('#log .card')].map(e=>getComputedStyle(e).animationName))]),['pop'],label+' cards appear without a tilt');await p.emulateMedia({reducedMotion:'reduce'});}
     assert.ok(s.warn,label+' warning buttons keep the warning edge');
-    if(warnHover&&width>=500){
+    if(width>=500){
       const warnings=p.locator('#al-btm .btn.warn');
       for(const button of await warnings.all()){
         await button.hover();
