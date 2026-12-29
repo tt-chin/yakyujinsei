@@ -5,7 +5,7 @@ import {THEMES,THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 import {themeColors,composite,contrastRatio} from './support/theme-colors.mjs';
 
 // The only place the theme list is written out; every other test iterates THEME_IDS (UI-DESIGN-TOKENS-04).
-assert.deepEqual(THEMES.map(({id,label})=>[id,label]),[['standard','スタンダード'],['night','ナイター'],['classic','クラシック'],['scoreboard','スコアボード'],['slowlife','スローライフ']]);
+assert.deepEqual(THEMES.map(({id,label})=>[id,label]),[['standard','スタンダード'],['night','ナイター'],['classic','クラシック'],['scoreboard','スコアボード'],['slowlife','スローライフ'],['manga','野球漫画']]);
 assert.deepEqual(THEME_IDS,THEMES.map(theme=>theme.id));
 assert.ok(Object.isFrozen(THEMES)&&Object.isFrozen(THEME_IDS)&&THEMES.every(Object.isFrozen));
 assert.equal(DEFAULT_PREFERENCES.theme,THEME_IDS[0]);
@@ -96,7 +96,8 @@ assert.deepEqual(Object.fromEntries(rules.filter(n=>!EVT01.includes(n)&&!(n in B
 // The -05 golden covers the 4 themes that existed then; themes added later pin their whole block instead (UI-THEME-STYLE-01).
 const GOLDEN_THEMES=['standard','night','classic','scoreboard'];
 assert.deepEqual(Object.keys(approved.tokens[0].unified).sort(),[...GOLDEN_THEMES].sort(),'-05 golden themes');
-const ADDED={slowlife:{'--bg':'#f4ecd6','--panel':'#fffdf6','--panel2':'#efe3c5','--edge':'#c9b48a','--chalk':'#4a3b2a','--dim':'#6e5b44','--amber':'#9a4413','--clay':'#c9783a','--good':'#2b6f36','--bad':'#b0342a','--blue':'#2c6684','--control-edge':'#8a714b','--gold':'#c08a1a','--primary':'#2f7a3a','--shadow-base':'#4a3b2a80','--focus-ring':'#2c6684','--potential-marker':'#c9783a','--band-bg':'#e8d9b4','--band-text':'#4a3b2a','--band-accent':'#1f5a2a','--radius-lg':'16px','--radius-xl':'22px','--sans':"'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif",'--font-display':'var(--sans)','--font-board':'var(--sans)'}};
+const ADDED={slowlife:{'--bg':'#f4ecd6','--panel':'#fffdf6','--panel2':'#efe3c5','--edge':'#c9b48a','--chalk':'#4a3b2a','--dim':'#6e5b44','--amber':'#9a4413','--clay':'#c9783a','--good':'#2b6f36','--bad':'#b0342a','--blue':'#2c6684','--control-edge':'#8a714b','--gold':'#c08a1a','--primary':'#2f7a3a','--shadow-base':'#4a3b2a80','--focus-ring':'#2c6684','--potential-marker':'#c9783a','--band-bg':'#e8d9b4','--band-text':'#4a3b2a','--band-accent':'#1f5a2a','--radius-lg':'16px','--radius-xl':'22px','--sans':"'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif",'--font-display':'var(--sans)','--font-board':'var(--sans)'},
+  manga:{'--bg':'#ffffff','--panel':'#ffffff','--panel2':'#ededed','--edge':'#8c8c8c','--chalk':'#111111','--dim':'#555555','--amber':'#c8102e','--clay':'#c8102e','--good':'#1b7046','--bad':'#b3001b','--blue':'#1f4e8c','--control-edge':'#111111','--gold':'#a87900','--primary':'#111111','--shadow-base':'#11111180','--focus-ring':'#1f4e8c','--potential-marker':'#c8102e','--band-bg':'#111111','--band-text':'#ffffff','--band-accent':'#ffd23f','--radius-xs':'0px','--radius-sm':'0px','--radius-md':'0px','--radius-lg':'0px','--radius-xl':'0px','--font-board':'var(--font-display)'}};
 assert.deepEqual([...GOLDEN_THEMES,...Object.keys(ADDED)],[...THEME_IDS],'every theme has approved values');
 for(const [theme,want] of Object.entries(ADDED))assert.deepEqual(themes.themes[theme],want,theme+' block equals the approved values');
 const hexBytes=h=>[1,3,5,7].map(i=>h.length>i?parseInt(h.slice(i,i+2),16):255);

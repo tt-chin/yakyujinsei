@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.21.0｜2026/12/28",
+    "lines": [
+      "- 表示設定のテーマに「野球漫画」を追加しました。白黒のコマ割りと集中線で、漫画のような画面で遊べます。"
+    ]
+  },
+  {
     "title": "2.20.0｜2026/12/28",
     "lines": [
       "- 表示設定のテーマに「スローライフ」を追加しました。やわらかいベージュの背景と丸い文字で遊べます。"

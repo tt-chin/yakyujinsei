@@ -1,0 +1,79 @@
+/* UI-THEME-STYLE-01: shapes of the 野球漫画 theme (tasks/GENRE_THEME_POC.md). Every rule is scoped to
+   data-theme="manga", so the other themes keep their computed styles. Colours come from the theme tokens of themes.css;
+   ink is --chalk, paper is --bg. Text always sits on plain paper, never on the screen tone or the focus lines. */
+:root[data-theme="manga"]{--manga-tone:radial-gradient(#b4b4b4 1.2px,transparent 1.6px);--manga-rays:repeating-conic-gradient(from 0deg at 72% 42%,var(--chalk) 0 1.1deg,var(--bg) 1.1deg 6.5deg)}
+
+/* Screen tone replaces the stadium photo. */
+[data-theme="manga"] body{background:var(--bg) var(--manga-tone);background-size:7px 7px}
+[data-theme="manga"] body::before,[data-theme="manga"] #start::before{display:none}
+
+/* The band tokens are white on black for the share image; the in-game board and the title stay white paper. */
+[data-theme="manga"] :is(#board,#start .home-title){--band-bg:var(--bg);--band-text:var(--chalk);--band-accent:var(--amber);--band-dim:var(--dim);--band-rule:var(--chalk)}
+
+/* Title. */
+[data-theme="manga"] #start .home-title{border:4px solid var(--chalk);background:var(--bg) var(--manga-rays)}
+[data-theme="manga"] #start .home-title>*{width:fit-content;padding:var(--space-4xs) var(--space-xs);background:var(--bg)}
+[data-theme="manga"] #start :is(.home-controls,.browser-save-panel,#home-settings){border:3px solid var(--chalk)}
+[data-theme="manga"] .seg button.on{border-color:var(--chalk);background:var(--chalk);color:var(--bg)}
+
+/* Scoreboard: ruled panel frames. */
+[data-theme="manga"] #board{border-bottom:4px solid var(--chalk)}
+[data-theme="manga"] #board #bd-name{font-family:var(--font-display);font-weight:400}
+[data-theme="manga"] #board #bd-name small{width:fit-content;padding:0 var(--space-2xs);background:var(--chalk);color:var(--bg)}
+[data-theme="manga"] #board #bd-grid{border:2.5px solid var(--chalk)}
+[data-theme="manga"] #board #bd-grid .bd-cell{border-left:2.5px solid var(--chalk)}
+[data-theme="manga"] #board #bd-grid .bd-cell:first-child{border-left:0}
+[data-theme="manga"] #board #bd-grid .bd-cell span{border-bottom:1.5px solid var(--chalk);color:var(--chalk);font-weight:700}
+[data-theme="manga"] #main-nav{border-bottom:2px solid var(--chalk)}
+
+/* Log: comic panels with a tone margin; gold events get focus lines. */
+[data-theme="manga"] #log .yr-head{color:var(--chalk);font-family:var(--font-display);font-size:var(--fs-4xl);font-weight:400;letter-spacing:.04em;text-align:left}
+[data-theme="manga"] #log .yr-head:hover{color:var(--amber)}
+[data-theme="manga"] #log .yr-head::before{content:none}
+[data-theme="manga"] #log .card.card{padding:var(--card-gap);transform:none;animation-name:pop;border:3px solid var(--chalk);border-radius:0;background:var(--bg) var(--manga-tone);background-size:7px 7px}
+[data-theme="manga"] #log .card::after{content:none}
+[data-theme="manga"] #log .card>*{margin:0;padding:var(--space-3xs) var(--card-gap);border-inline:2.5px solid var(--chalk);background:var(--bg)}
+[data-theme="manga"] #log .card>:first-child{border-top:2.5px solid var(--chalk);padding-top:var(--space-xs)}
+[data-theme="manga"] #log .card>:last-child{border-bottom:2.5px solid var(--chalk);padding-bottom:var(--card-gap)}
+[data-theme="manga"] #log .card>p[data-reader-period]{color:var(--amber);font-weight:900}
+[data-theme="manga"] #log .card>h4{font-family:var(--font-display);font-size:var(--fs-4xl);font-weight:400;line-height:1.35}
+[data-theme="manga"] :is(#log .card>h4,#act>.title) :is(.event-badge,.event-important){font-family:var(--sans);font-weight:900}
+[data-theme="manga"] #log .card.card.gold{border-width:5px;padding:calc(var(--card-gap) * 2) calc(var(--card-gap) * 1.6);background:var(--bg) var(--manga-rays)}
+
+/* Panels: a red offset shadow. */
+[data-theme="manga"] :is(.career-review,.ui-panel){border:3px solid var(--chalk);border-radius:0;box-shadow:5px 5px 0 var(--amber)}
+[data-theme="manga"] :is(.career-review,.ui-panel) h2{font-family:var(--font-display);font-weight:400}
+
+/* Buttons. */
+[data-theme="manga"] #act{border-top:4px solid var(--chalk);background:var(--bg);backdrop-filter:none}
+[data-theme="manga"] #act>.title{color:var(--chalk);font-family:var(--font-display);font-weight:400;letter-spacing:.04em}
+[data-theme="manga"] .btn{border:2.5px solid var(--chalk);background:var(--bg);box-shadow:3px 3px 0 var(--chalk)}
+[data-theme="manga"] .btn.main:not(:disabled){background:var(--primary);box-shadow:4px 4px 0 var(--amber)}
+[data-theme="manga"] .btn.warn{border-color:var(--warning-edge)}
+[data-theme="manga"] .btn:not(.main,.warn,:disabled):hover{border-color:var(--amber)}
+/* Disabled: flat with a light edge; the opacity keeps the label at 4.5:1 or more after compositing. */
+[data-theme="manga"] .btn:disabled{border-color:var(--edge);box-shadow:none}
+[data-theme="manga"] :is(.btn.main:disabled,.btn.main:disabled small){color:var(--chalk)}
+[data-theme="manga"] :is(.btn:disabled,#act[data-allocation-session] #al-btm .btn:disabled){opacity:.75}
+[data-theme="manga"] #act[data-event-choice="true"]>.btn.main:not(.warn,:disabled){border-color:var(--chalk)}
+[data-theme="manga"] #act[data-event-choice="true"]>.btn.main:not(:disabled){background:var(--bg);box-shadow:3px 3px 0 var(--chalk)}
+[data-theme="manga"] :is(.btn,#act[data-event-choice="true"]>.btn.main):not(:disabled):active{transform:translate(3px,3px);box-shadow:none}
+/* The FA offer button is the card: one outline, red on the active offer as in the other themes. */
+[data-theme="manga"] .fa-offer-card{border-color:transparent}
+[data-theme="manga"] .fa-offer-card>.btn.btn.btn{box-shadow:none}
+[data-theme="manga"] .fa-offer-card:not([inert])>.btn{border-color:var(--amber)}
+
+/* Ability rows. */
+[data-theme="manga"] #act .abrow{border:2.5px solid var(--chalk);border-radius:0}
+[data-theme="manga"] #act .abrow .bar{border-radius:0;background:var(--bg) var(--manga-tone);background-size:5px 5px}
+[data-theme="manga"] #act .abrow .bar i{border-radius:0}
+[data-theme="manga"] #act .abrow [data-allocation-action]{border:1px solid var(--chalk);box-shadow:inset 0 0 0 1px var(--chalk);border-radius:0;background:var(--bg)}
+[data-theme="manga"] .die{border:2.5px solid var(--chalk)}
+
+/* Dialogs. */
+[data-theme="manga"] :is(dialog,.salary-detail-dialog,#display-preferences){border:4px solid var(--chalk);border-radius:0;box-shadow:7px 7px 0 var(--chalk)}
+@media(min-width:1100px) and (min-height:700px){
+ [data-theme="manga"] #board{border:3px solid var(--chalk)}
+ [data-theme="manga"] #game-main{border:3px solid var(--chalk)}
+ [data-theme="manga"] #desktop-player .ui-panel{margin-right:var(--space-2xs)}
+}
