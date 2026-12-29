@@ -1,0 +1,105 @@
+// UI-THEME-STYLE-01: the スローライフ theme changes shapes in its own stylesheet (theme-slowlife.css).
+// 1. Board and buttons at the first dice allocation: the 総合 badge and the pills neither overlap nor cut text, the 年俸
+//    pill keeps a 44px target without covering the next pill, the disabled 確定 label is readable, warning buttons keep their edge, and the
+//    settings dialog gets the outline.
+// 2. Isolation: with the stylesheet on or off, no element of the other themes changes a computed style, and switching
+//    slowlife -> standard restores every one. slowlife itself must differ (the comparison sees the stylesheet).
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {closeTestBrowser} from './support/browser-cleanup.mjs';
+import {contrastRatio,composite} from './support/theme-colors.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
+const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
+const type=rel=>rel.endsWith('.js')?'text/javascript; charset=utf-8':rel.endsWith('.css')?'text/css; charset=utf-8':rel.endsWith('.html')?'text/html; charset=utf-8':rel.endsWith('.webp')?'image/webp':'image/png';
+const server=createServer(async(req,res)=>{
+  try{const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\//,'')||'index.html';if(rel.includes('..'))throw Error('path');
+    res.setHeader('Content-Type',type(rel));res.end(await readFile(path.join(root,'docs',rel)));
+  }catch(e){res.statusCode=404;res.end(String(e));}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const local=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({channel:arg('browser')||'chrome',headless:true});
+const errors=[];
+const frames=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+const open=async({width,height,theme='slowlife',fontSize='medium',pos='IF'})=>{
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500,reducedMotion:'reduce'}),p=await ctx.newPage();
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
+  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  await p.addInitScript(([theme,fontSize])=>localStorage.setItem('yakyujinsei.display.v1',JSON.stringify({schemaVersion:1,theme,fontSize,density:'standard'})),[theme,fontSize]);
+  await p.goto(local+'/?seed=board-collapse-01');await p.waitForFunction(()=>document.querySelector('#btn-start')?.disabled===false);
+  await p.locator(`#seg-pos [data-v="${pos}"]`).click();await p.locator('#in-name').fill('前田博光');await p.locator('#btn-start').click();await p.locator('#log .card').first().waitFor();
+  return {ctx,p};
+};
+const allocate=async p=>{await p.locator('#act button').filter({hasText:'トレーニング成果を割り振る'}).click();await p.locator('#act .abrow').first().waitFor();await p.evaluate(()=>scrollTo(0,0));await frames(p);};
+const rgb=s=>({rgb:s.match(/[\d.]+/g).slice(0,3).map(v=>v/255),alpha:1});
+let cases=0,failure;
+try{
+  for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
+    const label=`${width}x${height} ${fontSize} ${pos}`,{ctx,p}=await open({width,height,fontSize,pos});await allocate(p);
+    // The widest values: a three-digit overall, a late-career salary, a full risk and a full TJ gauge.
+    await p.evaluate(()=>{document.querySelector('#bd-ovr').textContent='100';document.querySelector('#bd-sal').textContent='123,456,789';document.querySelector('#bd-risk').textContent='100%';const tj=document.querySelector('#bd-tj-gauge');if(tj.textContent)tj.textContent='100.0 / 100';});await frames(p);
+    const s=await p.evaluate(()=>{
+      const cells=[...document.querySelectorAll('#bd-grid .bd-cell:not([hidden])')],rects=cells.map(e=>e.getBoundingClientRect()),board=document.querySelector('#board').getBoundingClientRect(),overlap=[];
+      rects.forEach((a,i)=>rects.slice(i+1).forEach((b,j)=>{if(a.right>b.left+.5&&b.right>a.left+.5&&a.bottom>b.top+.5&&b.bottom>a.top+.5)overlap.push([i,i+1+j]);}));
+      document.querySelectorAll('#al-btm .btn.warn').forEach(e=>e.disabled=false);
+      const text=e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect();};
+      const cut=cells.flatMap((c,i)=>[...c.querySelectorAll('b,span')].filter(e=>{const r=text(e);return r.width&&(r.left<rects[i].left-.5||r.right>rects[i].right+.5||r.top<rects[i].top-1.5||r.bottom>rects[i].bottom+1.5);}).map(e=>e.id||e.textContent));
+      const inner=cells.slice(1).filter(c=>text(c.querySelector('b')).left<text(c.querySelector('span')).right-.5).length;
+      const t=document.querySelector('#salary-detail-trigger'),r=t.getBoundingClientRect(),x=r.left+r.width/2;let top=r.top,bottom=r.bottom;
+      const hit=y=>document.elementFromPoint(x,y)?.closest('#salary-detail-trigger')===t;while(hit(top-1))top--;while(hit(bottom))bottom++;
+      const risk=document.querySelector('#bd-risk').closest('.bd-cell'),q=risk.getBoundingClientRect();
+      const main=document.querySelector('#al-btm .main'),m=getComputedStyle(main),reset=[...document.querySelectorAll('#al-btm .btn.warn')],probe=document.createElement('i');probe.style.color='var(--warning-edge)';document.body.append(probe);const warning=getComputedStyle(probe).color;probe.remove();
+      return {overallSize:parseFloat(getComputedStyle(document.querySelector('#bd-ovr')).fontSize),count:cells.length,overlap,cut,inner,target:bottom-top,risk:[q.top+1,q.top+q.height/2].every(y=>risk.contains(document.elementFromPoint(q.left+q.width/2,y))),outside:rects.some(a=>a.right>board.right||a.left<board.left),
+        page:document.documentElement.scrollWidth>innerWidth,disabled:main.disabled,color:m.color,bg:m.backgroundColor,opacity:+m.opacity,behind:getComputedStyle(document.querySelector('#al-btm')).backgroundColor,warn:reset.length&&reset.every(e=>e.disabled||getComputedStyle(e).borderTopColor===warning)};
+    });
+    assert.ok(Math.abs(s.overallSize-(fontSize==='xlarge'?31.2:24))<.05,label+' 総合 follows font scale: '+s.overallSize);
+    assert.equal(s.count,pos==='P'?4:3,label+' board cells');
+    assert.deepEqual([s.overlap,s.cut,s.inner,s.outside,s.page],[[],[],0,false,false],label+' board layout '+JSON.stringify(s));
+    assert.ok(s.target>=44&&s.risk,label+' 年俸 target '+JSON.stringify(s));
+    assert.ok(s.disabled&&contrastRatio(composite({...rgb(s.color),alpha:s.opacity},rgb(s.behind)),composite({...rgb(s.bg),alpha:s.opacity},rgb(s.behind)))>=4.5,label+' disabled 確定 is readable '+JSON.stringify(s));
+    assert.ok(s.warn,label+' warning buttons keep the warning edge');
+    if(width>=500){
+      const warnings=p.locator('#al-btm .btn.warn');
+      for(const button of await warnings.all()){
+        await button.hover();
+        await button.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)));
+        assert.ok(await button.evaluate(e=>{const probe=document.createElement('i');probe.style.color='var(--warning-edge)';document.body.append(probe);const color=getComputedStyle(probe).color;probe.remove();return e.matches(':hover')&&getComputedStyle(e).borderTopColor===color;}),label+' hovered warning keeps the warning edge');
+      }
+    }
+    await p.evaluate(()=>document.querySelector('#board-preferences').click());await p.locator('#display-preferences[open]').waitFor();
+    assert.equal(await p.locator('#display-preferences').evaluate(e=>getComputedStyle(e).borderTopWidth),'3px',label+' dialog outline');
+    cases++;await ctx.close();
+  }
+  // Isolation, on the log, the allocation and the open settings dialog.
+  const snapshot=p=>p.evaluate(()=>[...document.querySelectorAll('html,body,body *')].flatMap(e=>[null,'::before','::after'].map(pseudo=>{
+    const c=getComputedStyle(e,pseudo);if(pseudo&&c.content==='none')return pseudo;
+    return [...c].filter(n=>!n.startsWith('--')).map(n=>n+':'+c.getPropertyValue(n)).join(';');})));
+  const count=(a,b)=>{assert.equal(a.length,b.length);return a.filter((v,i)=>v!==b[i]).length;};
+  const sheet=(p,on)=>p.evaluate(on=>{document.querySelector('link[href$="theme-slowlife.css"]').disabled=!on;},on);
+  await Promise.all([[390,844],[1280,800]].map(async([width,height])=>{
+    const {ctx,p}=await open({width,height,theme:'standard'});
+    for(const stage of ['log','allocation','settings']){
+      if(stage==='allocation')await allocate(p);
+      if(stage==='settings'){await p.evaluate(()=>document.querySelector('#board-preferences').click());await p.locator('#display-preferences[open]').waitFor();}
+      const set=async theme=>{await p.evaluate(t=>{document.documentElement.dataset.theme=t;},theme);await frames(p);};
+      for(const theme of THEME_IDS){
+        await set(theme);const on=await snapshot(p);await sheet(p,false);await frames(p);const off=await snapshot(p);await sheet(p,true);await frames(p);
+        const changed=count(on,off);
+        if(theme==='slowlife')assert.ok(changed>20,`${width} ${stage}: the comparison sees the stylesheet (${changed})`);
+        else assert.equal(changed,0,`${width} ${stage} ${theme}: stylesheet leaks into another theme`);
+      }
+      await set('standard');const before=await snapshot(p);await set('slowlife');await set('standard');
+      assert.equal(count(before,await snapshot(p)),0,`${width} ${stage}: switching away restores standard`);cases++;
+    }
+    await ctx.close();
+  }));
+  assert.deepEqual(errors,[]);
+  console.log(`theme-slowlife-e2e: ${cases} cases PASS.`);
+}catch(e){failure=e;}
+finally{await closeTestBrowser(browser);server.close();}
+if(failure)throw failure;

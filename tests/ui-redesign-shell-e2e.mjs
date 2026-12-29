@@ -9,6 +9,7 @@ import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {projectShell2000,observeShellBoard,SHELL_BOARD_2000,SHELL_BOARD_11615} from './support/ui-shell-comparison.mjs';
 import {projectJerseyBoard,projectBoardCollapse} from './support/dom-snapshot.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3);
 const out=path.resolve(arg('output')||path.join(os.tmpdir(),'ui-redesign-shell'));await mkdir(out,{recursive:true});
@@ -50,16 +51,16 @@ try{
   await p.evaluate(()=>{window.__shellAct=document.querySelector('#act');window.__shellRows=[...document.querySelectorAll('#act .abrow')];window.__shellButtons=[...document.querySelectorAll('#act button')];window.__shellDraft=document.querySelector('#act').innerHTML;});
   for(const [width,height] of [[320,640],[390,844],[1099,900],[1100,700],[1440,900],[1440,699],[844,390]]){
    await p.setViewportSize({width,height});
-   for(const theme of ['standard','night','classic','scoreboard'])for(const font of ['medium','large']){
+   for(const theme of THEME_IDS)for(const font of ['medium','large']){
     await p.evaluate(({theme,font})=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.fontSize=font;},{theme,font});await frames(p);
     const geo=await p.evaluate(()=>{
       const box=id=>{const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el);return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,overflow:s.overflowY,position:s.position,visible:!!el.getClientRects().length};};
-      return {overflow:document.documentElement.scrollWidth>innerWidth,app:box('app'),board:box('board'),nav:box('main-nav'),sidebar:box('desktop-player'),main:box('game-main'),log:box('log'),act:box('act'),salary:box('salary-detail-trigger'),salaryText:document.getElementById('bd-sal').textContent};
+      return {overflow:document.documentElement.scrollWidth>innerWidth,app:box('app'),board:box('board'),nav:box('main-nav'),sidebar:box('desktop-player'),main:box('game-main'),log:box('log'),act:box('act'),salary:box('salary-detail-trigger'),mainEdge:parseFloat(getComputedStyle(document.getElementById('game-main')).borderTopWidth),salaryText:document.getElementById('bd-sal').textContent};
     });
     const desktop=width>=1100&&height>=700;
     assert.equal(geo.overflow,false,JSON.stringify({pos,width,height,theme,font,geo}));assert.equal(geo.sidebar.visible,desktop);
     assert.equal(geo.salaryText,'アマ');assert.equal(geo.log.height,0,'phase-4 dedicated allocation hides the retained event reader');
-    if(desktop){assert.ok(Math.abs(geo.nav.y-geo.main.y-1)<1,'desktop navigation retains its original top position');assert.ok(geo.sidebar.width>=280&&geo.sidebar.width<=320);assert.ok(geo.main.x>=geo.sidebar.right);assert.ok(geo.app.bottom<=height+1);assert.equal(geo.log.overflow,'auto');}
+    if(desktop){assert.ok([geo.mainEdge,Math.abs(geo.nav.y-geo.main.y-geo.mainEdge)<1].every((v,i)=>i?v:v===(theme==='slowlife'?2:1)),'desktop navigation retains its original top position');assert.ok(geo.sidebar.width>=280&&geo.sidebar.width<=320);assert.ok(geo.main.x>=geo.sidebar.right);assert.ok(geo.app.bottom<=height+1);assert.equal(geo.log.overflow,'auto');}
     else{assert.equal(geo.board.position,'sticky');assert.equal(geo.nav.position,'sticky');assert.equal(geo.act.overflow,'visible');}
     cases.push({pos,width,height,theme,font,geo});
    }

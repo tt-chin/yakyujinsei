@@ -3,7 +3,7 @@
 // the value shown before the check equals the 故障率 the check used (result card, when uninjured), and afterwards the
 // row reads 判定済み（X%） with the judged breakdown. Hooks then cover the year start before phasePre (stale tmpInj shown as
 // reset), the live tmpInj after phasePre, and a rehab season (no check). Viewing, expanding and re-rendering never
-// change S (rngState included); the breakdown and 潜在能力について keep their own open state. 1280 and 390 px, 4 themes.
+// change S (rngState included); the breakdown and 潜在能力について keep their own open state. 1280 and 390 px, all themes.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
@@ -11,10 +11,11 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
-const THEMES=['standard','night','classic','scoreboard'];
+const THEMES=THEME_IDS;
 const hook=`\nwindow.__headerDraws=0;careerRng.onDraw=()=>window.__headerDraws++;window.__injRisk={draws:()=>window.__headerDraws,state:()=>JSON.stringify(S),done:()=>S.done,set:o=>{Object.assign(S,o);board(1);},mark:()=>{markInjurySeasonStart(S);board(1);},newYear:()=>{S.year++;board(1);}};`;
 const server=createServer(async(req,res)=>{
   try{const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\//,'')||'index.html';if(rel.includes('..'))throw Error('path');
@@ -102,8 +103,8 @@ try{
       await openPlayer(p);const condition=await conditionOf(p,'#player-content');if(pos==='P')assert.equal(await p.locator('#bd-tj-gauge').textContent(),condition.rows.find(([label])=>label==='TJゲージ')[1],'same TJ source and precision');await home(p);
       for(const [w,h] of [[320,568],[390,844],[844,390]])for(const theme of THEMES)for(const font of ['medium','large']){
         await p.setViewportSize({width:w,height:h});await p.evaluate(v=>{document.documentElement.dataset.theme=v.theme;document.documentElement.dataset.fontSize=v.font;},{theme,font});await frame(p);
-        const layout=await p.evaluate(()=>{const grid=document.getElementById('bd-grid'),cells=[...grid.children].filter(e=>getComputedStyle(e).display!=='none'),boxes=cells.map(e=>e.getBoundingClientRect());return{columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,count:cells.length,metrics:cells.map(e=>{const b=e.querySelector('b');return {text:b.textContent,font:getComputedStyle(b).fontSize,width:b.clientWidth,scroll:b.scrollWidth,cell:e.getBoundingClientRect().width};}),overflow:cells.some(e=>e.querySelector('b').scrollWidth>e.querySelector('b').clientWidth+1),labelOverflow:cells.some(e=>{const span=e.querySelector('span'),range=document.createRange();range.selectNodeContents(span);return range.getBoundingClientRect().width>e.clientWidth-parseFloat(getComputedStyle(e).paddingLeft)-parseFloat(getComputedStyle(e).paddingRight)+1;}),tops:boxes.map(r=>r.top),salary:document.getElementById('bd-sal').textContent,tjHidden:document.getElementById('bd-tj-gauge-cell').hidden,tj:document.getElementById('bd-tj-gauge').textContent};});
-        assert.equal(layout.count,pos==='P'?4:3,JSON.stringify({pos,w,h,theme,font,layout}));assert.equal(layout.columns,layout.count);assert.equal(layout.overflow,false,JSON.stringify({pos,w,h,theme,font,layout}));assert.equal(layout.labelOverflow,false);assert.ok(layout.tops.every(y=>Math.abs(y-layout.tops[0])<1),'one metric row');assert.equal(layout.salary,'123,456,789');assert.equal(layout.tjHidden,pos!=='P');assert.equal(layout.tj,pos==='P'?cap.toFixed(1)+' / '+cap:'');
+        const layout=await p.evaluate(()=>{const grid=document.getElementById('bd-grid'),cells=[...grid.children].filter(e=>getComputedStyle(e).display!=='none'),boxes=cells.map(e=>e.getBoundingClientRect());return{columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,count:cells.length,metrics:cells.map(e=>{const b=e.querySelector('b');return {text:b.textContent,font:getComputedStyle(b).fontSize,width:b.clientWidth,scroll:b.scrollWidth,cell:e.getBoundingClientRect().width};}),overflow:cells.some(e=>e.querySelector('b').scrollWidth>e.querySelector('b').clientWidth+1),labelOverflow:cells.some(e=>{const span=e.querySelector('span'),range=document.createRange();range.selectNodeContents(span);return range.getBoundingClientRect().width>e.clientWidth-parseFloat(getComputedStyle(e).paddingLeft)-parseFloat(getComputedStyle(e).paddingRight)+1;}),tops:boxes.map(r=>r.top),collide:cells.slice(1).some(e=>{const text=n=>{const g=document.createRange();g.selectNodeContents(n);return g.getBoundingClientRect();},v=text(e.querySelector('b')),l=text(e.querySelector('span')),c=e.getBoundingClientRect();return v.left<l.right-.5||v.right>c.right+.5||l.left<c.left-.5;}),salary:document.getElementById('bd-sal').textContent,tjHidden:document.getElementById('bd-tj-gauge-cell').hidden,tj:document.getElementById('bd-tj-gauge').textContent};});
+        assert.equal(layout.count,pos==='P'?4:3,JSON.stringify({pos,w,h,theme,font,layout}));/* UI-THEME-STYLE-01: slowlife places the 総合 badge beside two rows of pills (three for pitchers below 360px) */if(theme==='slowlife')assert.deepEqual([layout.columns,new Set(layout.tops.slice(1).map(Math.round)).size,layout.collide],[3,pos==='P'&&w<360?3:2,false],JSON.stringify({pos,w,h,theme,font,layout}));else assert.equal(layout.columns,layout.count);assert.equal(layout.overflow,false,JSON.stringify({pos,w,h,theme,font,layout}));assert.equal(layout.labelOverflow,false);if(theme!=='slowlife')assert.ok(layout.tops.every(y=>Math.abs(y-layout.tops[0])<1),'one metric row');assert.equal(layout.salary,'123,456,789');assert.equal(layout.tjHidden,pos!=='P');assert.equal(layout.tj,pos==='P'?cap.toFixed(1)+' / '+cap:'');
         if(w===320&&theme==='standard'&&font==='large')await p.screenshot({path:path.join(artifacts,'header-'+pos+'-cap-'+cap+'.png')});
       }
       assert.deepEqual(await p.evaluate(()=>({state:window.__injRisk.state(),draws:window.__injRisk.draws()})),original,'header/layout/condition reads preserve complete state and RNG consumption');

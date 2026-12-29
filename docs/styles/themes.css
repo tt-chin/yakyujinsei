@@ -33,6 +33,15 @@
   --gold:#b8962e;--primary:#665010;--shadow-base:#000;--focus-ring:#f0c75e;--potential-marker:#f0c75e;
   --band-bg:#081a10;--band-text:#f6f1e6;--band-accent:#f0c75e;--board-separator-width:2px;
 }
+:root[data-theme="slowlife"] {
+  color-scheme:light;
+  --bg:#f4ecd6;--panel:#fffdf6;--panel2:#efe3c5;--edge:#c9b48a;
+  --chalk:#4a3b2a;--dim:#6e5b44;--amber:#9a4413;--clay:#c9783a;
+  --good:#2b6f36;--bad:#b0342a;--blue:#2c6684;--control-edge:#8a714b;
+  --gold:#c08a1a;--primary:#2f7a3a;--shadow-base:#4a3b2a80;--focus-ring:#2c6684;--potential-marker:#c9783a;
+  --band-bg:#e8d9b4;--band-text:#4a3b2a;--band-accent:#1f5a2a;--radius-lg:16px;--radius-xl:22px;
+  --sans:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif;--font-display:var(--sans);--font-board:var(--sans);
+}
 
 /* Component colours are derived from each theme's base colours above (UI-DESIGN-TOKENS-05, DESIGN_SYSTEM_PLAN §13). */
 :root {

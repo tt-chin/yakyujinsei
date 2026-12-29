@@ -10,6 +10,7 @@ import {harness,arg,instrument,instrumentAbility} from './support/stage6-browser
 import {TRAIT_LABELS,TRAIT_TEXT} from '../docs/src/engine/trait-policy.js';
 import {EVENT_TRAIT_TEXT} from '../docs/src/engine/event-policy.js';
 import {injectOverlayHook} from './support/overlay-hook.mjs';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 
 // TEST-BASELINE-REBASE-01: post-modularization baseline (dev after OOP phase 45). The whole docs tree is served from it, so one hook and raw S serve both sides.
 const baseline=execFileSync('git',['rev-parse',(arg('baseline')||'ee0ae9ec863e4be0d1abc345d24080744bb6858c')+'^{commit}'],{encoding:'utf8'}).trim();
@@ -49,7 +50,7 @@ const descriptions={...TRAIT_TEXT,...EVENT_TRAIT_TEXT};
 try{
  for(const width of [1280,320,390])for(const pos of ['P','IF'])await h.test('display-name-'+width+'-'+pos,{width,pos,fixture:true},async()=>{
   const p=await page(width,pos);
-  for(const theme of ['standard','night','classic','scoreboard']){
+  for(const theme of THEME_IDS){
    await p.evaluate(({pos,theme})=>{
     window.__stage6.fixture({pos,ability:40,age:42});window.__traitDisplay.clear();
     window.__traitDisplay.patch({mrTeamName:'NPB_CL_HAN',orgTeamId:'NPB_CL_YOM',roleYears:{SP:2,MR:2,CL:2},dposYears:{SS:1,'2B':1,'3B':1,CF:1,RF:1,LF:1,'1B':1,C:1},franchiseAchievement:{year:2030,league:'NPB',teamId:'NPB_CL_HAN'}});

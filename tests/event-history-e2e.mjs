@@ -1,7 +1,7 @@
 // EVT-01 E3 (1.16.12): in a real browser career, キャリア → 年度別 shows a collapsed event row under each year that has
 // events, and a trailing 今季（進行中） row for events of the season not yet in S.log. Each row lists every occurrence
 // (no dedup by cardID) with the category saved in S.processedEventIDs. Checked at 1280 and 390 px (collapsed / expanded,
-// no horizontal page overflow) and in all 4 themes. Screenshots go to the OS temp dir for review.
+// no horizontal page overflow) and in all themes. Screenshots go to the OS temp dir for review.
 // UI-STAT-LAYOUT-01 (2.6.0, plan D4/D5): at 390 px the same rows are season cards; a season's events sit inside its card.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -10,10 +10,11 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import {THEME_IDS} from '../docs/src/ui/theme-catalog.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const arg=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
 const {chromium}=createRequire(import.meta.url)(arg('playwright')||'playwright');
-const THEMES=['standard','night','classic','scoreboard'];
+const THEMES=THEME_IDS;
 const LABELS={training:'トレーニング',encounter:'日常・交流',endorsement:'広報・スポンサー'};
 const hook=`\nwindow.__evtHist={state:()=>({done:!!S.done,year:S.year,logYears:(S.log||[]).map(r=>r.y),processed:JSON.parse(JSON.stringify(S.processedEventIDs||{})),names:Object.fromEntries(EVENTS.map(e=>[e.id,e.n])),abl:ABL,money:Object.fromEntries(Object.entries(S.processedEventIDs||{}).map(([k,r])=>[k,r.incomeYen?fmtMoney(r.incomeYen):null]))})};`;
 const server=createServer(async(req,res)=>{
