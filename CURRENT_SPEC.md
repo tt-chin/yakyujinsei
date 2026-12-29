@@ -9,9 +9,9 @@
 表示設定のテーマの7番目に「レトロRPG」（`rpg`）を追加する。既定値は`standard`のまま。
 
 - 配色と字体：`styles/themes.css`のテーマ区画に基礎色20個、角丸5個（2／3／4／4／6px）、字体4個（`--sans`はDotGothic16を先頭とし、`--mono`・`--font-display`・`--font-board`は`--sans`と同じ）を定義する。Webフォントは追加しない。
-- 形：`styles/theme-rpg.css`に置き、全規則を`[data-theme="rpg"]`に限定する。ページの背景は濃紺（`--rpg-night`）、`--bg`（`#fbf7ea`）はウィンドウの地色とし、濃紺の上に直接置く文字は年度見出しだけで、明るい色にする。ブラウザーのテーマ色は従来どおり`--bg`を使い、最上部のウィンドウと同じ色になる。HTML、DOM順序、文言は他のテーマと同じ。
-- 上部ボードと訓練の配分画面の枠は既存の余白に収め、390px幅の配分画面で本文領域を画面の高さの約70%とする。
-- 選択肢が2つ以上ある場面では、選択肢を枠なしの一覧とし、先頭、またはポインターかフォーカスのある選択肢に装飾の「▶」を付ける。フォーカスの枠線は従来どおり表示し、濃紺の上に直接置く操作部品では対比度3:1以上の明るい色にする。選択肢が1つの場面は塗りの主ボタンとする。
+- 形：`styles/theme-rpg.css`に置き、全規則を`[data-theme="rpg"]`に限定する。ページの背景は濃紺（`--rpg-night`）、`--bg`（`#fbf7ea`）はウィンドウの地色とし、濃紺の上に直接置く文字は年度見出しだけで、明るい色にする。ブラウザーのテーマ色は、ゲーム画面では`--browser-theme-color`で背景と同じ濃紺（`#232847`）とし、`theme-rpg.css`を読み込まない遊び方ページでは背景と同じ`--bg`とする。HTML、DOM順序、文言は他のテーマと同じ。
+- 上部ボードと訓練の配分画面の枠は既存の余白に収め、390px幅の配分画面で本文領域を画面の高さの約70%とする。320px幅・特大文字ではスタンダードとの差を1.5ポイント以内とし、長い本文と選択肢も切れずに読めるようにする。
+- 選択肢が2つ以上ある場面では、選択肢を枠なしの一覧とし、そのうち1つだけに装飾の「▶」を付ける。優先順位は、キーボードフォーカスのある選択肢、ポインターのある選択肢、選べる選択肢の先頭の順とし、無効な選択肢には付けない。FA市場のオファー比較はカード表示のため一覧の対象外とし、「▶」を付けない。フォーカスの枠線は従来どおり表示し、濃紺の上に直接置く操作部品では対比度3:1以上の明るい色にする。選択肢が1つの場面は塗りの主ボタンとする。
 - `--band-*`（濃紺に明るい文字）は共有画像の見出し帯に使い、画面内では`#board`と`.home-title`でウィンドウ用の値に置き換える。
 - 無効なボタンの対比度、警告ボタンの枠、年俸欄のタップ領域は2.21.0と同じ条件とする。
 - 既存6テーマの表示、保存形式、S、RNG、共有URLは変更しない。
@@ -151,7 +151,7 @@ KBO二軍（`KBO2`）の階級名を「KBOフューチャーズ」とする（`e
 
 ゲーム画面のviewportは`width=device-width, initial-scale=1.0, viewport-fit=cover`とし、`maximum-scale`・`user-scalable`で拡大縮小を制限しない。遊び方ページも制限しない。
 
-`<meta name="theme-color">`の初期値は`#fff8f8`（standardの`--bg`）とし、表示設定の適用後に`<html>`の`--bg`の値へ更新する。ゲーム画面は起動時（`initializeDisplayPreferences()`の直後）と表示設定の変更（`yakyujinsei:displaychange`）ごと、遊び方ページは読込時に保存済みのテーマで1回更新する（`docs/src/ui/theme-color.js`）。`--bg`をそのまま使うため、テーマを追加するときは`--bg`をhexなど`theme-color`として解釈できる単色で定義し、`color-mix()`などは使わない。
+`<meta name="theme-color">`の初期値は`#fff8f8`（standardの`--bg`）とし、表示設定の適用後に`<html>`の`--browser-theme-color`の値、未定義なら`--bg`の値へ更新する。`--browser-theme-color`は、ゲーム画面（`#app`）の背景が`--bg`と異なるテーマが自分のスタイルシートで定義する（現在は`rpg`のみ）。ゲーム画面は起動時（`initializeDisplayPreferences()`の直後）と表示設定の変更（`yakyujinsei:displaychange`）ごと、遊び方ページは読込時に保存済みのテーマで1回更新する（`docs/src/ui/theme-color.js`）。値をそのまま使うため、テーマを追加するときは`--bg`（または`--browser-theme-color`）をhexなど`theme-color`として解釈できる単色で定義し、`color-mix()`などは使わない。
 
 ゲーム画面は`manifest.webmanifest`を読み込む（name「野球人生シミュレーター」、short_name「野球人生」、lang `ja`、start_url・scope `./`、display `standalone`、background_color・theme_color `#fff8f8`、アイコンは`assets/icon-192.png`／`assets/icon-512.png`のPNG）。start_urlにseedなどのパラメーターは付けない。service workerとオフライン対応はない。ホーム画面から開いた場合もゲーム規則・保存・RNG・共有URLは従来どおり。
 

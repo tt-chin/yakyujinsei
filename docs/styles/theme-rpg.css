@@ -1,7 +1,7 @@
 /* UI-THEME-STYLE-01: shapes of the レトロRPG theme (tasks/GENRE_THEME_POC.md). Every rule is scoped to
    data-theme="rpg", so the other themes keep their computed styles. Colours come from the theme tokens of themes.css:
    windows are --bg with --chalk text; only the page behind them uses the night colour (--band-bg at :root). */
-:root[data-theme="rpg"]{--rpg-night:#232847;--rpg-paper:#fbf7ea;--rpg-ring:#ffd27a;--rpg-window:inset 0 0 0 2px var(--bg),inset 0 0 0 3px var(--chalk)}
+:root[data-theme="rpg"]{--rpg-night:#232847;--browser-theme-color:var(--rpg-night);--rpg-paper:#fbf7ea;--rpg-ring:#ffd27a;--rpg-window:inset 0 0 0 2px var(--bg),inset 0 0 0 3px var(--chalk)}
 
 /* Night sky replaces the stadium photo. */
 [data-theme="rpg"] body,[data-theme="rpg"] #app{background:var(--rpg-night)}
@@ -59,8 +59,8 @@
 [data-theme="rpg"] #log .card.card.gold{border-width:3px;border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--bg),inset 0 0 0 4px var(--gold)}
 [data-theme="rpg"] .event-important{border-radius:var(--radius-xs)}
 
-/* Commands: a borderless list with a ▶ cursor on the first, hovered or focused choice; focus keeps its outline. A single
-   command stays a filled button, since its label already starts with ▸. */
+/* Commands: a borderless list with exactly one ▶ cursor: on the keyboard-focused choice, else the hovered one, else the
+   first enabled one (the FA offer cards below are not a list and have no cursor); focus keeps its outline. A single command stays a filled button, since its label already starts with ▸. */
 [data-theme="rpg"] #act{margin:var(--space-3xs);backdrop-filter:none}
 [data-theme="rpg"] #act>.title{color:var(--chalk);font-weight:400}
 [data-theme="rpg"] .btn{border:2px solid var(--chalk);background:var(--bg)}
@@ -70,8 +70,9 @@
 [data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type):not(:disabled){position:relative;padding-left:var(--space-3xl);border-color:transparent;background:var(--bg);color:var(--chalk);font-weight:400;text-align:left}
 [data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type):not(:disabled) small{color:var(--dim)}
 [data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type):not(:disabled)::before{content:'▶';content:'▶' / '';position:absolute;left:var(--space-xs);opacity:0}
-[data-theme="rpg"] #act[data-decision-kind="CHOICE"]:not(:has(>.btn:is(:hover,:focus-visible)))>.btn:not(:only-of-type):first-of-type::before,
-[data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type):is(:hover,:focus-visible)::before{opacity:1}
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]:not(:has(>.btn:not(:disabled):is(:hover,:focus-visible)))>.btn:not(:only-of-type):not(:disabled):not(.btn:not(:disabled)~.btn)::before,
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]:not(:has(>.btn:focus-visible))>.btn:not(:only-of-type):hover::before,
+[data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type):focus-visible::before{opacity:1}
 [data-theme="rpg"] .btn.warn,
 [data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type).warn:not(:disabled){border-color:var(--warning-edge)}
 [data-theme="rpg"] .btn:not(.main,.warn,:disabled):hover{border-color:var(--amber)}

@@ -105,6 +105,55 @@ try{
     await ring('#decision-return',night);await ring('#player-content',night);
     cases++;await ctx.close();
   }
+  // rpg: never two cursors. Keyboard focus wins over hover, hover over the first enabled choice; disabled choices neither
+  // take the cursor nor hide it.
+  {
+    const {ctx,p}=await open({width:1280,height:800,theme:'rpg'}),buttons=p.locator('#act>.btn');
+    await p.evaluate(()=>{const act=document.querySelector('#act');act.dataset.decisionKind='CHOICE';act.querySelector('.btn').insertAdjacentHTML('afterend','<button class="btn">B</button><button class="btn">C</button>');});
+    const cursors=()=>buttons.evaluateAll(list=>list.map(b=>{const c=getComputedStyle(b,'::before');return c.content.includes('▶')&&c.opacity==='1';}));
+    const state=()=>buttons.evaluateAll(list=>list.map(b=>[b.matches(':hover'),b.matches(':focus-visible')]));
+    const away=async()=>{await p.mouse.move(1,1);await p.evaluate(()=>document.activeElement.blur());};
+    await away();assert.deepEqual(await cursors(),[true,false,false],'rpg cursor starts on the first choice');
+    await buttons.nth(2).hover();assert.deepEqual(await cursors(),[false,false,true],'rpg cursor follows the pointer');
+    await p.keyboard.press('Tab');await buttons.nth(1).focus();
+    assert.deepEqual(await state(),[[false,false],[false,true],[true,false]],'rpg hover and keyboard focus are on different choices');
+    assert.deepEqual(await cursors(),[false,true,false],'rpg keyboard focus wins over hover');
+    await away();await buttons.nth(0).evaluate(b=>{b.disabled=true;});assert.deepEqual(await cursors(),[false,true,false],'rpg cursor skips a disabled first choice');
+    await buttons.nth(0).hover({force:true});assert.equal((await state())[0][0],true,'rpg disabled choice is hovered');
+    assert.deepEqual(await cursors(),[false,true,false],'rpg hovering a disabled choice keeps the cursor');
+    cases++;await ctx.close();
+  }
+  // rpg at 320 px with the largest text: the content area stays within 1.5 points of standard (measured 50.7% / 51.6%),
+  // and a long event text and long choices are complete: nothing clipped, no sideways overflow, and every line can be scrolled clear of the sticky board.
+  await Promise.all(['IF','P'].map(async pos=>{
+    const share={};
+    for(const theme of ['standard','rpg']){
+      const {ctx,p}=await open({width:320,height:568,theme,fontSize:'xlarge',pos});await allocate(p);
+      share[theme]=await p.evaluate(()=>1-document.querySelector('#main-nav').getBoundingClientRect().bottom/innerHeight);await ctx.close();
+    }
+    assert.ok(share.rpg>=share.standard-.015,`rpg 320 xlarge ${pos} content share ${JSON.stringify(share)}`);
+    const {ctx,p}=await open({width:320,height:568,theme:'rpg',fontSize:'xlarge',pos});
+    const long=await p.evaluate(()=>{
+      const text='シーズン最後の本拠地戦、先発マウンドを託された。1回を投げ終えて交代すると、観客は総立ちで拍手。仲間はダッグアウト前に二列で並び、ハイタッチで迎えた。花火もライブもない。ただスタンドには「全力の一球一球をありがとう」と手書きした横断幕が掲げられていた。',act=document.querySelector('#act');
+      // A copy of a real card, so the heading size, period line and details are the production ones.
+      const real=document.querySelector('#log .card[data-reader-card]'),card=real.cloneNode(true),body=card.querySelector('[data-reader-body]');card.dataset.long='';card.classList.add('gold');
+      card.querySelector('h4').textContent=text.slice(0,48);body.innerHTML=`<p>${text.repeat(2)}</p>`;for(let d=body.closest('details');d;d=d.parentElement.closest('details'))d.open=true;real.before(card);
+      act.dataset.decisionKind='CHOICE';act.querySelector('.btn').insertAdjacentHTML('afterend',`<button class="btn" data-long>${text.slice(0,60)}<small>${text.slice(0,90)}</small></button><button class="btn warn" data-long>${text.slice(0,60)}<small>${text.slice(0,90)}</small></button>`);
+      return [...document.querySelectorAll('[data-long]')].map(e=>{
+        e.scrollIntoView({block:'center'});const box=e.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(e);
+        const lines=[...g.getClientRects()].filter(r=>r.width),parts=[e,...e.querySelectorAll('h4,p,small,summary,[data-reader-body]')];
+        const cut=lines.filter(r=>r.left<box.left-.5||r.right>box.right+.5||r.top<box.top-.5||r.bottom>box.bottom+.5||r.left<0||r.right>innerWidth+.5).length;
+        // Each line in turn: scrolled to the middle of the area below the tabs, it must be on top.
+        const covered=lines.filter((r,i)=>{const now=()=>[...g.getClientRects()].filter(r=>r.width)[i],nav=()=>document.querySelector('#main-nav').getBoundingClientRect().bottom;
+          for(let n=0;n<2;n++){const q=now();scrollBy(0,q.top+q.height/2-(nav()+innerHeight)/2);}
+          const q=now();return !e.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2));}).length;
+        return {name:e.className,covered,lines:lines.length,cut,clipped:parts.filter(x=>{const c=getComputedStyle(x);return c.webkitLineClamp!=='none'||c.textOverflow!=='clip'||c.display!=='inline'&&(x.scrollHeight>x.clientHeight+1||x.scrollWidth>x.clientWidth+1);}).map(x=>x.tagName),heading:e.matches('.card')?parseFloat(getComputedStyle(e.querySelector('h4')).fontSize):null,page:document.documentElement.scrollWidth>innerWidth};
+      });
+    });
+    assert.equal(long.length,3);
+    for(const e of long)assert.ok(e.lines>3&&!e.cut&&!e.clipped.length&&(e.heading===null||e.heading>20)&&!e.page&&!e.covered,`rpg 320 xlarge ${pos} long text ${JSON.stringify(e)}`);
+    cases++;await ctx.close();
+  }));
   // Isolation, on the log, the allocation and the open settings dialog.
   const snapshot=p=>p.evaluate(()=>[...document.querySelectorAll('html,body,body *')].flatMap(e=>[null,'::before','::after'].map(pseudo=>{
     const c=getComputedStyle(e,pseudo);if(pseudo&&c.content==='none')return pseudo;
