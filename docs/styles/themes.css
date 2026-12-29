@@ -52,6 +52,17 @@
   --radius-xs:0px;--radius-sm:0px;--radius-md:0px;--radius-lg:0px;--radius-xl:0px;
   --font-board:var(--font-display);
 }
+:root[data-theme="rpg"] {
+  color-scheme:light;
+  --bg:#fbf7ea;--panel:#fbf7ea;--panel2:#ece5cf;--edge:#9a947f;
+  --chalk:#1b1e33;--dim:#4a4e6a;--amber:#a62a1c;--clay:#3e9c57;
+  --good:#1f6b38;--bad:#b3261e;--blue:#2a5a94;--control-edge:#4a4e6a;
+  --gold:#a87b12;--primary:#232847;--shadow-base:#1b1e3380;--focus-ring:#a62a1c;--potential-marker:#a62a1c;
+  --band-bg:#232847;--band-text:#fbf7ea;--band-accent:#ffd27a;
+  --radius-xs:2px;--radius-sm:3px;--radius-md:4px;--radius-lg:4px;--radius-xl:6px;
+  --sans:'DotGothic16','Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif;
+  --mono:var(--sans);--font-display:var(--sans);--font-board:var(--sans);
+}
 
 /* Component colours are derived from each theme's base colours above (UI-DESIGN-TOKENS-05, DESIGN_SYSTEM_PLAN §13). */
 :root {

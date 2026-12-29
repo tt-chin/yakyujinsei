@@ -130,7 +130,7 @@ try{
         goldBorder:parseFloat(getComputedStyle(gold).borderTopWidth),plainBorder:parseFloat(getComputedStyle(table).borderTopWidth),starHidden:tag.querySelector('[aria-hidden="true"]').textContent,labelWidth:rect(gold.querySelector('.event-important-label')).width,btnCheck};
     });
     assert.equal(s.overflow,false,label+' horizontal overflow');
-    const genre={slowlife:['24px',/ 0px 4px 0px 0px$/,/ 0px 3px 0px 0px$/],manga:['0px',/ 4px 4px 0px 0px$/,/ 3px 3px 0px 0px$/]}[theme],wantRadius=genre?.[0]??'10px';/* UI-THEME-STYLE-01: button radius, main and event-choice shadows of theme-<id>.css */assert.equal(s.btnCheck.radius,wantRadius,label+' primary button '+wantRadius+' radius');
+    const genre={slowlife:['24px',/ 0px 4px 0px 0px$/,/ 0px 3px 0px 0px$/],manga:['0px',/ 4px 4px 0px 0px$/,/ 3px 3px 0px 0px$/],rpg:['4px',/^none$/,/^none$/]}[theme],wantRadius=genre?.[0]??'10px';/* UI-THEME-STYLE-01: button radius, main and event-choice shadows of theme-<id>.css */assert.equal(s.btnCheck.radius,wantRadius,label+' primary button '+wantRadius+' radius');
     assert.equal(s.btnCheck.border,genre?2:1,label+' primary button border');
     assert.ok(genre?genre[1].test(s.btnCheck.shadow):s.btnCheck.shadow!=='none'&&/12px/.test(s.btnCheck.shadow),label+' primary button soft floating shadow: '+s.btnCheck.shadow);
     assert.equal(s.btnCheck.disabledShadow,'none',label+' disabled primary button has no shadow');
@@ -139,13 +139,13 @@ try{
     assert.equal(s.btnCheck.smallMatch,true,label+' event choice main <small> matches sibling <small> colour');
     assert.ok(s.btnCheck.evSmallContrast>=4.5,label+' event choice main <small> contrast >= 4.5: '+s.btnCheck.evSmallContrast);
     assert.ok(s.tallHeight>1500&&!s.homeOverflow,label+' tall tilted card widens #view-home: '+s.tallHeight);
-    assert.deepEqual(s.alternate,theme==='manga'?[0,0,0]:[-1,1,-1],label+' tilt alternates over visible cards');
+    assert.deepEqual(s.alternate,['manga','rpg'].includes(theme)?[0,0,0]:[-1,1,-1],label+' tilt alternates over visible cards');
     assert.equal(s.overlap,false,label+' ★ tag overlaps the category badge');
     assert.deepEqual(s.cut,[],label+' cut text');
     assert.equal(s.outside,0,label+' tilted card leaves the viewport');
     assert.ok(s.tagShown&&s.starHidden==='★'&&s.labelWidth<=1.5,label+' tag shown, label visually hidden '+JSON.stringify(s));
     assert.ok(s.tableTransform==='none'||/^matrix\(1, 0, 0, 1, /.test(s.tableTransform),label+' table card stays level: '+s.tableTransform);
-    if(theme==='manga')assert.equal(s.goldTransform,'none',label+' comic panel stays level');else assert.notEqual(s.goldTransform,'none',label+' note card is tilted');
+    if(['manga','rpg'].includes(theme))assert.equal(s.goldTransform,'none',label+' panel stays level');else assert.notEqual(s.goldTransform,'none',label+' note card is tilted');
     assert.ok(s.goldBorder>s.plainBorder,label+' gold outline is heavier '+s.goldBorder+'/'+s.plainBorder);
     if(s.mainHeight!==null)assert.ok(s.mainHeight>=44,label+' primary button 44px: '+s.mainHeight);
     cases++;await ctx.close();

@@ -1,6 +1,12 @@
 // Generated from RELEASE_NOTES.md (curated summary of CHANGELOG.md); run node scripts/update-release-notes.mjs.
 export const releaseNotes = [
   {
+    "title": "2.22.0｜2026/12/28",
+    "lines": [
+      "- 表示設定のテーマに「レトロRPG」を追加しました。ドット文字とウィンドウ枠で、昔のRPGのような画面で遊べます。"
+    ]
+  },
+  {
     "title": "2.21.0｜2026/12/28",
     "lines": [
       "- 表示設定のテーマに「野球漫画」を追加しました。白黒のコマ割りと集中線で、漫画のような画面で遊べます。"
