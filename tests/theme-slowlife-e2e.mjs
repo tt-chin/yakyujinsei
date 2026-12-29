@@ -41,8 +41,8 @@ let cases=0,failure;
 try{
   for(const [width,height] of [[390,844],[360,740],[320,568],[1280,800]])for(const fontSize of ['medium','xlarge'])for(const pos of ['IF','P']){
     const label=`${width}x${height} ${fontSize} ${pos}`,{ctx,p}=await open({width,height,fontSize,pos});await allocate(p);
-    // The widest values: a late-career salary, a full risk and a full TJ gauge.
-    await p.evaluate(()=>{document.querySelector('#bd-sal').textContent='123,456,789';document.querySelector('#bd-risk').textContent='100%';const tj=document.querySelector('#bd-tj-gauge');if(tj.textContent)tj.textContent='100.0 / 100';});await frames(p);
+    // The widest values: a three-digit overall, a late-career salary, a full risk and a full TJ gauge.
+    await p.evaluate(()=>{document.querySelector('#bd-ovr').textContent='100';document.querySelector('#bd-sal').textContent='123,456,789';document.querySelector('#bd-risk').textContent='100%';const tj=document.querySelector('#bd-tj-gauge');if(tj.textContent)tj.textContent='100.0 / 100';});await frames(p);
     const s=await p.evaluate(()=>{
       const cells=[...document.querySelectorAll('#bd-grid .bd-cell:not([hidden])')],rects=cells.map(e=>e.getBoundingClientRect()),board=document.querySelector('#board').getBoundingClientRect(),overlap=[];
       rects.forEach((a,i)=>rects.slice(i+1).forEach((b,j)=>{if(a.right>b.left+.5&&b.right>a.left+.5&&a.bottom>b.top+.5&&b.bottom>a.top+.5)overlap.push([i,i+1+j]);}));
@@ -54,14 +54,23 @@ try{
       const hit=y=>document.elementFromPoint(x,y)?.closest('#salary-detail-trigger')===t;while(hit(top-1))top--;while(hit(bottom))bottom++;
       const risk=document.querySelector('#bd-risk').closest('.bd-cell'),q=risk.getBoundingClientRect();
       const main=document.querySelector('#al-btm .main'),m=getComputedStyle(main),reset=[...document.querySelectorAll('#al-btm .btn.warn')],probe=document.createElement('i');probe.style.color='var(--warning-edge)';document.body.append(probe);const warning=getComputedStyle(probe).color;probe.remove();
-      return {count:cells.length,overlap,cut,inner,target:bottom-top,risk:[q.top+1,q.top+q.height/2].every(y=>risk.contains(document.elementFromPoint(q.left+q.width/2,y))),outside:rects.some(a=>a.right>board.right||a.left<board.left),
+      return {overallSize:parseFloat(getComputedStyle(document.querySelector('#bd-ovr')).fontSize),count:cells.length,overlap,cut,inner,target:bottom-top,risk:[q.top+1,q.top+q.height/2].every(y=>risk.contains(document.elementFromPoint(q.left+q.width/2,y))),outside:rects.some(a=>a.right>board.right||a.left<board.left),
         page:document.documentElement.scrollWidth>innerWidth,disabled:main.disabled,color:m.color,bg:m.backgroundColor,opacity:+m.opacity,behind:getComputedStyle(document.querySelector('#al-btm')).backgroundColor,warn:reset.length&&reset.every(e=>e.disabled||getComputedStyle(e).borderTopColor===warning)};
     });
+    assert.ok(Math.abs(s.overallSize-(fontSize==='xlarge'?31.2:24))<.05,label+' 総合 follows font scale: '+s.overallSize);
     assert.equal(s.count,pos==='P'?4:3,label+' board cells');
     assert.deepEqual([s.overlap,s.cut,s.inner,s.outside,s.page],[[],[],0,false,false],label+' board layout '+JSON.stringify(s));
     assert.ok(s.target>=44&&s.risk,label+' 年俸 target '+JSON.stringify(s));
     assert.ok(s.disabled&&contrastRatio(composite({...rgb(s.color),alpha:s.opacity},rgb(s.behind)),composite({...rgb(s.bg),alpha:s.opacity},rgb(s.behind)))>=4.5,label+' disabled 確定 is readable '+JSON.stringify(s));
     assert.ok(s.warn,label+' warning buttons keep the warning edge');
+    if(width>=500){
+      const warnings=p.locator('#al-btm .btn.warn');
+      for(const button of await warnings.all()){
+        await button.hover();
+        await button.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)));
+        assert.ok(await button.evaluate(e=>{const probe=document.createElement('i');probe.style.color='var(--warning-edge)';document.body.append(probe);const color=getComputedStyle(probe).color;probe.remove();return e.matches(':hover')&&getComputedStyle(e).borderTopColor===color;}),label+' hovered warning keeps the warning edge');
+      }
+    }
     await p.evaluate(()=>document.querySelector('#board-preferences').click());await p.locator('#display-preferences[open]').waitFor();
     assert.equal(await p.locator('#display-preferences').evaluate(e=>getComputedStyle(e).borderTopWidth),'3px',label+' dialog outline');
     cases++;await ctx.close();
