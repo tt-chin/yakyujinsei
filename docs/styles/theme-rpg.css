@@ -74,7 +74,7 @@
 [data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type):is(:hover,:focus-visible)::before{opacity:1}
 [data-theme="rpg"] .btn.warn,
 [data-theme="rpg"] #act[data-decision-kind="CHOICE"]>.btn:not(:only-of-type).warn:not(:disabled){border-color:var(--warning-edge)}
-[data-theme="rpg"] .btn:not(.main,:disabled):hover{border-color:var(--amber)}
+[data-theme="rpg"] .btn:not(.main,.warn,:disabled):hover{border-color:var(--amber)}
 /* Disabled: a light edge; the opacity keeps the label at 4.5:1 or more after compositing. */
 [data-theme="rpg"] .btn:disabled{border-color:var(--edge)}
 [data-theme="rpg"] :is(.btn.main:disabled,.btn.main:disabled small){color:var(--chalk)}
