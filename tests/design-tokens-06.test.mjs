@@ -49,7 +49,7 @@ test('81 phase-4 font sites plus two phase-5 review headings; name button uses -
   assert.deepEqual([...styles['stat-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-sm','--fs-xs','--fs-xs','--fs-xs','--fs-xs','--fs-sm'],'2.6.0 stat layout: summary table, its header and row labels, estimate note, C2 key label, C2 event heading');
   assert.deepEqual([...styles['board-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-4xl','--fs-2xl','--fs-2xl','--fs-2xl'],'UI-LAYOUT-COMBO-01 batch 1: player name, period numbers, collapse toggle 総合, collapsed name');
   assert.deepEqual([...styles['note-layout.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-5xl','--fs-2xl'],'UI-LAYOUT-COMBO-01 batch 2 retirement title + 2.15.1 name input 16px floor');
-  assert.deepEqual([...styles['theme-slowlife.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-lg'],'UI-THEME-STYLE-01 slowlife: year heading');
+  assert.deepEqual([...styles['theme-slowlife.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-5xl','--fs-lg'],'UI-THEME-STYLE-01 slowlife: overall badge and year heading');
   assert.deepEqual([...styles['theme-manga.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-4xl','--fs-4xl'],'UI-THEME-STYLE-01 manga: year and card headings');
   assert.deepEqual([...styles['theme-rpg.css'].matchAll(/var\((--fs-[\w-]+)\)/g)].map(m=>m[1]),['--fs-lg'],'UI-THEME-STYLE-01 rpg: year heading');
   // UX-MOBILE-01 I-1 batch 2: the save message's fixed 11px moved to the shared token; pinned here, outside the 81.

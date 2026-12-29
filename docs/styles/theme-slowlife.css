@@ -25,7 +25,7 @@
 [data-theme="slowlife"] #board #bd-grid[data-pitcher="true"] .bd-cell:nth-child(4){grid-column:3}
 [data-theme="slowlife"] #board #bd-grid .bd-cell span{margin:0;border:0;color:var(--chalk);font-weight:700}
 [data-theme="slowlife"] #board #bd-grid .bd-cell b{font-weight:900}
-[data-theme="slowlife"] #board #bd-grid #bd-ovr{color:var(--chalk);font-size:23px;line-height:1}
+[data-theme="slowlife"] #board #bd-grid #bd-ovr{color:var(--chalk);font-size:var(--fs-5xl);line-height:1}
 /* The 29px 年俸 pill keeps a 44px target: 11px over the date line above, 4px into the gap below. */
 [data-theme="slowlife"] #board #salary-detail-trigger{position:relative}
 [data-theme="slowlife"] #board #salary-detail-trigger::after{content:'';position:absolute;inset:-13px 0 -6px}
@@ -48,7 +48,7 @@
 [data-theme="slowlife"] .btn{border:2.5px solid var(--chalk);border-radius:24px;background:var(--panel);box-shadow:0 3px 0 var(--chalk)}
 [data-theme="slowlife"] .btn.main:not(:disabled){background:var(--primary);box-shadow:0 4px 0 var(--chalk)}
 [data-theme="slowlife"] .btn.warn{border-color:var(--warning-edge)}
-[data-theme="slowlife"] .btn:not(.main,:disabled):hover{border-color:var(--amber)}
+[data-theme="slowlife"] .btn:not(.main,.warn,:disabled):hover{border-color:var(--amber)}
 /* Disabled: flat with a light edge; the opacity keeps the label at 4.5:1 or more after compositing. */
 [data-theme="slowlife"] .btn:disabled{border-color:var(--control-edge);box-shadow:none}
 [data-theme="slowlife"] :is(.btn.main:disabled,.btn.main:disabled small){color:var(--chalk)}
